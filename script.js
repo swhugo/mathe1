@@ -92,6 +92,31 @@ function showBanScreen() {
     if (elements && elements.answerInput) elements.answerInput.disabled = true;
 }
 
+// --- Reset der Sperre: Taste R -> Code eingeben ---
+// Der Code wird nur als Prüfsumme gespeichert, nicht im Klartext.
+const RESET_HASH = '1vsnnjj04ty';
+
+function clearBan() {
+    banUntil = 0;
+    hacked = false;
+    try { localStorage.removeItem(BAN_KEY); } catch (e) {}
+    try { localStorage.removeItem(HS_KEY); } catch (e) {}
+    document.cookie = BAN_KEY + '=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+    const overlay = document.getElementById('banOverlay');
+    if (overlay) overlay.remove();
+    location.reload();
+}
+
+document.addEventListener('keydown', e => {
+    if (e.key !== 'r' && e.key !== 'R') return;
+    if (!document.getElementById('banOverlay')) return;
+    e.preventDefault();
+    const code = prompt('Reset-Code eingeben:');
+    if (code === null) return;
+    if (checksum(HS_SALT + 'reset:' + code.trim()) === RESET_HASH) clearBan();
+    else alert('Falscher Code.');
+});
+
 function triggerBan() {
     banUntil = Date.now() + BAN_MS;
     writeBan(banUntil);
