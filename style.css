@@ -227,3 +227,15 @@ header p {
         width: 100%;
     }
 }
+
+/* --- Spiele (mit Punkten bezahlen) --- */
+.arcade { margin-top: 24px; text-align: center; }
+.arcade canvas { display: block; margin: 12px auto; max-width: 100%; border: 2px solid #333; border-radius: 8px; background: #70c5ce; touch-action: manipulation; }
+.arcade-info { margin: 8px 0; }
+.game-card { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px 28px; border: 2px solid #333; border-radius: 12px; background: #fff; cursor: pointer; font: inherit; }
+.game-card:hover { background: #fff8d6; }
+.game-card-icon { font-size: 40px; }
+.game-card-title { font-weight: 700; }
+.game-card-cost { color: #d9534f; }
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,.6); align-items: center; justify-content: center; z-index: 1000; }
+.modal-box { background: #fff; border-radius: 12px; padding: 16px; text-align: center; max-width: 95vw; }

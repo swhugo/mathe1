@@ -79,6 +79,10 @@
                     <span class="stat-label">Highscore</span>
                     <span class="stat-value" id="highScore">0</span>
                 </div>
+                <div class="stat">
+                    <span class="stat-label">Punkte</span>
+                    <span class="stat-value" id="pointsCount">0</span>
+                </div>
             </div>
             <div class="timer" id="timerDisplay" style="display:none; font-size:18px; margin-top:8px;">60s</div>
             <div class="score-controls">
@@ -94,8 +98,29 @@
                 <div class="feedback" id="feedback"></div>
             </div>
         </section>
+
+        <section class="arcade">
+            <h2>🎮 Spiele</h2>
+            <button id="flappyCard" class="game-card" type="button">
+                <span class="game-card-icon">🐦</span>
+                <span class="game-card-title">Flappy Bird</span>
+                <span class="game-card-cost">20 Punkte</span>
+            </button>
+            <div id="arcadeMsg" class="arcade-info"></div>
+        </section>
+
+        <div id="flappyModal" class="modal" style="display:none;">
+            <div class="modal-box">
+                <h3>🐦 Flappy Bird</h3>
+                <canvas id="flappyCanvas" width="320" height="420"></canvas>
+                <div id="flappyInfo" class="arcade-info"></div>
+                <button id="flappyPlayBtn" class="btn-primary" style="display:none;">Nochmal (20 Punkte)</button>
+                <button id="flappyCloseBtn" class="btn-secondary">Schließen</button>
+            </div>
+        </div>
     </div>
 
     <script src="script.js"></script>
+    <script src="flappy.js"></script>
 </body>
 </html>
