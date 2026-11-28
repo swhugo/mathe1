@@ -6,20 +6,80 @@ window.createExtras = function (core) {
     const KEY = 'mathe_extras';
 
     const SHOP = {
+        avatar: {
+            title: 'Avatar für dein Profil',
+            items: [
+                { id: 'avatar-smile', name: 'Lächeln', price: 0, value: '🙂' },
+                { id: 'avatar-cat', name: 'Katze', price: 10, value: '🐱' },
+                { id: 'avatar-dog', name: 'Hund', price: 10, value: '🐶' },
+                { id: 'avatar-frog', name: 'Frosch', price: 15, value: '🐸' },
+                { id: 'avatar-fox', name: 'Fuchs', price: 20, value: '🦊' },
+                { id: 'avatar-panda', name: 'Panda', price: 25, value: '🐼' },
+                { id: 'avatar-robot', name: 'Roboter', price: 30, value: '🤖' },
+                { id: 'avatar-lion', name: 'Löwe', price: 35, value: '🦁' },
+                { id: 'avatar-ninja', name: 'Ninja', price: 40, value: '🥷' },
+                { id: 'avatar-astronaut', name: 'Astronaut', price: 50, value: '🧑‍🚀' },
+                { id: 'avatar-wizard', name: 'Zauberer', price: 60, value: '🧙' },
+                { id: 'avatar-unicorn', name: 'Einhorn', price: 75, value: '🦄' },
+                { id: 'avatar-dragon', name: 'Drache', price: 100, value: '🐉' },
+                { id: 'avatar-crown', name: 'Krone', price: 150, value: '👑' }
+            ]
+        },
         bird: {
             title: 'Flappy Bird Farbe',
             items: [
-                { id: 'bird-yellow', name: 'Gelber Vogel', price: 0, value: 'flappybird.svg' },
-                { id: 'bird-red', name: 'Roter Vogel', price: 20, value: 'flappybird-red.svg' },
-                { id: 'bird-blue', name: 'Blauer Vogel', price: 20, value: 'flappybird-blue.svg' }
+                { id: 'bird-yellow', name: 'Gelb', price: 0, value: 'flappybird.svg' },
+                { id: 'bird-red', name: 'Rot', price: 20, value: 'flappybird-red.svg' },
+                { id: 'bird-blue', name: 'Blau', price: 20, value: 'flappybird-blue.svg' },
+                { id: 'bird-green', name: 'Grün', price: 25, value: 'flappybird-green.svg' },
+                { id: 'bird-pink', name: 'Pink', price: 30, value: 'flappybird-pink.svg' },
+                { id: 'bird-purple', name: 'Lila', price: 35, value: 'flappybird-purple.svg' },
+                { id: 'bird-black', name: 'Schwarz', price: 50, value: 'flappybird-black.svg' }
             ]
         },
         wave: {
             title: 'Wave Spur',
             items: [
-                { id: 'wave-cyan', name: 'Türkise Spur', price: 0, value: '#00f0ff' },
-                { id: 'wave-pink', name: 'Pinke Spur', price: 20, value: '#ff4fd8' },
-                { id: 'wave-gold', name: 'Goldene Spur', price: 30, value: '#ffd700' }
+                { id: 'wave-cyan', name: 'Türkis', price: 0, value: '#00f0ff' },
+                { id: 'wave-pink', name: 'Pink', price: 20, value: '#ff4fd8' },
+                { id: 'wave-green', name: 'Grün', price: 20, value: '#39ff14' },
+                { id: 'wave-orange', name: 'Orange', price: 25, value: '#ff8c1a' },
+                { id: 'wave-red', name: 'Rot', price: 25, value: '#ff3b3b' },
+                { id: 'wave-gold', name: 'Gold', price: 30, value: '#ffd700' },
+                { id: 'wave-white', name: 'Weiß', price: 40, value: '#ffffff' }
+            ]
+        },
+        dino: {
+            title: 'Dino Farbe',
+            items: [
+                { id: 'dino-grey', name: 'Grau', price: 0, value: 'dino.svg' },
+                { id: 'dino-green', name: 'Grün', price: 20, value: 'dino-green.svg' },
+                { id: 'dino-blue', name: 'Blau', price: 20, value: 'dino-blue.svg' },
+                { id: 'dino-red', name: 'Rot', price: 25, value: 'dino-red.svg' },
+                { id: 'dino-purple', name: 'Lila', price: 30, value: 'dino-purple.svg' },
+                { id: 'dino-gold', name: 'Gold', price: 60, value: 'dino-gold.svg' }
+            ]
+        },
+        confetti: {
+            title: 'Konfetti',
+            items: [
+                { id: 'confetti-colors', name: 'Bunt', price: 0, value: 'colors' },
+                { id: 'confetti-stars', name: 'Sterne', price: 25, value: '⭐' },
+                { id: 'confetti-hearts', name: 'Herzen', price: 25, value: '❤️' },
+                { id: 'confetti-balloons', name: 'Ballons', price: 30, value: '🎈' },
+                { id: 'confetti-pizza', name: 'Pizza', price: 40, value: '🍕' },
+                { id: 'confetti-football', name: 'Fußbälle', price: 40, value: '⚽' }
+            ]
+        },
+        music: {
+            title: 'Musik',
+            items: [
+                { id: 'music-calm', name: 'Ruhig', price: 0, value: 'calm', icon: '🎵' },
+                { id: 'music-happy', name: 'Fröhlich', price: 30, value: 'happy', icon: '😄' },
+                { id: 'music-space', name: 'Weltraum', price: 40, value: 'space', icon: '🚀' },
+                { id: 'music-arcade', name: 'Videospiel', price: 50, value: 'arcade', icon: '🕹️' },
+                { id: 'music-winter', name: 'Winterglocken', price: 60, value: 'winter', icon: '🔔' },
+                { id: 'music-adventure', name: 'Abenteuer', price: 80, value: 'adventure', icon: '🗺️' }
             ]
         },
         background: {
@@ -27,10 +87,64 @@ window.createExtras = function (core) {
             items: [
                 { id: 'bg-planes', name: 'Flugzeuge', price: 0, value: 'planes' },
                 { id: 'bg-space', name: 'Weltall', price: 30, value: 'space' },
-                { id: 'bg-water', name: 'Unter Wasser', price: 30, value: 'water' }
+                { id: 'bg-water', name: 'Unter Wasser', price: 30, value: 'water' },
+                { id: 'bg-sunset', name: 'Sonnenuntergang', price: 30, value: 'sunset' },
+                { id: 'bg-forest', name: 'Wald', price: 40, value: 'forest' },
+                { id: 'bg-snow', name: 'Schnee', price: 40, value: 'snow' },
+                { id: 'bg-candy', name: 'Süßigkeiten', price: 50, value: 'candy' },
+                { id: 'bg-rainbow', name: 'Regenbogen', price: 80, value: 'rainbow' }
             ]
         }
     };
+
+    // Limitierte Artikel aus dem Adventskalender (advent.js) eines Jahres in den Shop aufnehmen
+    const adventYears = new Set();
+
+    function addAdventYear(year) {
+        if (adventYears.has(year)) return;
+        adventYears.add(year);
+        window.adventGifts(year).forEach(({ type, id, name, value }) => {
+            SHOP[type].items.push({ id, name, price: 0, value, advent: true });
+        });
+    }
+
+    addAdventYear(2026);
+
+    // Feiertags-Artikel (seasons.js)
+    const seasonsAdded = new Set();
+    let onSale = new Set(); // Artikel, deren Saison gerade läuft
+
+    function addSeason(key, year) {
+        if (seasonsAdded.has(key + year)) return;
+        seasonsAdded.add(key + year);
+        window.holidaySeasons.items(key, year).forEach(({ type, id, name, price, value }) => {
+            SHOP[type].items.push({ id, name, price, value, season: true });
+        });
+    }
+
+    function updateSeasons(owned) {
+        owned.forEach(id => {
+            const match = id.match(/^season-([a-z]+)-(\d{4})-/);
+            if (match) addSeason(match[1], Number(match[2]));
+        });
+        onSale = new Set();
+        window.holidaySeasons.active().forEach(({ key, year }) => {
+            addSeason(key, year);
+            window.holidaySeasons.items(key, year).forEach(item => onSale.add(item.id));
+        });
+    }
+
+    // die erste Ausgabe, dieses Jahr und alle Jahre, aus denen man schon etwas hat
+    function addOwnedAdventYears(owned) {
+        addAdventYear(2026);
+        addAdventYear(new Date().getFullYear());
+        owned.forEach(id => {
+            const match = id.match(/^adv-(\d{4})-/);
+            if (match) addAdventYear(Number(match[1]));
+        });
+    }
+
+    const isAdventItem = id => id.startsWith('adv-') || Object.values(SHOP).some(group => group.items.some(item => item.id === id && item.advent));
 
     const subjectCount = (d, subject) => d.subjects[subject] || 0;
 
@@ -45,9 +159,11 @@ window.createExtras = function (core) {
         { id: 'streak3', icon: '🔥', name: 'Dranbleiber', text: '3 Tage in Folge geübt', done: d => d.streak >= 3 },
         { id: 'streak7', icon: '🚀', name: 'Eine ganze Woche', text: '7 Tage in Folge geübt', done: d => d.streak >= 7 },
         { id: 'perfect', icon: '💎', name: 'Fehlerfrei', text: 'Eine Liste mit mindestens 5 Wörtern ohne Fehler', done: d => d.perfect },
-        { id: 'shopper', icon: '🛍️', name: 'Erster Einkauf', text: 'Etwas im Shop gekauft', done: d => d.owned.length > 0 },
+        { id: 'shopper', icon: '🛍️', name: 'Erster Einkauf', text: 'Etwas im Shop gekauft', done: d => d.owned.some(id => !isAdventItem(id)) },
         { id: 'flappy', icon: '🐤', name: 'Flappy-Profi', text: '10 Punkte in Flappy Bird', done: d => d.flappyBest >= 10 },
         { id: 'wave', icon: '🌊', name: 'Wave-Profi', text: '50 Punkte in Wave', done: d => d.waveBest >= 50 }
+        , { id: 'geo', icon: '🌍', name: 'Weltreisende', text: '25 richtige in Geografie', done: d => subjectCount(d, 'geografie') >= 25 }
+        , { id: 'dino', icon: '🦖', name: 'Dino-Profi', text: '50 Punkte im Dino-Sprung', done: d => d.dinoBest >= 50 }
     ];
 
     const $ = id => document.getElementById(id);
@@ -55,8 +171,12 @@ window.createExtras = function (core) {
     function defaults() {
         return {
             total: 0, subjects: {}, streak: 0, lastDay: '', sound: true, perfect: false,
-            flappyBest: 0, waveBest: 0, owned: [], badges: [],
-            skins: { bird: 'bird-yellow', wave: 'wave-cyan', background: 'bg-planes' }
+            flappyBest: 0, waveBest: 0, dinoBest: 0, name: '', owned: [], badges: [],
+            daily: null, history: {}, hard: {},
+            skins: {
+                avatar: 'avatar-smile', bird: 'bird-yellow', wave: 'wave-cyan', dino: 'dino-grey',
+                confetti: 'confetti-colors', background: 'bg-planes', music: 'music-calm'
+            }
         };
     }
 
@@ -64,12 +184,17 @@ window.createExtras = function (core) {
     function load() {
         try {
             const value = core.unsign(localStorage.getItem(KEY));
-            if (value !== null) return Object.assign(defaults(), JSON.parse(value));
+            if (value !== null) {
+                const saved = Object.assign(defaults(), JSON.parse(value));
+                saved.skins = Object.assign(defaults().skins, saved.skins);
+                return saved;
+            }
         } catch (e) {}
         return defaults();
     }
 
     const data = load();
+    let daily = null; // wird weiter unten erstellt
 
     function save() {
         try { localStorage.setItem(KEY, core.sign(JSON.stringify(data))); } catch (e) {}
@@ -110,10 +235,16 @@ window.createExtras = function (core) {
         const box = document.createElement('div');
         box.className = 'confetti';
         const colors = ['#e53e3e', '#3182ce', '#38a169', '#ecc94b', '#ed64a6'];
+        const shape = selectedItem('confetti').value; // 'colors' oder ein Zeichen aus dem Shop
         for (let i = 0; i < amount; i++) {
             const piece = document.createElement('span');
             piece.style.left = Math.random() * 100 + '%';
-            piece.style.background = colors[i % colors.length];
+            if (shape === 'colors') {
+                piece.style.background = colors[i % colors.length];
+            } else {
+                piece.className = 'symbol';
+                piece.textContent = shape;
+            }
             piece.style.animationDelay = Math.random() * 0.3 + 's';
             box.appendChild(piece);
         }
@@ -122,17 +253,35 @@ window.createExtras = function (core) {
     }
 
     // --- Abzeichen ---
-    let toastTimer = 0;
+    const announcements = []; // warten, bis die vorherige Meldung weg ist
+
+    function showNext() {
+        const { icon, title, text } = announcements[0];
+        const pop = $('badgePop');
+        $('badgePopIcon').textContent = icon;
+        $('badgePopTitle').textContent = title;
+        $('badgePopText').textContent = text;
+        pop.hidden = true;
+        void pop.offsetWidth; // damit die Animation von vorn beginnt
+        pop.hidden = false;
+        setTimeout(() => {
+            announcements.shift();
+            pop.hidden = true;
+            if (announcements.length) showNext();
+        }, 2600);
+    }
+
+    function announce(icon, title, text) {
+        announcements.push({ icon, title, text });
+        if (announcements.length === 1) showNext();
+    }
 
     function checkBadges() {
         const fresh = BADGES.filter(b => !data.badges.includes(b.id) && b.done(data));
-        if (fresh.length === 0) return;
-        fresh.forEach(b => data.badges.push(b.id));
-        const toast = $('toast');
-        toast.textContent = 'Neues Abzeichen: ' + fresh.map(b => b.icon + ' ' + b.name).join(', ');
-        toast.hidden = false;
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => { toast.hidden = true; }, 3500);
+        fresh.forEach(b => {
+            data.badges.push(b.id);
+            announce(b.icon, 'Neues Abzeichen!', b.name);
+        });
     }
 
     function renderBadges() {
@@ -176,18 +325,23 @@ window.createExtras = function (core) {
     }
 
     function applySkins() {
-        document.body.dataset.bg = selectedItem('background').value;
-        document.querySelectorAll('[data-skin="bird"]').forEach(img => {
-            const src = selectedItem('bird').value;
+        const background = selectedItem('background').value;
+        const generated = background.startsWith('url(');
+        document.body.dataset.bg = generated ? 'custom' : background;
+        document.body.style.background = generated ? background : '';
+        document.querySelectorAll('[data-skin]').forEach(img => {
+            const src = selectedItem(img.dataset.skin).value;
             if (img.getAttribute('src') !== src) img.setAttribute('src', src);
         });
     }
 
-    function chooseItem(type, item) {
+    function chooseItem(type, item, message = $('shopMsg')) {
         $('shopMsg').textContent = '';
+        $('seasonMsg').textContent = '';
+        if (item.season && !data.owned.includes(item.id) && !onSale.has(item.id)) return;
         if (item.price > 0 && !data.owned.includes(item.id)) {
             if (core.getPoints() < item.price) {
-                $('shopMsg').textContent = `Du brauchst ${item.price} Punkte (du hast ${core.getPoints()}).`;
+                message.textContent = `Du brauchst ${item.price} Punkte (du hast ${core.getPoints()}).`;
                 return;
             }
             if (!confirm(`${item.name} für ${item.price} Punkte kaufen?`)) return;
@@ -198,6 +352,27 @@ window.createExtras = function (core) {
         checkBadges();
         save();
         render();
+        if (type === 'music') document.dispatchEvent(new Event('musicChosen'));
+    }
+
+    // Kleines Vorschaubild für einen Artikel
+    function preview(type, item) {
+        const box = document.createElement(type === 'bird' || type === 'dino' ? 'img' : 'span');
+        box.className = 'shop-preview';
+        if (type === 'bird' || type === 'dino') {
+            box.src = item.value;
+            box.alt = '';
+        } else if (type === 'wave') {
+            box.classList.add('color');
+            box.style.background = item.value;
+        } else if (type === 'background') {
+            box.classList.add('scene');
+            if (item.value.startsWith('url(')) box.style.background = item.value;
+            else box.dataset.bg = item.value;
+        } else {
+            box.textContent = item.icon || (item.value === 'colors' ? '🎊' : item.value);
+        }
+        return box;
     }
 
     function renderShop() {
@@ -206,34 +381,148 @@ window.createExtras = function (core) {
         Object.entries(SHOP).forEach(([type, group]) => {
             const heading = document.createElement('h3');
             heading.textContent = group.title;
-            shop.appendChild(heading);
-            group.items.forEach(item => {
-                const row = document.createElement('div');
-                row.className = 'shop-row';
-                const name = document.createElement('span');
-                name.textContent = item.name;
-                const button = document.createElement('button');
-                button.type = 'button';
-                button.dataset.item = item.id;
-                const active = selectedItem(type) === item;
-                const owned = item.price === 0 || data.owned.includes(item.id);
-                button.textContent = active ? '✓ Aktiv' : owned ? 'Benutzen' : `Kaufen (${item.price} ⭐)`;
-                button.disabled = active;
-                button.addEventListener('click', () => chooseItem(type, item));
-                row.append(name, button);
-                shop.appendChild(row);
-            });
+            const grid = document.createElement('div');
+            grid.className = 'shop-grid';
+            shop.append(heading, grid);
+            // Kalender-Artikel bleiben eine Überraschung, Feiertags-Artikel gibt es nur während der Saison
+            group.items.filter(item => data.owned.includes(item.id) || (!item.advent && !item.season) || onSale.has(item.id))
+                .forEach(item => grid.appendChild(shopTile(type, item, $('shopMsg'))));
         });
     }
 
+    function shopTile(type, item, message) {
+        const limited = item.advent || item.season;
+        const tile = document.createElement('div');
+        tile.className = limited ? 'shop-item limited' : 'shop-item';
+        const name = document.createElement('span');
+        name.textContent = item.name;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.item = item.id;
+        const active = selectedItem(type) === item;
+        const owned = item.price === 0 || data.owned.includes(item.id);
+        button.textContent = active ? '✓ Aktiv' : owned ? 'Benutzen' : `Kaufen (${item.price} ⭐)`;
+        button.disabled = active;
+        button.addEventListener('click', () => chooseItem(type, item, message));
+        tile.append(preview(type, item), name, button);
+        if (limited) {
+            const label = document.createElement('small');
+            label.textContent = '✨ Limitiert';
+            tile.prepend(label);
+        }
+        return tile;
+    }
+
+    // Box auf der Startseite, solange ein Feiertag läuft
+    function renderSeasons() {
+        const box = $('seasonList');
+        box.textContent = '';
+        const seasons = window.holidaySeasons.active();
+        $('seasonBox').hidden = seasons.length === 0;
+        seasons.forEach(({ key, year, title, icon, to }) => {
+            const heading = document.createElement('h2');
+            heading.textContent = `${icon} ${title} ${year}`;
+            const until = document.createElement('p');
+            until.textContent = `Limitierte Edition – nur bis ${to.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })}!`;
+            const grid = document.createElement('div');
+            grid.className = 'shop-grid';
+            window.holidaySeasons.items(key, year).forEach(({ type, id }) => {
+                const item = SHOP[type].items.find(i => i.id === id);
+                grid.appendChild(shopTile(type, item, $('seasonMsg')));
+            });
+            box.append(heading, until, grid);
+        });
+    }
+
+    // --- Profile und Rangliste ---
+    function profileSummary(profile) {
+        const read = key => core.unsign(window.profiles.read(profile.id, key));
+        let saved = {};
+        try { saved = JSON.parse(read('mathe_extras')) || {}; } catch (e) {}
+        // das aktive Profil ist im Speicher am aktuellsten
+        const active = profile.id === window.profiles.activeId();
+        if (active) saved = data;
+        addOwnedAdventYears(saved.owned || []);
+        updateSeasons(saved.owned || []);
+        const avatarId = saved.skins && saved.skins.avatar;
+        const avatar = SHOP.avatar.items.find(item => item.id === avatarId) || SHOP.avatar.items[0];
+        return {
+            profile, active,
+            name: saved.name || profile.label,
+            avatar: avatar.value,
+            total: saved.total || 0,
+            points: active ? core.getPoints() : Number(read('mathe_points')) || 0
+        };
+    }
+
+    function renderRanking() {
+        const list = $('rankList');
+        list.textContent = '';
+        window.profiles.list().map(profileSummary)
+            .sort((a, b) => b.total - a.total || b.points - a.points)
+            .forEach((entry, index) => {
+                const item = document.createElement('li');
+                item.className = entry.active ? 'active' : '';
+                const text = document.createElement('span');
+                text.textContent = `${['🥇', '🥈', '🥉'][index] || index + 1 + '.'} ${entry.avatar} ${entry.name} – ` +
+                    `${entry.total} richtig, ${entry.points} ⭐`;
+                item.appendChild(text);
+                if (entry.active) {
+                    item.append(' (du)');
+                } else {
+                    const use = document.createElement('button');
+                    use.type = 'button';
+                    use.textContent = 'Wechseln';
+                    use.addEventListener('click', () => window.profiles.switchTo(entry.profile.id));
+                    const remove = document.createElement('button');
+                    remove.type = 'button';
+                    remove.textContent = '✕';
+                    remove.title = 'Profil löschen';
+                    remove.addEventListener('click', () => {
+                        if (!confirm(`Profil "${entry.name}" mit allen Punkten und Listen wirklich löschen?`)) return;
+                        window.profiles.remove(entry.profile.id);
+                        render();
+                    });
+                    item.append(use, remove);
+                }
+                list.appendChild(item);
+            });
+    }
+
+    $('newProfileBtn').addEventListener('click', () => {
+        const name = (prompt('Name für das neue Profil:') || '').trim().slice(0, 20);
+        if (name) window.profiles.create(name);
+    });
+
+    // --- Profil und Rekorde ---
+    function renderProfile() {
+        $('profileAvatar').textContent = selectedItem('avatar').value;
+        if (document.activeElement !== $('profileName')) $('profileName').value = data.name;
+        document.querySelectorAll('[data-best]').forEach(label => {
+            label.textContent = '🏆 Rekord: ' + (data[label.dataset.best + 'Best'] || 0);
+        });
+    }
+
+    $('profileName').addEventListener('input', () => {
+        data.name = $('profileName').value;
+        save();
+    });
+
     function render() {
+        addOwnedAdventYears(data.owned);
+        updateSeasons(data.owned);
         const days = currentStreak();
         $('dayStreak').textContent = `🔥 ${days} Tag${days === 1 ? '' : 'e'} in Folge`;
         $('statusPoints').textContent = `⭐ ${core.getPoints()} Punkte`;
         $('soundBtn').textContent = data.sound ? '🔔 Töne an' : '🔕 Töne aus';
         applySkins();
+        renderProfile();
         renderShop();
+        renderSeasons();
         renderBadges();
+        renderRanking();
+        if (daily) daily.render();
+        if (advent) advent.render();
     }
 
     $('soundBtn').addEventListener('click', () => {
@@ -242,6 +531,42 @@ window.createExtras = function (core) {
         render();
     });
 
+    // --- Tagesziel, Level, Glücksrad, Statistik (daily.js) ---
+    daily = window.createDaily({
+        data,
+        today: core.today,
+        isBlocked: core.isBlocked,
+        addPoints: core.addPoints,
+        announce,
+        save,
+        finish() {
+            checkBadges();
+            save();
+            render();
+        }
+    });
+
+    // --- Adventskalender (advent.js) ---
+    const advent = window.createAdvent({
+        data,
+        isBlocked: core.isBlocked,
+        announce,
+        reward(points) {
+            save(); // zuerst merken, dass das Türchen offen ist
+            if (points) core.addPoints(points);
+            checkBadges();
+            save();
+            render();
+        }
+    });
+    // an einem neuen Tag neu anzeigen: nächstes Türchen, Beginn oder Ende eines Feiertags
+    let shownDay = core.today();
+    setInterval(() => {
+        if (shownDay === core.today()) return;
+        shownDay = core.today();
+        render();
+    }, 60000);
+
     // Abzeichen nachholen, falls schon welche verdient sind
     checkBadges();
     render();
@@ -249,8 +574,9 @@ window.createExtras = function (core) {
     return {
         render,
         // Jede richtige Antwort gibt 1 Punkt; true, wenn er gutgeschrieben wurde
-        correctAnswer(subject) {
+        correctAnswer(subject, task) {
             data.total++;
+            daily.onAnswer(subject, true, task);
             data.subjects[subject] = subjectCount(data, subject) + 1;
             countDay();
             playSound(true);
@@ -261,8 +587,19 @@ window.createExtras = function (core) {
             render();
             return gotPoint;
         },
-        wrongAnswer() {
+        wrongAnswer(subject, task) {
             playSound(false);
+            daily.onAnswer(subject, false, task);
+            save();
+            render();
+        },
+        hardWords: (subject, mode) => daily.hardWords(subject, mode),
+        forgetWord(subject, key) {
+            daily.forgetWord(subject, key);
+            save();
+        },
+        celebrate() {
+            confetti(150);
         },
         listFinished(words, mistakes) {
             confetti(120);
@@ -280,6 +617,9 @@ window.createExtras = function (core) {
         },
         getSkin(type) {
             return selectedItem(type).value;
+        },
+        getBest(game) {
+            return data[game + 'Best'] || 0;
         }
     };
 };

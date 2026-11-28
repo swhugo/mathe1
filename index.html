@@ -14,13 +14,35 @@
             <p id="pageSubtitle">Was möchtest du üben?</p>
         </header>
 
+        <div class="profile">
+            <span id="profileAvatar" class="profile-avatar"></span>
+            <input type="text" id="profileName" placeholder="Dein Name" maxlength="20" autocomplete="off" aria-label="Dein Name">
+        </div>
+
+        <div id="levelText" class="level-text"></div>
+
         <div class="status-bar">
             <span id="dayStreak"></span>
             <span id="statusPoints"></span>
             <button id="soundBtn" type="button"></button>
+            <button id="musicBtn" type="button"></button>
         </div>
 
         <section class="subjects" id="subjectChooser">
+            <div id="seasonBox" class="season-box" hidden>
+                <div id="seasonList"></div>
+                <div id="seasonMsg" class="arcade-info" role="status"></div>
+            </div>
+            <div id="advent" class="advent" hidden>
+                <h2 id="adventTitle"></h2>
+                <div id="adventDoors" class="advent-doors"></div>
+                <div id="adventMsg" class="arcade-info" role="status">Jeden Tag ein neues Türchen!</div>
+            </div>
+            <div class="daily">
+                <div id="goalText"></div>
+                <div class="progress-track"><div id="goalBar" class="progress-bar"></div></div>
+                <ul id="missionList" class="mission-list"></ul>
+            </div>
             <h2>Wähle ein Fach</h2>
             <div class="subject-list">
                 <button class="game-card" type="button" data-subject="mathe">
@@ -38,6 +60,10 @@
                 <button class="game-card" type="button" data-subject="deutsch">
                     <img class="flag" src="flag-de.svg" alt="">
                     <span class="game-card-title">Deutsch</span>
+                </button>
+                <button class="game-card" type="button" data-subject="geografie">
+                    <img class="flag" src="globe.svg" alt="">
+                    <span class="game-card-title">Geografie</span>
                 </button>
             </div>
         </section>
@@ -81,6 +107,22 @@
                     <option value="6" selected>Klasse 6</option>
                 </select>
             </div>
+            <div class="range-setting">
+                <label for="timerSelect">Zeit:</label>
+                <select id="timerSelect">
+                    <option value="timer" selected>⏱️ 60 Sekunden</option>
+                    <option value="frei">🐢 Ohne Timer</option>
+                    <option value="rennen">🏎️ Rennen gegen den Computer</option>
+                </select>
+            </div>
+            <div id="raceSetting" class="range-setting" style="display: none;">
+                <label for="raceLevel">Computer:</label>
+                <select id="raceLevel">
+                    <option value="leicht" selected>Langsam (+5 Bonus)</option>
+                    <option value="mittel">Mittel (+10 Bonus)</option>
+                    <option value="schwer">Schnell (+20 Bonus)</option>
+                </select>
+            </div>
             <div class="operations">
                 <label class="op-toggle">
                     <input type="checkbox" value="addition">
@@ -117,6 +159,24 @@
 
             <p id="englischSettings" class="hint" style="display: none;">Du hörst das deutsche Wort und schreibst es auf Englisch. Mach den Ton an!</p>
             <p id="deutschSettings"class="hint" style="display: none;">Du hörst jedes Wort und schreibst es auf. Mach den Ton an!</p>
+            <div id="geografieSettings" style="display: none;">
+                <p class="hint">Du siehst 10 Flaggen und schreibst das Land oder seine Hauptstadt.</p>
+                <div class="range-setting">
+                    <label for="geoMode">Quiz:</label>
+                    <select id="geoMode">
+                        <option value="flags" selected>Flaggen</option>
+                        <option value="capitals">Hauptstädte</option>
+                    </select>
+                </div>
+                <div class="range-setting">
+                    <label for="regionSelect">Länder:</label>
+                    <select id="regionSelect">
+                        <option value="europa" selected>Europa</option>
+                        <option value="welt">Ganze Welt</option>
+                    </select>
+                </div>
+            </div>
+            <details id="hardBox" class="panel hard-box" style="display: none;"></details>
             <div id="startMsg" class="feedback wrong"></div>
             <div class="start-controls">
                 <button id="startBtn" class="btn-primary">Starten</button>
@@ -156,8 +216,15 @@
                     <div id="progressText"></div>
                     <div class="progress-track"><div id="progressBar" class="progress-bar"></div></div>
                 </div>
+                <div id="raceTrack" class="race-track" style="display: none;">
+                    <div class="race-label">Du</div>
+                    <div class="race-lane"><span id="playerCar" class="race-car">🚗</span></div>
+                    <div class="race-label">Computer</div>
+                    <div class="race-lane"><span id="computerCar" class="race-car">🚙</span></div>
+                </div>
                 <div class="problem" id="problemText">2 + 2 = ?</div>
                 <button id="speakBtn" class="btn-speak" type="button" style="display: none;">🔊 Vorlesen</button>
+                <button id="slowBtn" class="btn-speak" type="button" style="display: none;">🐢 Langsam</button>
                 <form id="answerForm" class="answer-form">
                     <input type="number" id="answerInput" class="answer-input" placeholder="Antwort" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
                     <button type="submit" class="btn-primary">Prüfen</button>
@@ -168,17 +235,37 @@
             </div>
         </section>
 
+        <!-- Auf breiten Bildschirmen steht das Glücksrad links neben der Seite (siehe style.css) -->
+        <aside class="wheel-panel">
+            <h2>🎡 Glücksrad</h2>
+            <p>Einmal am Tag drehen!</p>
+            <div class="wheel-box">
+                <div class="wheel-pointer">▼</div>
+                <div id="wheel" class="wheel"></div>
+            </div>
+            <button id="wheelBtn" class="btn-primary" type="button"></button>
+            <div id="wheelMsg" class="arcade-info" role="status"></div>
+        </aside>
+
         <section class="arcade">
             <h2>🎮 Spiele</h2>
             <button id="flappyCard" class="game-card" type="button">
                 <img class="game-card-bird" data-skin="bird" src="flappybird.svg" alt="">
                 <span class="game-card-title">Flappy Bird</span>
                 <span class="game-card-cost">50 Punkte</span>
+                <span class="game-card-best" data-best="flappy"></span>
             </button>
             <button id="waveCard" class="game-card" type="button">
                 <img class="game-card-bird" src="wave.svg" alt="">
                 <span class="game-card-title">Wave</span>
                 <span class="game-card-cost">50 Punkte</span>
+                <span class="game-card-best" data-best="wave"></span>
+            </button>
+            <button id="dinoCard" class="game-card" type="button">
+                <img class="game-card-bird" data-skin="dino" src="dino.svg" alt="">
+                <span class="game-card-title">Dino-Sprung</span>
+                <span class="game-card-cost">50 Punkte</span>
+                <span class="game-card-best" data-best="dino"></span>
             </button>
             <div id="arcadeMsg" class="arcade-info"></div>
         </section>
@@ -194,7 +281,45 @@
             <ul id="badgeList" class="badge-list"></ul>
         </details>
 
-        <div id="toast" class="toast" role="status" hidden></div>
+        <details class="panel">
+            <summary>📊 Statistik</summary>
+            <div id="statBars" class="stat-bars"></div>
+            <p id="statText" class="backup-text"></p>
+            <ul id="statSubjects" class="stat-subjects"></ul>
+        </details>
+
+        <details class="panel">
+            <summary>👨‍👩‍👧 Profile und Rangliste</summary>
+            <ul id="rankList" class="rank-list"></ul>
+            <button id="newProfileBtn" class="btn-primary" type="button">+ Neues Profil</button>
+        </details>
+
+        <details class="panel">
+            <summary>💡 Deine Ideen</summary>
+            <p class="backup-text">Was soll auf dieser Seite noch besser werden? Schreib deine Idee auf! Bitte ohne Nachnamen oder Adresse.</p>
+            <form id="ideasForm" class="word-form">
+                <textarea name="idea" rows="3" maxlength="500" placeholder="Meine Idee …" aria-label="Deine Idee"></textarea>
+                <input type="text" name="name" maxlength="20" placeholder="Dein Vorname (freiwillig)" autocomplete="off">
+                <button type="submit" class="btn-primary">💡 Idee abschicken</button>
+            </form>
+            <div id="ideasMsg" class="arcade-info" role="status"></div>
+            <h3 id="ideasTitle" hidden></h3>
+            <ul id="ideasList" class="word-list"></ul>
+        </details>
+
+        <details class="panel">
+            <summary>📤 Sicherung deiner Lernlisten</summary>
+            <p class="backup-text">Lade deine Listen als Datei herunter, um sie aufzuheben oder auf einen anderen Computer mitzunehmen.</p>
+            <button id="exportBtn" class="btn-primary" type="button">⬇️ Listen herunterladen</button>
+            <label class="backup-load">⬆️ Datei laden: <input type="file" id="importInput" accept=".json,application/json"></label>
+            <div id="backupMsg" class="arcade-info" role="status"></div>
+        </details>
+
+        <div id="badgePop" class="badge-pop" role="status" hidden>
+            <div id="badgePopIcon" class="badge-pop-icon"></div>
+            <strong id="badgePopTitle"></strong>
+            <span id="badgePopText"></span>
+        </div>
 
         <div id="flappyModal" class="modal" style="display:none;">
             <div class="modal-box">
@@ -215,12 +340,32 @@
                 <button id="waveCloseBtn" class="btn-secondary">Schließen</button>
             </div>
         </div>
+
+        <div id="dinoModal" class="modal" style="display:none;">
+            <div class="modal-box">
+                <h3><img class="title-bird" data-skin="dino" src="dino.svg" alt=""> Dino-Sprung</h3>
+                <canvas id="dinoCanvas" width="480" height="200"></canvas>
+                <div id="dinoInfo" class="arcade-info"></div>
+                <button id="dinoPlayBtn" class="btn-primary" style="display:none;">Nochmal (50 Punkte)</button>
+                <button id="dinoCloseBtn" class="btn-secondary">Schließen</button>
+            </div>
+        </div>
     </div>
 
+    <script src="profiles.js"></script>
     <script src="expand.js"></script>
+    <script src="advent.js"></script>
+    <script src="daily.js"></script>
+    <script src="seasons.js"></script>
     <script src="extras.js"></script>
+    <script src="flags.js"></script>
+    <script src="capitals.js"></script>
     <script src="script.js"></script>
     <script src="flappy.js"></script>
     <script src="wave.js"></script>
+    <script src="dino.js"></script>
+    <script src="backup.js"></script>
+    <script src="ideas.js"></script>
+    <script src="music.js"></script>
 </body>
 </html>

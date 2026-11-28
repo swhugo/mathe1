@@ -10,11 +10,11 @@
 
     // Wie stark vergrößert wird, hängt von der Bildschirmgröße ab
     function updateScale() {
-        const limit = value => Math.max(1, Math.min(1.8, value));
+        const limit = value => Math.max(1, Math.min(1.25, value)); // höchstens 25 % größer
         const style = document.body.style;
-        style.setProperty('--scale', limit(window.innerWidth / 850));
+        style.setProperty('--scale', limit(window.innerWidth / 1200));
         // Spielfenster nur so groß, dass sie ganz auf den Bildschirm passen
-        style.setProperty('--window-scale', limit(Math.min(window.innerWidth / 560, window.innerHeight / 620)));
+        style.setProperty('--window-scale', limit(Math.min(window.innerWidth / 700, window.innerHeight / 700)));
     }
     window.addEventListener('resize', updateScale);
     updateScale();

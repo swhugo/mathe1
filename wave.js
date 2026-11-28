@@ -18,7 +18,7 @@
     const STEP_MS = 1000 / 60; // gleich schnell auf jedem Bildschirm
 
     let y, trail, points, distance, running = false, started = false, holding = false;
-    let rafId = 0, lastTime = 0, waiting = 0, best = 0;
+    let rafId = 0, lastTime = 0, waiting = 0;
     let color = '#00f0ff'; // Farbe der Welle, im Shop änderbar
 
     // Der Tunnel besteht aus Punkten: x, Mitte und Höhe der Öffnung
@@ -64,11 +64,10 @@
 
     function end() {
         running = false;
-        best = Math.max(best, score());
         window.matheGames.reportScore('wave', score());
         const left = window.matheGames.getPlaysLeft('wave');
         playBtn.style.display = left > 0 ? '' : 'none';
-        info.textContent = `Game Over! Score: ${score()} (Bestwert: ${best}). ` + (left > 0
+        info.textContent = `Game Over! Score: ${score()} (Rekord: ${window.matheGames.getBest('wave')}). ` + (left > 0
             ? `Nochmal spielen kostet ${COST} Punkte (heute noch ${left} Mal).`
             : LIMIT_MSG);
     }

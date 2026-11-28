@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
+    <defs>
+        <path id="flake" d="M0,-12 V12 M-10.4,-6 L10.4,6 M-10.4,6 L10.4,-6"/>
+    </defs>
+    <g stroke="#ffffff" stroke-width="2.5" stroke-linecap="round">
+        <use href="#flake" x="45" y="50"/>
+        <use href="#flake" x="170" y="110"/>
+        <use href="#flake" x="80" y="185"/>
+    </g>
+    <g fill="#ffffff">
+        <circle cx="130" cy="30" r="3"/><circle cx="215" cy="45" r="2"/><circle cx="25" cy="125" r="2.5"/>
+        <circle cx="110" cy="115" r="2"/><circle cx="200" cy="200" r="3"/><circle cx="150" cy="170" r="2"/>
+    </g>
+</svg>

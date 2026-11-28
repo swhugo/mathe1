@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
+    <defs>
+        <g id="man">
+            <g stroke="#d9924a" stroke-linecap="round">
+                <path d="M-24,-2 H24" stroke-width="13"/>
+                <path d="M0,8 L-15,30 M0,8 L15,30" stroke-width="14"/>
+                <path d="M0,-8 V12" stroke-width="20"/>
+            </g>
+            <circle cy="-22" r="14" fill="#d9924a"/>
+            <g fill="#ffffff">
+                <circle cx="-5" cy="-25" r="2.2"/><circle cx="5" cy="-25" r="2.2"/><circle cy="-2" r="2.5"/><circle cy="7" r="2.5"/>
+            </g>
+            <path d="M-6,-17 q6,6 12,0" fill="none" stroke="#ffffff" stroke-width="2"/>
+        </g>
+    </defs>
+    <use href="#man" x="60" y="60"/>
+    <use href="#man" x="180" y="170"/>
+    <g fill="#ffe9c7">
+        <circle cx="160" cy="45" r="4"/><circle cx="210" cy="90" r="3"/><circle cx="45" cy="165" r="4"/><circle cx="105" cy="205" r="3"/>
+    </g>
+</svg>

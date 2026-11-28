@@ -15,7 +15,7 @@
     const W = canvas.width, H = canvas.height;
     const GAP = 140, PIPE_W = 52, SPEED = 2.2, GRAVITY = 0.4, FLAP = -6.5;
 
-    let bird, pipes, score, frame, running = false, best = 0;
+    let bird, pipes, score, frame, running = false;
 
     const birdImage = new Image();
     birdImage.onload = () => { if (!running) draw(); };
@@ -32,11 +32,10 @@
 
     function end() {
         running = false;
-        best = Math.max(best, score);
         window.matheGames.reportScore('flappy', score);
         const left = window.matheGames.getPlaysLeft('flappy');
         playBtn.style.display = left > 0 ? '' : 'none';
-        info.textContent = `Game Over! Score: ${score} (Bestwert: ${best}). ` + (left > 0
+        info.textContent = `Game Over! Score: ${score} (Rekord: ${window.matheGames.getBest('flappy')}). ` + (left > 0
             ? `Nochmal spielen kostet ${COST} Punkte (heute noch ${left} Mal).`
             : LIMIT_MSG);
         draw();
