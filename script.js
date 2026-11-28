@@ -145,7 +145,9 @@ function clearBan() {
     hacked = false;
     try { localStorage.removeItem(BAN_KEY); } catch (e) {}
     try { localStorage.removeItem(STRIKE_KEY); } catch (e) {}
-    try { localStorage.removeItem(HS_KEY); } catch (e) {}
+    Object.keys(SUBJECTS).forEach(subject => {
+        try { localStorage.removeItem(hsKey(subject)); } catch (e) {}
+    });
     document.cookie = BAN_KEY + '=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
     document.cookie = STRIKE_KEY + '=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
     const overlay = document.getElementById('banOverlay');
@@ -179,19 +181,25 @@ function enforceBan() {
     if (banUntil) showBanScreen();
 }
 
+// Jedes Fach hat seinen eigenen Highscore. Mathe behält den alten Speicherplatz.
+function hsKey(subject) {
+    return subject === 'mathe' ? HS_KEY : HS_KEY + '_' + subject;
+}
+
 function saveHighScore(score) {
-    try { localStorage.setItem(HS_KEY, sign(String(score))); } catch (e) {}
+    try { localStorage.setItem(hsKey(state.subject), sign(String(score))); } catch (e) {}
 }
 
 function loadHighScore() {
     try {
-        const raw = localStorage.getItem(HS_KEY);
+        const key = hsKey(state.subject);
+        const raw = localStorage.getItem(key);
         if (raw === null) return 0;
         const value = unsign(raw);
         const n = parseInt(value, 10);
         if (value === null || Number.isNaN(n) || n < 0) {
             // manipuliert -> zurücksetzen, Totenkopf anzeigen
-            localStorage.removeItem(HS_KEY);
+            localStorage.removeItem(key);
             hacked = true;
             triggerBan();
             return 0;
@@ -202,7 +210,8 @@ function loadHighScore() {
     }
 }
 
-// --- Punkte: +1 für jede Antwort, die den Highscore übertrifft ---
+// --- Punkte: +1 für jede richtige Antwort, +10 für einen neuen Highscore (einmal pro Runde) ---
+const RECORD_BONUS = 10;
 const POINTS_KEY = 'mathe_points';
 
 function savePoints(n) {
@@ -225,7 +234,40 @@ function loadPoints() {
     }
 }
 
+const SUBJECTS = {
+    mathe: {
+        title: 'Mathe-Trainer',
+        flag: 'math.svg',
+        subtitle: 'Übe Addition, Subtraktion, Multiplikation und Division',
+        settingsId: 'mathSettings'
+    },
+    franzoesisch: {
+        title: 'Französisch-Trainer',
+        flag: 'flag-fr.svg',
+        subtitle: 'Gib deine Wörter ein und übe sie (Nomen mit Artikel)',
+        settingsId: 'franzoesischSettings'
+    },
+    englisch: {
+        title: 'Englisch-Trainer',
+        flag: 'flag-gb.svg',
+        subtitle: 'Gib deine Wörter ein und übe sie',
+        settingsId: 'englischSettings'
+    },
+    deutsch: {
+        title: 'Deutsch-Trainer',
+        flag: 'flag-de.svg',
+        subtitle: 'Gib deine Wörter ein und übe, sie richtig zu schreiben',
+        settingsId: 'deutschSettings'
+    }
+};
+
 const state = {
+    subject: 'mathe',
+    nextTimeoutId: null,
+    queue: [], // offene Aufgaben beim Wörter-Üben
+    total: 0, // Anzahl Wörter der laufenden Übung
+    mistakes: new Map(), // falsch geschriebene Wörter der laufenden Übung
+    recordBonusGiven: false, // in dieser Runde schon den Highscore-Bonus bekommen?
     points: 0,
     correct: 0,
     wrong: 0,
@@ -240,8 +282,32 @@ const state = {
     timerId: null
 };
 
+let extras = null; // wird am Ende erstellt (extras.js)
+
 const elements = {
-    operationToggles: document.querySelectorAll('.op-toggle input'),
+    operationToggles: document.querySelectorAll('#mathSettings .op-toggle input'),
+    pageTitle: document.getElementById('pageTitle'),
+    pageSubtitle: document.getElementById('pageSubtitle'),
+    subjectChooser: document.getElementById('subjectChooser'),
+    subjectButtons: document.querySelectorAll('[data-subject]'),
+    settingsArea: document.getElementById('settingsArea'),
+    backBtn: document.getElementById('backBtn'),
+    startMsg: document.getElementById('startMsg'),
+    lernliste: document.getElementById('lernliste'),
+    frenchForm: document.getElementById('frenchForm'),
+    speakBtn: document.getElementById('speakBtn'),
+    englishForm: document.getElementById('englishForm'),
+    germanForm: document.getElementById('germanForm'),
+    exerciseHeading: document.getElementById('exerciseHeading'),
+    wordList: document.getElementById('wordList'),
+    stopBtn: document.getElementById('stopBtn'),
+    listSelect: document.getElementById('listSelect'),
+    newListBtn: document.getElementById('newListBtn'),
+    deleteListBtn: document.getElementById('deleteListBtn'),
+    progress: document.getElementById('progress'),
+    progressText: document.getElementById('progressText'),
+    progressBar: document.getElementById('progressBar'),
+    mistakes: document.getElementById('mistakes'),
     maxNumberInput: document.getElementById('maxNumber'),
     difficultySelect: document.getElementById('difficultySelect'),
     gradeSelect: document.getElementById('gradeSelect'),
@@ -322,7 +388,282 @@ function getRandomInt(min, max) {
     return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
+// --- Lernlisten: eigene Wörter, mehrere Listen pro Sprache ---
+function listsKey() {
+    return 'mathe_lernlisten_' + state.subject;
+}
+
+// { active: Nummer der gewählten Liste, lists: [{ name, words }] }
+function loadLists() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(listsKey()));
+        if (saved && Array.isArray(saved.lists) && saved.lists[saved.active]) return saved;
+    } catch (e) {}
+    // Wörter aus der früheren einzelnen Lernliste werden zu "Lektion 1"
+    let words = [];
+    try {
+        const old = JSON.parse(localStorage.getItem('mathe_lernliste_' + state.subject));
+        if (Array.isArray(old)) words = old;
+    } catch (e) {}
+    return { active: 0, lists: [{ name: 'Lektion 1', words }] };
+}
+
+function saveLists(data) {
+    try {
+        localStorage.setItem(listsKey(), JSON.stringify(data));
+    } catch (e) {
+        elements.startMsg.textContent = 'Die Lernliste konnte nicht gespeichert werden.';
+    }
+}
+
+function loadWords() {
+    const data = loadLists();
+    return data.lists[data.active].words;
+}
+
+function saveWords(words) {
+    const data = loadLists();
+    data.lists[data.active].words = words;
+    saveLists(data);
+}
+
+// Nach einem Wechsel oder einer Änderung: laufende Übung beenden und neu anzeigen
+function showLists(data) {
+    saveLists(data);
+    closeRound();
+    elements.gameArea.style.display = 'none';
+    elements.startMsg.textContent = '';
+    renderWords();
+}
+
+elements.listSelect.addEventListener('change', () => {
+    const data = loadLists();
+    data.active = Number(elements.listSelect.value);
+    showLists(data);
+});
+
+elements.newListBtn.addEventListener('click', () => {
+    const data = loadLists();
+    const name = (prompt('Name der neuen Liste:', 'Lektion ' + (data.lists.length + 1)) || '').trim();
+    if (!name) return;
+    data.lists.push({ name, words: [] });
+    data.active = data.lists.length - 1;
+    showLists(data);
+});
+
+elements.deleteListBtn.addEventListener('click', () => {
+    const data = loadLists();
+    const list = data.lists[data.active];
+    if (!confirm(`Liste "${list.name}" mit ${list.words.length} Wörtern wirklich löschen?`)) return;
+    data.lists.splice(data.active, 1);
+    if (data.lists.length === 0) data.lists.push({ name: 'Lektion 1', words: [] });
+    data.active = 0;
+    showLists(data);
+});
+
+function wordText(word) {
+    if (state.subject === 'franzoesisch') return `${word.de} – ${word.fr}`;
+    if (state.subject === 'englisch') return `${word.de} – ${word.en}`;
+    return germanWord(word);
+}
+
+// Früher gespeicherte Nomen und Verben zählen als normales Wort
+function germanWord(word) {
+    return word.word || word.noun || word.verb;
+}
+
+function renderWords() {
+    const data = loadLists();
+    elements.listSelect.textContent = '';
+    data.lists.forEach((list, index) => {
+        const option = new Option(`${list.name} (${list.words.length})`, index);
+        option.selected = index === data.active;
+        elements.listSelect.add(option);
+    });
+    const words = loadWords();
+    elements.wordList.textContent = '';
+    words.forEach((word, index) => {
+        const item = document.createElement('li');
+        const text = document.createElement('span');
+        text.textContent = wordText(word);
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.textContent = '✕';
+        remove.title = 'Wort löschen';
+        remove.addEventListener('click', () => {
+            words.splice(index, 1);
+            saveWords(words);
+            closeRound();
+            renderWords();
+        });
+        item.append(text, remove);
+        elements.wordList.appendChild(item);
+    });
+    if (words.length === 0) {
+        const item = document.createElement('li');
+        item.textContent = 'Noch keine Wörter. Gib oben dein erstes Wort ein.';
+        elements.wordList.appendChild(item);
+    }
+}
+
+// Formular auswerten: toWord macht aus den Eingaben ein Wort (oder null, wenn etwas fehlt)
+function handleWordForm(form, toWord) {
+    form.addEventListener('submit', event => {
+        event.preventDefault();
+        const values = {};
+        new FormData(form).forEach((value, name) => { values[name] = value.trim().replace(/\s+/g, ' '); });
+        const word = toWord(values);
+        if (!word) return;
+        elements.startMsg.textContent = '';
+        saveWords([...loadWords(), word]);
+        closeRound();
+        renderWords();
+        form.reset();
+        form.elements[0].focus();
+    });
+}
+
+handleWordForm(elements.frenchForm, ({ de, fr }) => (de && fr ? { de, fr } : null));
+handleWordForm(elements.englishForm, ({ de, en }) => (de && en ? { de, en } : null));
+handleWordForm(elements.germanForm,({ word }) => (word ? { word } : null));
+
+// Das Wort, das vorgelesen wird und geschrieben werden muss
+function targetWord(word) {
+    if (state.subject === 'franzoesisch') return word.fr;
+    if (state.subject === 'englisch') return word.en;
+    return germanWord(word);
+}
+
+// Eine Diktat-Aufgabe: vorgelesen wird immer Deutsch, geschrieben die Sprache des Fachs
+function buildTask(word) {
+    return {
+        say: state.subject === 'deutsch' ? germanWord(word) : word.de,
+        answer: targetWord(word)
+    };
+}
+
+function shuffle(list) {
+    for (let i = list.length - 1; i > 0; i--) {
+        const j = getRandomInt(0, i);
+        [list[i], list[j]] = [list[j], list[i]];
+    }
+    return list;
+}
+
+// Leerzeichen sind egal. Groß-/Kleinschreibung zählt nur bei Deutsch,
+// bei Französisch sind auch die Akzente egal.
+function normalizeAnswer(text) {
+    let t = text.trim().replace(/[’´`]/g, "'").replace(/\s+/g, ' ').replace(/[.!]$/, '').normalize('NFC');
+    if (state.subject !== 'deutsch') t = t.toLowerCase();
+    if (state.subject === 'franzoesisch') {
+        t = t.replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+    return t;
+}
+
+// --- Lautsprecher: Wörter mit der Stimme des Browsers vorlesen ---
+const SPEECH_LANG = 'de-DE';
+let spokenText = '';
+
+// Die am besten klingende deutsche Stimme: "Natural" vor "Google" vor den alten Windows-Stimmen
+function bestVoice(voices) {
+    const rank = v => (/natural/i.test(v.name) ? 8 : 0) + (/google/i.test(v.name) ? 4 : 0) +
+        (/katja/i.test(v.name) ? 2 : 0) + (v.lang.replace('_', '-') === SPEECH_LANG ? 1 : 0);
+    return voices.filter(v => v.lang.toLowerCase().startsWith('de')).sort((a, b) => rank(b) - rank(a))[0];
+}
+
+// Der Browser lädt die Stimmen erst, wenn man danach fragt – also gleich beim Start
+if (window.speechSynthesis) window.speechSynthesis.getVoices();
+
+function speak() {
+    if (!spokenText || !window.speechSynthesis) return;
+    const voices = window.speechSynthesis.getVoices();
+    const voice = bestVoice(voices);
+    // lieber nichts sagen als mit der falschen Sprache vorlesen
+    if (voices.length > 0 && !voice) {
+        elements.speakBtn.textContent = '🔇 Keine Stimme für diese Sprache';
+        return;
+    }
+    // nur abbrechen, wenn noch gesprochen wird – sonst wird manchmal der Wortanfang verschluckt
+    if (window.speechSynthesis.speaking || window.speechSynthesis.pending) window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(spokenText);
+    utterance.lang = SPEECH_LANG;
+    if (voice) utterance.voice = voice;
+    utterance.rate = 0.85; // etwas langsamer
+    window.speechSynthesis.speak(utterance);
+}
+
+// Knopf zeigen und das Wort gleich einmal vorlesen
+function offerSpeech(text) {
+    if (!window.speechSynthesis) return;
+    spokenText = text;
+    elements.speakBtn.textContent = '🔊 Vorlesen';
+    elements.speakBtn.style.display = '';
+    speak();
+}
+
+function hideSpeaker() {
+    spokenText = '';
+    elements.speakBtn.style.display = 'none';
+}
+
+elements.speakBtn.addEventListener('click', () => {
+    speak();
+    elements.answerInput.focus();
+});
+
+// Nächste offene Aufgabe: Diktat, das Wort wird nur vorgelesen, nie gezeigt
+const TASK_TEXTS = {
+    franzoesisch: '👂 Schreib es auf Französisch!',
+    englisch: '👂 Schreib es auf Englisch!',
+    deutsch: '👂 Hör zu und schreib!'
+};
+
+function showProgress() {
+    const done = state.total - state.queue.length;
+    elements.progress.style.display = '';
+    elements.progressText.textContent = state.queue.length
+        ? `Wort ${done + 1} von ${state.total}`
+        : `${done} von ${state.total} geschafft`;
+    elements.progressBar.style.width = (100 * done / state.total) + '%';
+}
+
+function showMistakes() {
+    if (state.mistakes.size === 0) return;
+    elements.mistakes.textContent = '';
+    const title = document.createElement('strong');
+    title.textContent = '📋 Diese Wörter nochmal üben:';
+    const list = document.createElement('ul');
+    state.mistakes.forEach((say, answer) => {
+        const item = document.createElement('li');
+        item.textContent = say === answer ? answer : `${say} – ${answer}`;
+        list.appendChild(item);
+    });
+    elements.mistakes.append(title, list);
+    elements.mistakes.style.display = '';
+}
+
+function generateWordProblem() {
+    const task = state.queue[0];
+    if (!task) {
+        finishPractice();
+        return;
+    }
+    elements.problemText.textContent = TASK_TEXTS[state.subject];
+    showProgress();
+    elements.answerInput.value = '';
+    elements.feedback.textContent = '';
+    offerSpeech(task.say);
+    state.currentAnswer = [task.answer];
+    elements.answerInput.focus();
+}
+
 function generateProblem() {
+    if (state.subject !== 'mathe') {
+        generateWordProblem();
+        return;
+    }
+
     const ops = getSelectedOperations();
     if (ops.length === 0) {
         showFeedback('Wähle mindestens eine Rechenart aus.', 'wrong');
@@ -394,6 +735,7 @@ function updateScoreboard() {
     elements.streakCount.textContent = state.streak;
     elements.highScore.textContent = expectedHighScoreText();
     if (elements.pointsCount) elements.pointsCount.textContent = state.points;
+    if (extras) extras.render();
 }
 
 function expectedHighScoreText() {
@@ -406,7 +748,7 @@ function detectTampering() {
     if (hacked) return;
     let bad = false;
     try {
-        const raw = localStorage.getItem(HS_KEY);
+        const raw = localStorage.getItem(hsKey(state.subject));
         if (raw !== null) {
             const v = unsign(raw);
             if (v === null || parseInt(v, 10) !== state.highScore) bad = true;
@@ -418,7 +760,7 @@ function detectTampering() {
     if (bad) {
         hacked = true;
         state.highScore = 0;
-        try { localStorage.removeItem(HS_KEY); } catch (e) {}
+        try { localStorage.removeItem(hsKey(state.subject)); } catch (e) {}
         updateScoreboard();
         triggerBan();
     }
@@ -433,15 +775,23 @@ function checkAnswer(event) {
         return;
     }
 
-    const userAnswer = parseInt(elements.answerInput.value, 10);
-    if (Number.isNaN(userAnswer)) {
-        showFeedback('Gib eine Zahl ein.', 'wrong');
+    const isMath = state.subject === 'mathe';
+    const input = elements.answerInput.value.trim();
+    if (isMath ? Number.isNaN(parseInt(input, 10)) : input === '') {
+        showFeedback(isMath ? 'Gib eine Zahl ein.' : 'Gib eine Antwort ein.', 'wrong');
         return;
     }
 
-    if (userAnswer === state.currentAnswer) {
+    const isCorrect = isMath
+        ? parseInt(input, 10) === state.currentAnswer
+        : state.currentAnswer.some(a => normalizeAnswer(a) === normalizeAnswer(input));
+
+    if (isCorrect) {
+        // richtige Schreibweise zeigen (z. B. wenn ein Akzent gefehlt hat)
+        const spelling = state.subject === 'franzoesisch' ? ` (${state.currentAnswer[0]})` : '';
         // Aufgabe sofort sperren, damit Enter mehrfach nicht mehrfach zählt
         state.currentAnswer = null;
+        if (!isMath) state.queue.shift();
         state.correct++;
         state.streak++;
         let recordBroken = false;
@@ -449,32 +799,138 @@ function checkAnswer(event) {
         if (state.correct > (state.highScore || 0)) {
             state.highScore = state.correct;
             saveHighScore(state.highScore);
-            state.points++;
-            savePoints(state.points);
-            recordBroken = true;
+            // jede weitere richtige Antwort derselben Runde ist kein neuer Bonus
+            if (!state.recordBonusGiven && !hacked) {
+                state.recordBonusGiven = true;
+                state.points += RECORD_BONUS;
+                savePoints(state.points);
+                recordBroken = true;
+            }
         }
-        showFeedback(recordBroken ? 'Neuer Highscore! +1 Punkt 🏆' : 'Richtig! Gut gemacht. 🎉', 'correct');
-        setTimeout(generateProblem, 1200);
+        const point = extras.correctAnswer(state.subject) ? ' +1 Punkt ⭐' : '';
+        if (!isMath) showProgress();
+        showFeedback((recordBroken ? `Neuer Highscore! +${RECORD_BONUS} Punkte 🏆` : 'Richtig! Gut gemacht. 🎉') + point + spelling, 'correct');
+        state.nextTimeoutId = setTimeout(generateProblem, 1200);
     } else {
         state.wrong++;
         state.streak = 0;
-        showFeedback('Falsch.', 'wrong');
-        // keep the current problem active so a later correct retry is still accepted
-        elements.answerInput.value = '';
-        elements.answerInput.focus();
+        extras.wrongAnswer();
+        if (isMath) {
+            showFeedback('Falsch.', 'wrong');
+            // keep the current problem active so a later correct retry is still accepted
+            elements.answerInput.value = '';
+            elements.answerInput.focus();
+        } else {
+            // bei Wörtern die Lösung zeigen und zur nächsten Aufgabe gehen
+            showFeedback(`Falsch. Richtig ist: ${state.currentAnswer[0]}`, 'wrong');
+            state.mistakes.set(state.queue[0].answer, state.queue[0].say);
+            state.currentAnswer = null;
+            state.queue.push(state.queue.shift());
+            state.nextTimeoutId = setTimeout(generateProblem, 2500);
+        }
     }
 
     updateScoreboard();
 }
 
 elements.startBtn.addEventListener('click', () => {
-    const ops = getSelectedOperations();
-    if (ops.length === 0) {
-        showFeedback('Wähle mindestens eine Rechenart aus.', 'wrong');
+    if (state.subject === 'mathe' && getSelectedOperations().length === 0) {
+        elements.startMsg.textContent = 'Wähle mindestens eine Rechenart aus.';
         return;
     }
-    start60Mode();
+    elements.startMsg.textContent = '';
+    if (state.subject === 'mathe') start60Mode();
+    else startPractice();
 });
+
+// Wörter üben: ohne Timer, bis jede Aufgabe einmal richtig war
+function startPractice() {
+    const words = loadWords().map(buildTask);
+    if (words.length === 0) {
+        elements.startMsg.textContent = 'Gib zuerst Wörter in deine Lernliste ein.';
+        return;
+    }
+    if (!window.speechSynthesis) {
+        elements.startMsg.textContent = 'Dein Browser kann nicht vorlesen. Probiere einen anderen Browser.';
+        return;
+    }
+    closeRound();
+    resetSessionScores();
+    state.queue = shuffle(words);
+    state.total = words.length;
+    state.mistakes.clear();
+    // Lernliste ausblenden, damit man die Lösungen nicht sieht
+    elements.lernliste.style.display = 'none';
+    elements.stopBtn.style.display = '';
+    elements.gameArea.style.display = 'block';
+    generateProblem();
+}
+
+function finishPractice() {
+    closeRound();
+    elements.problemText.textContent = 'Fertig! 🎉';
+    elements.answerInput.value = '';
+    elements.answerInput.disabled = true;
+    showFeedback(`Alles geschafft! Richtig: ${state.correct}, Fehler: ${state.wrong}`, 'correct');
+    showProgress();
+    showMistakes();
+    extras.listFinished(state.total, state.wrong);
+}
+
+elements.stopBtn.addEventListener('click', () => {
+    closeRound();
+    elements.gameArea.style.display = 'none';
+});
+
+// Fach wählen: passende Einstellungen, Eingabefeld und Highscore zeigen
+function chooseSubject(subject) {
+    closeRound();
+    state.subject = subject;
+    state.highScore = loadHighScore();
+    resetSessionScores();
+
+    const cfg = SUBJECTS[subject];
+    const isMath = subject === 'mathe';
+    elements.pageTitle.textContent = cfg.title;
+    if (cfg.flag) {
+        const flag = document.createElement('img');
+        flag.className = 'flag';
+        flag.src = cfg.flag;
+        flag.alt = '';
+        elements.pageTitle.prepend(flag, ' ');
+    }
+    elements.pageSubtitle.textContent = cfg.subtitle;
+    Object.values(SUBJECTS).forEach(s => {
+        document.getElementById(s.settingsId).style.display = s === cfg ? '' : 'none';
+    });
+    elements.answerInput.type = isMath ? 'number' : 'text';
+    elements.answerInput.value = '';
+    elements.problemText.classList.toggle('words', !isMath);
+    elements.startMsg.textContent = '';
+    elements.subjectChooser.style.display = 'none';
+    elements.settingsArea.style.display = '';
+    elements.gameArea.style.display = 'none';
+    elements.lernliste.style.display = isMath ? 'none' : '';
+    elements.frenchForm.style.display = subject === 'franzoesisch' ? '' : 'none';
+    elements.englishForm.style.display = subject === 'englisch' ? '' : 'none';
+    elements.germanForm.style.display = subject === 'deutsch' ? '' : 'none';
+    elements.exerciseHeading.style.display = isMath ? '' : 'none';
+    if (!isMath) renderWords();
+}
+
+function showSubjectChooser() {
+    closeRound();
+    elements.pageTitle.textContent = '📚 Übung macht den Meister';
+    elements.pageSubtitle.textContent = 'Was möchtest du üben?';
+    elements.subjectChooser.style.display = '';
+    elements.settingsArea.style.display = 'none';
+    elements.gameArea.style.display = 'none';
+}
+
+elements.subjectButtons.forEach(button => {
+    button.addEventListener('click', () => chooseSubject(button.dataset.subject));
+});
+elements.backBtn.addEventListener('click', showSubjectChooser);
 
 elements.answerForm.addEventListener('submit', checkAnswer);
 
@@ -482,15 +938,26 @@ function resetSessionScores() {
     state.correct = 0;
     state.wrong = 0;
     state.streak = 0;
+    state.recordBonusGiven = false;
     updateScoreboard();
 }
 
-function stop60ModeIfRunning() {
+function closeRound() {
     if (state.timerId) {
         clearInterval(state.timerId);
         state.timerId = null;
     }
+    // keine alte Aufgabe mehr annehmen oder nachladen
+    clearTimeout(state.nextTimeoutId);
+    state.currentAnswer = null;
+    state.queue = [];
+    hideSpeaker();
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    elements.lernliste.style.display = state.subject === 'mathe' ? 'none' : '';
+    elements.stopBtn.style.display = 'none';
     state.is60Mode = false;
+    elements.progress.style.display = 'none';
+    elements.mistakes.style.display = 'none';
     state.timeLeft = 0;
     if (elements.timerDisplay) elements.timerDisplay.style.display = 'none';
     // reset highscore display style if modified
@@ -504,7 +971,7 @@ function stop60ModeIfRunning() {
 
 function start60Mode() {
     // prepare
-    stop60ModeIfRunning();
+    closeRound();
     resetSessionScores();
     state.is60Mode = true;
     state.timeLeft = 60;
@@ -525,7 +992,7 @@ function start60Mode() {
 }
 
 function end60Mode() {
-    stop60ModeIfRunning();
+    closeRound();
     // compare session score to highscore and update if needed
     if (state.correct > (state.highScore || 0)) {
         state.highScore = state.correct;
@@ -556,7 +1023,7 @@ if (elements.gradeSelect) {
         // ignore if DOM structure differs
     }
     applyGradeSettings();
-    showFeedback('Wähle deine Rechenarten und starte.', 'info');
+    showFeedback('Wähle deine Übungen und starte.', 'info');
 }
 
 // Reset highscore handler
@@ -565,7 +1032,7 @@ if (elements.resetHighscoreBtn) {
         const ok = confirm('Highscore wirklich zurücksetzen?');
         if (!ok) return;
         try {
-            localStorage.removeItem('mathe_highscore');
+            localStorage.removeItem(hsKey(state.subject));
         } catch (e) {
             // ignore
         }
@@ -598,9 +1065,44 @@ document.addEventListener('keydown', e => {
     }
 });
 
-// Schnittstelle für die Spiele: Punkte ausgeben
+// --- Spiele: jedes höchstens 3 Runden pro Tag ---
+const GAME_KEYS = { flappy: 'mathe_flappy_plays', wave: 'mathe_wave_plays' };
+const DAILY_LIMIT = 3;
+const gamePlays = {}; // Kopie im Speicher, falls localStorage nicht geht
+
+function today(d = new Date()) {
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+}
+
+// Anzahl der heute gespielten Runden. Ein manipulierter Eintrag zählt als aufgebraucht.
+function playsToday(game) {
+    try {
+        const raw = localStorage.getItem(GAME_KEYS[game]);
+        if (raw !== null) {
+            const v = unsign(raw);
+            if (v === null) savePlays(game, DAILY_LIMIT);
+            else {
+                const [day, count] = v.split(':');
+                gamePlays[game] = { day, count: parseInt(count, 10) };
+            }
+        }
+    } catch (e) {}
+    const plays = gamePlays[game];
+    return plays && plays.day === today() ? plays.count : 0;
+}
+
+function savePlays(game, count) {
+    gamePlays[game] = { day: today(), count };
+    try { localStorage.setItem(GAME_KEYS[game], sign(today() + ':' + count)); } catch (e) {}
+}
+
+// Schnittstelle für die Spiele: Punkte ausgeben, Tageslimit prüfen
 window.matheGames = {
     getPoints() { return state.points; },
+    getPlaysLeft(game) { return Math.max(DAILY_LIMIT - playsToday(game), 0); },
+    usePlay(game) { savePlays(game, playsToday(game) + 1); },
+    getSkin(type) { return extras.getSkin(type); },
+    reportScore(game, score) { extras.gameScore(game, score); },
     spendPoints(n) {
         if (hacked || state.points < n) return false;
         state.points -= n;
@@ -609,6 +1111,21 @@ window.matheGames = {
         return true;
     }
 };
+
+extras = window.createExtras({
+    sign,
+    unsign,
+    today,
+    getPoints: () => state.points,
+    spendPoints: n => window.matheGames.spendPoints(n),
+    addPoints(n) {
+        if (hacked) return false;
+        state.points += n;
+        savePoints(state.points);
+        updateScoreboard();
+        return true;
+    }
+});
 
 updateScoreboard();
 })();

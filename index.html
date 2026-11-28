@@ -3,18 +3,73 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mathe-Trainer</title>
+    <title>Übung macht den Meister</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <div class="container">
+        <button id="expandBtn" type="button">⛶ Vollbild</button>
         <header>
-            <h1>🧮 Mathe-Trainer</h1>
-            <p>Übe Addition, Subtraktion, Multiplikation und Division</p>
+            <h1 id="pageTitle">📚 Übung macht den Meister</h1>
+            <p id="pageSubtitle">Was möchtest du üben?</p>
         </header>
 
-        <section class="settings">
-            <h2>Aufgaben auswählen</h2>
+        <div class="status-bar">
+            <span id="dayStreak"></span>
+            <span id="statusPoints"></span>
+            <button id="soundBtn" type="button"></button>
+        </div>
+
+        <section class="subjects" id="subjectChooser">
+            <h2>Wähle ein Fach</h2>
+            <div class="subject-list">
+                <button class="game-card" type="button" data-subject="mathe">
+                    <img class="flag" src="math.svg" alt="">
+                    <span class="game-card-title">Mathe</span>
+                </button>
+                <button class="game-card" type="button" data-subject="franzoesisch">
+                    <img class="flag" src="flag-fr.svg" alt="">
+                    <span class="game-card-title">Französisch</span>
+                </button>
+                <button class="game-card" type="button" data-subject="englisch">
+                    <img class="flag" src="flag-gb.svg" alt="">
+                    <span class="game-card-title">Englisch</span>
+                </button>
+                <button class="game-card" type="button" data-subject="deutsch">
+                    <img class="flag" src="flag-de.svg" alt="">
+                    <span class="game-card-title">Deutsch</span>
+                </button>
+            </div>
+        </section>
+
+        <section class="settings" id="settingsArea" style="display: none;">
+            <button id="backBtn" class="btn-secondary" type="button">← Fach wechseln</button>
+            <div id="lernliste" class="lernliste" style="display: none;">
+                <h2>📝 Lernliste</h2>
+                <div class="list-picker">
+                    <select id="listSelect" aria-label="Lernliste wählen"></select>
+                    <button id="newListBtn" type="button">+ Neue Liste</button>
+                    <button id="deleteListBtn" type="button">🗑 Liste löschen</button>
+                </div>
+                <form id="frenchForm" class="word-form">
+                    <input type="text" name="de" placeholder="Deutsch (z. B. der Hund)" autocomplete="off" required>
+                    <input type="text" name="fr" placeholder="Französisch (z. B. le chien)" autocomplete="off" required>
+                    <button type="submit" class="btn-primary">Wort hinzufügen</button>
+                </form>
+                <form id="englishForm" class="word-form">
+                    <input type="text" name="de" placeholder="Deutsch (z. B. der Hund)" autocomplete="off" required>
+                    <input type="text" name="en" placeholder="Englisch (z. B. the dog)" autocomplete="off" required>
+                    <button type="submit" class="btn-primary">Wort hinzufügen</button>
+                </form>
+                <form id="germanForm" class="word-form">
+                    <input type="text" name="word" placeholder="Wort eingeben" autocomplete="off" required>
+                    <button type="submit" class="btn-primary">Wort hinzufügen</button>
+                </form>
+                <ul id="wordList" class="word-list"></ul>
+            </div>
+
+            <h2 id="exerciseHeading">Aufgaben auswählen</h2>
+            <div id="mathSettings">
             <div class="grade-setting">
                 <label for="gradeSelect">Klasse:</label>
                 <select id="gradeSelect">
@@ -56,6 +111,13 @@
                     <option value="schwer">Schwer (große Zahlen)</option>
                 </select>
             </div>
+            </div>
+
+            <p id="franzoesischSettings" class="hint" style="display: none;">Du hörst das deutsche Wort und schreibst es auf Französisch. Mach den Ton an!</p>
+
+            <p id="englischSettings" class="hint" style="display: none;">Du hörst das deutsche Wort und schreibst es auf Englisch. Mach den Ton an!</p>
+            <p id="deutschSettings"class="hint" style="display: none;">Du hörst jedes Wort und schreibst es auf. Mach den Ton an!</p>
+            <div id="startMsg" class="feedback wrong"></div>
             <div class="start-controls">
                 <button id="startBtn" class="btn-primary">Starten</button>
             </div>
@@ -90,37 +152,75 @@
             </div>
 
             <div class="problem-card">
+                <div id="progress" class="progress" style="display: none;">
+                    <div id="progressText"></div>
+                    <div class="progress-track"><div id="progressBar" class="progress-bar"></div></div>
+                </div>
                 <div class="problem" id="problemText">2 + 2 = ?</div>
+                <button id="speakBtn" class="btn-speak" type="button" style="display: none;">🔊 Vorlesen</button>
                 <form id="answerForm" class="answer-form">
-                    <input type="number" id="answerInput" class="answer-input" placeholder="Antwort" autocomplete="off">
+                    <input type="number" id="answerInput" class="answer-input" placeholder="Antwort" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
                     <button type="submit" class="btn-primary">Prüfen</button>
                 </form>
                 <div class="feedback" id="feedback"></div>
+                <div id="mistakes" class="mistakes" style="display: none;"></div>
+                <button id="stopBtn" class="btn-secondary" type="button" style="display: none;">Üben beenden</button>
             </div>
         </section>
 
         <section class="arcade">
             <h2>🎮 Spiele</h2>
             <button id="flappyCard" class="game-card" type="button">
-                <span class="game-card-icon">🐦</span>
+                <img class="game-card-bird" data-skin="bird" src="flappybird.svg" alt="">
                 <span class="game-card-title">Flappy Bird</span>
-                <span class="game-card-cost">20 Punkte</span>
+                <span class="game-card-cost">50 Punkte</span>
+            </button>
+            <button id="waveCard" class="game-card" type="button">
+                <img class="game-card-bird" src="wave.svg" alt="">
+                <span class="game-card-title">Wave</span>
+                <span class="game-card-cost">50 Punkte</span>
             </button>
             <div id="arcadeMsg" class="arcade-info"></div>
         </section>
 
+        <details class="panel">
+            <summary>🛒 Shop</summary>
+            <div id="shopItems"></div>
+            <div id="shopMsg" class="arcade-info"></div>
+        </details>
+
+        <details class="panel">
+            <summary id="badgeTitle">🏅 Abzeichen</summary>
+            <ul id="badgeList" class="badge-list"></ul>
+        </details>
+
+        <div id="toast" class="toast" role="status" hidden></div>
+
         <div id="flappyModal" class="modal" style="display:none;">
             <div class="modal-box">
-                <h3>🐦 Flappy Bird</h3>
+                <h3><img class="title-bird" data-skin="bird" src="flappybird.svg" alt=""> Flappy Bird</h3>
                 <canvas id="flappyCanvas" width="320" height="420"></canvas>
                 <div id="flappyInfo" class="arcade-info"></div>
-                <button id="flappyPlayBtn" class="btn-primary" style="display:none;">Nochmal (20 Punkte)</button>
+                <button id="flappyPlayBtn" class="btn-primary" style="display:none;">Nochmal (50 Punkte)</button>
                 <button id="flappyCloseBtn" class="btn-secondary">Schließen</button>
+            </div>
+        </div>
+
+        <div id="waveModal" class="modal" style="display:none;">
+            <div class="modal-box">
+                <h3><img class="title-bird" src="wave.svg" alt=""> Wave</h3>
+                <canvas id="waveCanvas" width="480" height="320"></canvas>
+                <div id="waveInfo" class="arcade-info"></div>
+                <button id="wavePlayBtn" class="btn-primary" style="display:none;">Nochmal (50 Punkte)</button>
+                <button id="waveCloseBtn" class="btn-secondary">Schließen</button>
             </div>
         </div>
     </div>
 
+    <script src="expand.js"></script>
+    <script src="extras.js"></script>
     <script src="script.js"></script>
     <script src="flappy.js"></script>
+    <script src="wave.js"></script>
 </body>
 </html>

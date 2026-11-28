@@ -1,6 +1,8 @@
-// Flappy Bird – kostet 20 Punkte pro Runde. Steuerung: Leertaste, Klick oder Tippen.
+// Flappy Bird – kostet 50 Punkte pro Runde, höchstens 3 Runden pro Tag.
+// Steuerung: Leertaste, Klick oder Tippen.
 (function () {
-    const COST = 20;
+    const COST = 50;
+    const LIMIT_MSG = 'Du hast heute schon 3 Mal gespielt. Komm morgen wieder!';
     const canvas = document.getElementById('flappyCanvas');
     const playBtn = document.getElementById('flappyPlayBtn');
     const info = document.getElementById('flappyInfo');
@@ -15,6 +17,10 @@
 
     let bird, pipes, score, frame, running = false, best = 0;
 
+    const birdImage = new Image();
+    birdImage.onload = () => { if (!running) draw(); };
+    birdImage.src = 'flappybird.svg';
+
     function reset() {
         bird = { x: 70, y: H / 2, v: 0, r: 12 };
         pipes = [];
@@ -27,8 +33,12 @@
     function end() {
         running = false;
         best = Math.max(best, score);
-        playBtn.style.display = '';
-        info.textContent = `Game Over! Score: ${score} (Bestwert: ${best}). Nochmal spielen kostet ${COST} Punkte.`;
+        window.matheGames.reportScore('flappy', score);
+        const left = window.matheGames.getPlaysLeft('flappy');
+        playBtn.style.display = left > 0 ? '' : 'none';
+        info.textContent = `Game Over! Score: ${score} (Bestwert: ${best}). ` + (left > 0
+            ? `Nochmal spielen kostet ${COST} Punkte (heute noch ${left} Mal).`
+            : LIMIT_MSG);
         draw();
     }
 
@@ -50,24 +60,43 @@
         if (bird.y + bird.r > H || bird.y - bird.r < 0) end();
     }
 
+    // Ein Rohrstück im klassischen Look: grün mit Glanzstreifen und dunklem Rand
+    function drawPipePart(x, y, w, h) {
+        ctx.fillStyle = '#74bf2e';
+        ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = '#9ce659';
+        ctx.fillRect(x + 6, y, 8, h);
+        ctx.fillStyle = '#558022';
+        ctx.fillRect(x + w - 12, y, 8, h);
+        ctx.strokeStyle = '#533846';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x, y, w, h);
+    }
+
     function draw() {
         ctx.fillStyle = '#70c5ce';
         ctx.fillRect(0, 0, W, H);
-        ctx.fillStyle = '#2ecc40';
         pipes.forEach(p => {
-            ctx.fillRect(p.x, 0, PIPE_W, p.top);
-            ctx.fillRect(p.x, p.top + GAP, PIPE_W, H - p.top - GAP);
+            const bottom = p.top + GAP;
+            drawPipePart(p.x, -2, PIPE_W, p.top - 18);
+            drawPipePart(p.x - 3, p.top - 20, PIPE_W + 6, 20);
+            drawPipePart(p.x, bottom + 20, PIPE_W, H - bottom - 18);
+            drawPipePart(p.x - 3, bottom, PIPE_W + 6, 20);
         });
-        ctx.fillStyle = '#ffdc00';
-        ctx.beginPath();
-        ctx.arc(bird.x, bird.y, bird.r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#000';
-        ctx.fillRect(bird.x + 4, bird.y - 5, 3, 3);
-        ctx.fillStyle = '#fff';
-        ctx.font = 'bold 28px sans-serif';
+        // Vogel: neigt sich beim Steigen nach oben und beim Fallen nach unten
+        ctx.save();
+        ctx.translate(bird.x, bird.y);
+        ctx.rotate(Math.max(-0.4, Math.min(bird.v * 0.08, 1)));
+        ctx.imageSmoothingEnabled = false;
+        if (birdImage.complete) ctx.drawImage(birdImage, -17, -12, 34, 24);
+        ctx.restore();
+        ctx.font = 'bold 36px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(String(score), W / 2, 40);
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = '#000';
+        ctx.strokeText(String(score), W / 2, 45);
+        ctx.fillStyle = '#fff';
+        ctx.fillText(String(score), W / 2, 45);
     }
 
     function loop() {
@@ -78,7 +107,10 @@
 
     function startRound() {
         const api = window.matheGames;
-        if (!api || !api.spendPoints(COST)) return false;
+        if (!api || api.getPlaysLeft('flappy') <= 0 || !api.spendPoints(COST)) return false;
+        api.usePlay('flappy');
+        const skin = api.getSkin('bird'); // Vogelfarbe aus dem Shop
+        if (birdImage.getAttribute('src') !== skin) birdImage.src = skin;
         reset();
         running = true;
         playBtn.style.display = 'none';
@@ -87,11 +119,16 @@
         return true;
     }
 
-    // Klick auf die Spielkarte: 20 Punkte bezahlen, Spiel öffnen
+    // Klick auf die Spielkarte: 50 Punkte bezahlen, Spiel öffnen
     card.addEventListener('click', () => {
+        card.blur(); // sonst startet die Leertaste nach Game Over aus Versehen eine neue Runde
         const api = window.matheGames;
+        if (api && api.getPlaysLeft('flappy') <= 0) {
+            msg.textContent = LIMIT_MSG;
+            return;
+        }
         if (!api || api.getPoints() < COST) {
-            msg.textContent = `Du brauchst ${COST} Punkte (du hast ${api ? api.getPoints() : 0}). Verbessere deinen Highscore, um Punkte zu sammeln!`;
+            msg.textContent = `Du brauchst ${COST} Punkte (du hast ${api ? api.getPoints() : 0}). Löse Aufgaben, um Punkte zu sammeln!`;
             return;
         }
         msg.textContent = '';
@@ -101,7 +138,11 @@
 
     playBtn.addEventListener('click', () => {
         if (running) return;
-        if (!startRound()) info.textContent = `Du brauchst ${COST} Punkte für eine neue Runde.`;
+        if (!startRound()) {
+            info.textContent = window.matheGames.getPlaysLeft('flappy') <= 0
+                ? LIMIT_MSG
+                : `Du brauchst ${COST} Punkte für eine neue Runde.`;
+        }
     });
 
     closeBtn.addEventListener('click', () => {
