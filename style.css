@@ -274,7 +274,7 @@ body.expanded .modal-box, body.expanded .toast { zoom: var(--window-scale, 1); }
 .progress-track { height: 12px; margin-top: 6px; border-radius: 6px; background: #e2e8f0; overflow: hidden; }
 .progress-bar { height: 100%; width: 0; background: #38a169; transition: width 0.4s; }
 .mistakes { margin-top: 12px; text-align: left; }
-.mistakes ul { margin: 6px 0 0 20px; }
+.mistakes ul { margin: 6px 0 12px 20px; }
 .panel { margin-top: 16px; border: 2px solid #e2e8f0; border-radius: 12px; padding: 12px; }
 .panel summary { font-weight: 700; cursor: pointer; }
 .panel h3 { margin: 14px 0 4px; font-size: 0.95rem; }

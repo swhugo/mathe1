@@ -639,7 +639,14 @@ function showMistakes() {
         item.textContent = say === answer ? answer : `${say} – ${answer}`;
         list.appendChild(item);
     });
-    elements.mistakes.append(title, list);
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.className = 'btn-primary';
+    retry.textContent = '🔁 Fehler üben';
+    // eine neue Runde nur mit den Wörtern, die gerade falsch waren
+    const tasks = Array.from(state.mistakes, ([answer, say]) => ({ say, answer }));
+    retry.addEventListener('click', () => startPractice(tasks));
+    elements.mistakes.append(title, list, retry);
     elements.mistakes.style.display = '';
 }
 
@@ -844,8 +851,7 @@ elements.startBtn.addEventListener('click', () => {
 });
 
 // Wörter üben: ohne Timer, bis jede Aufgabe einmal richtig war
-function startPractice() {
-    const words = loadWords().map(buildTask);
+function startPractice(words = loadWords().map(buildTask)) {
     if (words.length === 0) {
         elements.startMsg.textContent = 'Gib zuerst Wörter in deine Lernliste ein.';
         return;
