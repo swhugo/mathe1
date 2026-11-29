@@ -6,7 +6,7 @@ Eine einfache Web-App zum Üben von Grundrechenarten.
 
 - Addition, Subtraktion, Multiplikation und Division
 - Auswahl der gewünschten Rechenarten
-- Einstellbare Höchstzahl für die Aufgaben
+- 5 Stufen pro Rechenart („Zu leicht“ macht die Aufgaben schwerer)
 - Punktestand und Serie
 - Auswahl der Klassenstufe (bestimmt Schwierigkeit und erlaubte Rechenarten, Klassen 1–6)
 

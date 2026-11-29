@@ -60,6 +60,18 @@ window.createExtras = function (core) {
                 { id: 'dino-gold', name: 'Gold', price: 60, value: 'dino-gold.svg' }
             ]
         },
+        gamebg: {
+            title: 'Hintergrund für die Spiele',
+            items: [
+                { id: 'gamebg-standard', name: 'Normal', price: 0, value: 'standard' },
+                { id: 'gamebg-night', name: 'Nacht', price: 30, value: 'night' },
+                { id: 'gamebg-sunset', name: 'Abendrot', price: 30, value: 'sunset' },
+                { id: 'gamebg-water', name: 'Meer', price: 40, value: 'water' },
+                { id: 'gamebg-forest', name: 'Wald', price: 40, value: 'forest' },
+                { id: 'gamebg-space', name: 'Weltall', price: 50, value: 'space' },
+                { id: 'gamebg-volcano', name: 'Vulkan', price: 60, value: 'volcano' }
+            ]
+        },
         confetti: {
             title: 'Konfetti',
             items: [
@@ -150,20 +162,20 @@ window.createExtras = function (core) {
 
     const BADGES = [
         { id: 'first', icon: '🌱', name: 'Erster Treffer', text: '1 richtige Antwort', done: d => d.total >= 1 },
-        { id: 'ten', icon: '🐝', name: 'Fleißig', text: '10 richtige Antworten', done: d => d.total >= 10 },
-        { id: 'hundred', icon: '💯', name: 'Hundert', text: '100 richtige Antworten', done: d => d.total >= 100 },
-        { id: 'math', icon: '🧮', name: 'Mathe-Meister', text: '50 richtige in Mathe', done: d => subjectCount(d, 'mathe') >= 50 },
-        { id: 'french', icon: '🥐', name: 'Französisch-Meister', text: '50 richtige in Französisch', done: d => subjectCount(d, 'franzoesisch') >= 50 },
-        { id: 'english', icon: '☕', name: 'Englisch-Meister', text: '50 richtige in Englisch', done: d => subjectCount(d, 'englisch') >= 50 },
-        { id: 'german', icon: '📖', name: 'Deutsch-Meister', text: '50 richtige in Deutsch', done: d => subjectCount(d, 'deutsch') >= 50 },
-        { id: 'streak3', icon: '🔥', name: 'Dranbleiber', text: '3 Tage in Folge geübt', done: d => d.streak >= 3 },
-        { id: 'streak7', icon: '🚀', name: 'Eine ganze Woche', text: '7 Tage in Folge geübt', done: d => d.streak >= 7 },
-        { id: 'perfect', icon: '💎', name: 'Fehlerfrei', text: 'Eine Liste mit mindestens 5 Wörtern ohne Fehler', done: d => d.perfect },
+        { id: 'ten', icon: '🐝', name: 'Fleißig', text: '30 richtige Antworten', done: d => d.total >= 30 },
+        { id: 'hundred', icon: '💯', name: 'Dreihundert', text: '300 richtige Antworten', done: d => d.total >= 300 },
+        { id: 'math', icon: '🧮', name: 'Mathe-Meister', text: '150 richtige in Mathe', done: d => subjectCount(d, 'mathe') >= 150 },
+        { id: 'french', icon: '🥐', name: 'Französisch-Meister', text: '150 richtige in Französisch', done: d => subjectCount(d, 'franzoesisch') >= 150 },
+        { id: 'english', icon: '☕', name: 'Englisch-Meister', text: '150 richtige in Englisch', done: d => subjectCount(d, 'englisch') >= 150 },
+        { id: 'german', icon: '📖', name: 'Deutsch-Meister', text: '150 richtige in Deutsch', done: d => subjectCount(d, 'deutsch') >= 150 },
+        { id: 'streak3', icon: '🔥', name: 'Dranbleiber', text: '5 Tage in Folge geübt', done: d => d.streak >= 5 },
+        { id: 'streak7', icon: '🚀', name: 'Zwei ganze Wochen', text: '14 Tage in Folge geübt', done: d => d.streak >= 14 },
+        { id: 'perfect', icon: '💎', name: 'Fehlerfrei', text: 'Eine Liste mit mindestens 10 Wörtern ohne Fehler', done: d => d.perfect },
         { id: 'shopper', icon: '🛍️', name: 'Erster Einkauf', text: 'Etwas im Shop gekauft', done: d => d.owned.some(id => !isAdventItem(id)) },
-        { id: 'flappy', icon: '🐤', name: 'Flappy-Profi', text: '10 Punkte in Flappy Bird', done: d => d.flappyBest >= 10 },
-        { id: 'wave', icon: '🌊', name: 'Wave-Profi', text: '50 Punkte in Wave', done: d => d.waveBest >= 50 }
-        , { id: 'geo', icon: '🌍', name: 'Weltreisende', text: '25 richtige in Geografie', done: d => subjectCount(d, 'geografie') >= 25 }
-        , { id: 'dino', icon: '🦖', name: 'Dino-Profi', text: '50 Punkte im Dino-Sprung', done: d => d.dinoBest >= 50 }
+        { id: 'flappy', icon: '🐤', name: 'Flappy-Profi', text: '25 Punkte in Flappy Bird', done: d => d.flappyBest >= 25 },
+        { id: 'wave', icon: '🌊', name: 'Wave-Profi', text: '100 Punkte in Wave', done: d => d.waveBest >= 100 }
+        , { id: 'geo', icon: '🌍', name: 'Weltreisende', text: '100 richtige in Geografie', done: d => subjectCount(d, 'geografie') >= 100 }
+        , { id: 'dino', icon: '🦖', name: 'Dino-Profi', text: '150 Punkte im Dino-Sprung', done: d => d.dinoBest >= 150 }
     ];
 
     const $ = id => document.getElementById(id);
@@ -175,7 +187,7 @@ window.createExtras = function (core) {
             daily: null, history: {}, hard: {},
             skins: {
                 avatar: 'avatar-smile', bird: 'bird-yellow', wave: 'wave-cyan', dino: 'dino-grey',
-                confetti: 'confetti-colors', background: 'bg-planes', music: 'music-calm'
+                confetti: 'confetti-colors', background: 'bg-planes', music: 'music-calm', gamebg: 'gamebg-standard'
             }
         };
     }
@@ -231,11 +243,11 @@ window.createExtras = function (core) {
     }
 
     // --- Konfetti ---
-    function confetti(amount) {
+    // shape: 'colors' oder ein Zeichen aus dem Shop
+    function confetti(amount, shape = selectedItem('confetti').value) {
         const box = document.createElement('div');
         box.className = 'confetti';
         const colors = ['#e53e3e', '#3182ce', '#38a169', '#ecc94b', '#ed64a6'];
-        const shape = selectedItem('confetti').value; // 'colors' oder ein Zeichen aus dem Shop
         for (let i = 0; i < amount; i++) {
             const piece = document.createElement('span');
             piece.style.left = Math.random() * 100 + '%';
@@ -357,6 +369,14 @@ window.createExtras = function (core) {
 
     // Kleines Vorschaubild für einen Artikel
     function preview(type, item) {
+        if (type === 'gamebg' && item.value !== 'standard') {
+            const picture = document.createElement('canvas');
+            picture.className = 'shop-preview scene';
+            picture.width = 70;
+            picture.height = 40;
+            window.drawGameBackground(picture.getContext('2d'), 70, 40, item.value);
+            return picture;
+        }
         const box = document.createElement(type === 'bird' || type === 'dino' ? 'img' : 'span');
         box.className = 'shop-preview';
         if (type === 'bird' || type === 'dino') {
@@ -370,7 +390,7 @@ window.createExtras = function (core) {
             if (item.value.startsWith('url(')) box.style.background = item.value;
             else box.dataset.bg = item.value;
         } else {
-            box.textContent = item.icon || (item.value === 'colors' ? '🎊' : item.value);
+            box.textContent = type === 'gamebg' ? '🎮' : item.icon || (item.value === 'colors' ? '🎊' : item.value);
         }
         return box;
     }
@@ -405,6 +425,14 @@ window.createExtras = function (core) {
         button.disabled = active;
         button.addEventListener('click', () => chooseItem(type, item, message));
         tile.append(preview(type, item), name, button);
+        if (type === 'confetti') {
+            // vor dem Kaufen ansehen, kostet nichts
+            const test = document.createElement('button');
+            test.type = 'button';
+            test.textContent = '👀 Testen';
+            test.addEventListener('click', () => confetti(40, item.value));
+            tile.appendChild(test);
+        }
         if (limited) {
             const label = document.createElement('small');
             label.textContent = '✨ Limitiert';
@@ -603,7 +631,7 @@ window.createExtras = function (core) {
         },
         listFinished(words, mistakes) {
             confetti(120);
-            if (words >= 5 && mistakes === 0) data.perfect = true;
+            if (words >= 10 && mistakes === 0) data.perfect = true;
             checkBadges();
             save();
             render();

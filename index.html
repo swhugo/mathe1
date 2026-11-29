@@ -107,21 +107,23 @@
                     <option value="6" selected>Klasse 6</option>
                 </select>
             </div>
-            <div class="range-setting">
-                <label for="timerSelect">Zeit:</label>
-                <select id="timerSelect">
-                    <option value="timer" selected>⏱️ 60 Sekunden</option>
-                    <option value="frei">🐢 Ohne Timer</option>
-                    <option value="rennen">🏎️ Rennen gegen den Computer</option>
-                </select>
-            </div>
-            <div id="raceSetting" class="range-setting" style="display: none;">
-                <label for="raceLevel">Computer:</label>
-                <select id="raceLevel">
-                    <option value="leicht" selected>Langsam (+5 Bonus)</option>
-                    <option value="mittel">Mittel (+10 Bonus)</option>
-                    <option value="schwer">Schnell (+20 Bonus)</option>
-                </select>
+            <fieldset id="timerChoice" class="timer-choice">
+                <legend>Zeit:</legend>
+                <label class="mode-toggle">
+                    <input type="radio" name="timerMode" value="timer" checked>
+                    <span>⏱️ 60 Sekunden</span>
+                </label>
+                <label class="mode-toggle">
+                    <input type="radio" name="timerMode" value="frei">
+                    <span>🐢 Ohne Timer</span>
+                </label>
+                <label class="mode-toggle">
+                    <input type="radio" name="timerMode" value="rennen">
+                    <span>🏎️ Rennen gegen den Computer</span>
+                </label>
+            </fieldset>
+            <div id="raceSetting" class="op-row race-setting" style="display: none;">
+                <span class="race-name">🚙 Computer</span>
             </div>
             <div class="operations">
                 <label class="op-toggle">
@@ -140,18 +142,6 @@
                     <input type="checkbox" value="division">
                     <span>Division</span>
                 </label>
-            </div>
-
-            <div class="range-setting">
-                <label for="maxNumber">Höchste Zahl:</label>
-                <input type="number" id="maxNumber" value="20" min="5" max="100">
-            </div>
-            <div class="difficulty-setting">
-                <label for="difficultySelect">Schwierigkeit:</label>
-                <select id="difficultySelect">
-                    <option value="leicht" selected>Leicht</option>
-                    <option value="schwer">Schwer (große Zahlen)</option>
-                </select>
             </div>
             </div>
 
@@ -315,6 +305,13 @@
             <div id="backupMsg" class="arcade-info" role="status"></div>
         </details>
 
+        <!-- Nur auf dem Server-Computer sichtbar (siehe visitors.js) -->
+        <details id="visitorsPanel" class="panel" hidden>
+            <summary>👀 Besucher</summary>
+            <p id="visitorsText" class="backup-text"></p>
+            <p class="backup-text">Gezählt werden andere Geräte (genauer: Browser), nicht dieser Computer über localhost.</p>
+        </details>
+
         <div id="badgePop" class="badge-pop" role="status" hidden>
             <div id="badgePopIcon" class="badge-pop-icon"></div>
             <strong id="badgePopTitle"></strong>
@@ -357,6 +354,7 @@
     <script src="advent.js"></script>
     <script src="daily.js"></script>
     <script src="seasons.js"></script>
+    <script src="gamebg.js"></script>
     <script src="extras.js"></script>
     <script src="flags.js"></script>
     <script src="capitals.js"></script>
@@ -366,6 +364,7 @@
     <script src="dino.js"></script>
     <script src="backup.js"></script>
     <script src="ideas.js"></script>
+    <script src="visitors.js"></script>
     <script src="music.js"></script>
 </body>
 </html>

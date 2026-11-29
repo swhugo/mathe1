@@ -20,6 +20,7 @@
     let y, trail, points, distance, running = false, started = false, holding = false;
     let rafId = 0, lastTime = 0, waiting = 0;
     let color = '#00f0ff'; // Farbe der Welle, im Shop änderbar
+    let background = 'standard'; // auch im Shop änderbar
 
     // Der Tunnel besteht aus Punkten: x, Mitte und Höhe der Öffnung
     function extendTunnel() {
@@ -60,7 +61,7 @@
         extendTunnel();
     }
 
-    function score() { return Math.floor(distance / 20); }
+    function score() { return Math.floor(distance / 60); }
 
     function end() {
         running = false;
@@ -101,11 +102,13 @@
     }
 
     function draw() {
-        const sky = ctx.createLinearGradient(0, 0, 0, H);
-        sky.addColorStop(0, '#2b32c8');
-        sky.addColorStop(1, '#5b2fd0');
-        ctx.fillStyle = sky;
-        ctx.fillRect(0, 0, W, H);
+        if (!window.drawGameBackground(ctx, W, H, background)) {
+            const sky = ctx.createLinearGradient(0, 0, 0, H);
+            sky.addColorStop(0, '#2b32c8');
+            sky.addColorStop(1, '#5b2fd0');
+            ctx.fillStyle = sky;
+            ctx.fillRect(0, 0, W, H);
+        }
         drawWall(-5, -1);
         drawWall(H + 5, 1);
 
@@ -162,6 +165,7 @@
         if (!api || api.getPlaysLeft('wave') <= 0 || !api.spendPoints(COST)) return false;
         api.usePlay('wave');
         color = api.getSkin('wave');
+        background = api.getSkin('gamebg');
         cancelAnimationFrame(rafId);
         reset();
         running = true;

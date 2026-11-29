@@ -52,12 +52,25 @@ header p {
 
 .operations {
     display: grid;
-    grid-template-columns: 1fr 1fr;
     gap: 10px;
     margin-bottom: 20px;
 }
 
-.op-toggle {
+/* Rechenart links, Stufe und Knöpfe daneben */
+.op-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.op-row .op-toggle { flex: 1; }
+.op-level { font-size: 0.85rem; color: #666; white-space: nowrap; }
+.op-row button { padding: 8px 10px; border: 2px solid #e2e8f0; border-radius: 10px; background: #fff; font: inherit; font-size: 0.85rem; cursor: pointer; }
+.op-row button:hover:enabled { border-color: #5a67d8; }
+.op-row button:disabled { opacity: 0.4; cursor: default; }
+.race-setting { margin-bottom: 20px; }
+.race-name { flex: 1; }
+
+/* Zeit: alle Möglichkeiten sind gleich zu sehen */
+.timer-choice { display: grid; gap: 10px; border: 0; margin-bottom: 20px; }
+.timer-choice legend { margin-bottom: 10px; }
+
+.op-toggle, .mode-toggle {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -69,16 +82,16 @@ header p {
     font-size: 0.95rem;
 }
 
-.op-toggle:hover {
+.op-toggle:hover, .mode-toggle:hover {
     border-color: #cbd5e0;
 }
 
-.op-toggle input:checked + span {
+.op-toggle input:checked + span, .mode-toggle input:checked + span {
     color: #5a67d8;
     font-weight: 600;
 }
 
-.op-toggle:has(input:checked) {
+.op-toggle:has(input:checked), .mode-toggle:has(input:checked) {
     border-color: #5a67d8;
     background: #f7fafc;
 }
@@ -88,14 +101,6 @@ header p {
     align-items: center;
     gap: 10px;
     margin-bottom: 20px;
-}
-
-.range-setting input {
-    width: 80px;
-    padding: 8px;
-    border: 2px solid #e2e8f0;
-    border-radius: 8px;
-    font-size: 1rem;
 }
 
 .btn-primary {
@@ -437,7 +442,6 @@ body.expanded .modal-box { zoom: var(--window-scale, 1); }
     .stat-value { font-size: 1.2rem; }
     #highScore { font-size: 1.6rem !important; }
     .problem-card { padding: 16px 10px; }
-    .operations { grid-template-columns: 1fr; }
     .range-setting { flex-wrap: wrap; }
     .shop-grid { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
     .shop-item button { font-size: 0.72rem; padding-left: 2px; padding-right: 2px; }

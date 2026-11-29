@@ -16,6 +16,7 @@
     const GAP = 140, PIPE_W = 52, SPEED = 2.2, GRAVITY = 0.4, FLAP = -6.5;
 
     let bird, pipes, score, frame, running = false;
+    let background = 'standard'; // im Shop änderbar
 
     const birdImage = new Image();
     birdImage.onload = () => { if (!running) draw(); };
@@ -73,8 +74,11 @@
     }
 
     function draw() {
-        ctx.fillStyle = '#70c5ce';
-        ctx.fillRect(0, 0, W, H);
+        const own = window.drawGameBackground(ctx, W, H, background);
+        if (!own) {
+            ctx.fillStyle = '#70c5ce';
+            ctx.fillRect(0, 0, W, H);
+        }
         pipes.forEach(p => {
             const bottom = p.top + GAP;
             drawPipePart(p.x, -2, PIPE_W, p.top - 18);
@@ -87,6 +91,7 @@
         ctx.translate(bird.x, bird.y);
         ctx.rotate(Math.max(-0.4, Math.min(bird.v * 0.08, 1)));
         ctx.imageSmoothingEnabled = false;
+        if (own) { ctx.shadowColor = '#fff'; ctx.shadowBlur = 8; } // damit man den Vogel gut sieht
         if (birdImage.complete) ctx.drawImage(birdImage, -17, -12, 34, 24);
         ctx.restore();
         ctx.font = 'bold 36px sans-serif';
@@ -110,6 +115,7 @@
         api.usePlay('flappy');
         const skin = api.getSkin('bird'); // Vogelfarbe aus dem Shop
         if (birdImage.getAttribute('src') !== skin) birdImage.src = skin;
+        background = api.getSkin('gamebg');
         reset();
         running = true;
         playBtn.style.display = 'none';

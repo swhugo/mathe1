@@ -8,6 +8,8 @@ const ROOT = __dirname;
 const IDEAS_FILE = path.join(ROOT, 'ideas.json'); // hier landen die Ideen
 const MAX_IDEAS = 500;
 const MAX_BYTES = 4000;
+const VISITORS_FILE = path.join(ROOT, 'visitors.json'); // hier werden die Besucher gezählt
+const MAX_VISITORS = 5000;
 
 const MIME_TYPES = {
     '.html': 'text/html; charset=utf-8',
@@ -88,6 +90,65 @@ function handleIdeas(req, res, id) {
     sendJson(res, 405, {});
 }
 
+// Besucher: zu jeder zufälligen Browser-Nummer wird nur der letzte Besuchstag gespeichert
+function readVisitors() {
+    try {
+        const visitors = JSON.parse(fs.readFileSync(VISITORS_FILE, 'utf8'));
+        return visitors && typeof visitors === 'object' && !Array.isArray(visitors) ? visitors : {};
+    } catch (error) {
+        if (error.code === 'ENOENT') return {};
+        throw error; // eine kaputte Datei nicht überschreiben
+    }
+}
+
+// Datum auf diesem Computer als JJJJ-MM-TT
+function day(daysAgo = 0) {
+    const date = new Date();
+    date.setDate(date.getDate() - daysAgo);
+    return date.toLocaleDateString('sv-SE');
+}
+
+function addVisitor(req, res) {
+    if (!String(req.headers['content-type']).startsWith('application/json')) return sendJson(res, 415, {});
+    const chunks = [];
+    let size = 0;
+    req.on('data', chunk => {
+        size += chunk.length;
+        if (size <= MAX_BYTES) chunks.push(chunk);
+    });
+    req.on('end', () => {
+        if (size > MAX_BYTES) return sendJson(res, 413, {});
+        try {
+            const { id } = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+            if (typeof id !== 'string' || !/^[a-z0-9]{8,32}$/.test(id)) return sendJson(res, 400, {});
+            if (isOwner(req)) return sendJson(res, 200, {}); // du selbst zählst nicht mit
+            const visitors = readVisitors();
+            if (!Object.hasOwn(visitors, id) && Object.keys(visitors).length >= MAX_VISITORS) return sendJson(res, 507, {});
+            visitors[id] = day();
+            fs.writeFileSync(VISITORS_FILE, JSON.stringify(visitors, null, 2), 'utf8');
+            sendJson(res, 200, {});
+        } catch (error) {
+            sendJson(res, 400, {});
+        }
+    });
+}
+
+function handleVisitors(req, res) {
+    if (req.method === 'POST') return addVisitor(req, res);
+    if (!isOwner(req)) return sendJson(res, 403, {});
+    if (req.method !== 'GET') return sendJson(res, 405, {});
+    try {
+        const days = Object.values(readVisitors());
+        sendJson(res, 200, {
+            total: days.length,
+            today: days.filter(last => last === day()).length,
+            week: days.filter(last => last >= day(6)).length
+        });
+    } catch (error) {
+        sendJson(res, 500, {});
+    }
+}
+
 function notFound(res) {
     res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end('<h1>404 Nicht gefunden</h1>');
@@ -116,6 +177,7 @@ const server = http.createServer((req, res) => {
     }
     const ideas = pathname.match(/^\/api\/ideas(?:\/([a-z0-9]+))?$/);
     if (ideas) return handleIdeas(req, res, ideas[1]);
+    if (pathname === '/api/visitors') return handleVisitors(req, res);
     serveFile(res, pathname);
 });
 

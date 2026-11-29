@@ -282,7 +282,6 @@ const state = {
     streak: 0,
     currentAnswer: null,
     selectedOperations: [],
-    maxNumber: 20,
     grade: 5,
     highScore: 0,
     is60Mode: false,
@@ -305,12 +304,11 @@ const elements = {
     frenchForm: document.getElementById('frenchForm'),
     speakBtn: document.getElementById('speakBtn'),
     slowBtn: document.getElementById('slowBtn'),
-    timerSelect: document.getElementById('timerSelect'),
+    timerChoice: document.getElementById('timerChoice'),
     regionSelect: document.getElementById('regionSelect'),
     geoMode: document.getElementById('geoMode'),
     hardBox: document.getElementById('hardBox'),
     raceSetting: document.getElementById('raceSetting'),
-    raceLevel: document.getElementById('raceLevel'),
     raceTrack: document.getElementById('raceTrack'),
     playerCar: document.getElementById('playerCar'),
     computerCar: document.getElementById('computerCar'),
@@ -326,8 +324,6 @@ const elements = {
     progressText: document.getElementById('progressText'),
     progressBar: document.getElementById('progressBar'),
     mistakes: document.getElementById('mistakes'),
-    maxNumberInput: document.getElementById('maxNumber'),
-    difficultySelect: document.getElementById('difficultySelect'),
     gradeSelect: document.getElementById('gradeSelect'),
     startBtn: document.getElementById('startBtn'),
     gameArea: document.getElementById('gameArea'),
@@ -346,8 +342,7 @@ const elements = {
 
 const GRADE_CONFIGS = {
     5: {
-        maxNumber: 20,
-        operations: ['addition', 'subtraction', 'multiplication', 'division'],
+        operations:['addition', 'subtraction', 'multiplication', 'division'],
         addCap: 20,
         mulCap: 12,
         divCap: 12
@@ -377,12 +372,83 @@ const OPERATIONS = {
     division: { symbol: '÷', name: 'Division' }
 };
 
+// --- Stufen: jede Rechenart wird einzeln schwerer, wenn man auf "Zu leicht" drückt ---
+// Pro Stufe [kleinste Zahl, größte Zahl]
+const LEVEL_RANGES = {
+    addition: [[1, 20], [10, 99], [100, 999], [1000, 9999], [10000, 99999]],
+    subtraction: [[100, 999], [1000, 9999], [10000, 99999], [100000, 999999], [1000000, 9999999]],
+    multiplication: [[2, 12], [6, 20], [11, 30], [15, 60], [25, 99]],
+    division: [[2, 20], [6, 25], [11, 40], [15, 60], [25, 99]]
+};
+const LEVELS_KEY = 'mathe_stufen';
+
+// z. B. { addition: 2 } – ohne Eintrag gilt Stufe 1
+let levels = {};
+try {
+    levels = JSON.parse(localStorage.getItem(LEVELS_KEY)) || {};
+} catch (e) {}
+
+// key ist eine Rechenart oder "computer" (der Gegner im Rennen, startet auf Stufe 2)
+function maxLevel(key) {
+    return key === 'computer' ? RACE_LEVELS.length : LEVEL_RANGES[key].length;
+}
+
+function getLevel(key) {
+    const level = Math.floor(levels[key]) || (key === 'computer' ? 2 : 1);
+    return Math.min(Math.max(level, 1), maxLevel(key));
+}
+
+// Stufe und die Knöpfe an eine Zeile anhängen
+function addLevelControls(row, key, name, describe = level => `Stufe ${level}`) {
+    const text = document.createElement('span');
+    text.className = 'op-level';
+    const easier = document.createElement('button');
+    easier.type = 'button';
+    easier.textContent = '⬇';
+    easier.title = 'Wieder leichter';
+    easier.setAttribute('aria-label', `${name} leichter machen`);
+    const harder = document.createElement('button');
+    harder.type = 'button';
+    harder.textContent = 'Zu leicht 💪';
+    harder.title = 'Schwerer machen';
+    harder.setAttribute('aria-label', `${name} war zu leicht`);
+
+    const show = () => {
+        const level = getLevel(key);
+        text.textContent = describe(level);
+        easier.disabled = level === 1;
+        harder.disabled = level === maxLevel(key);
+    };
+    const change = step => {
+        levels[key] = getLevel(key) + step;
+        try { localStorage.setItem(LEVELS_KEY, JSON.stringify(levels)); } catch (e) {}
+        show();
+    };
+    easier.addEventListener('click', () => change(-1));
+    harder.addEventListener('click', () => change(1));
+
+    row.append(text, easier, harder);
+    show();
+}
+
+// neben jede Rechenart und neben den Computer die Knöpfe setzen
+function setupLevelButtons() {
+    elements.operationToggles.forEach(input => {
+        const label = input.parentElement;
+        const row = document.createElement('div');
+        row.className = 'op-row';
+        label.before(row);
+        row.append(label);
+        addLevelControls(row, input.value, OPERATIONS[input.value].name);
+    });
+    addLevelControls(elements.raceSetting, 'computer', 'Computer',
+        level => `Stufe ${level} (+${RACE_LEVELS[level - 1].bonus} Bonus)`);
+}
+
 function applyGradeSettings() {
     const grade = parseInt(elements.gradeSelect.value, 10) || 5;
     state.grade = grade;
     const cfg = GRADE_CONFIGS[grade] || GRADE_CONFIGS[5];
-    elements.maxNumberInput.value = cfg.maxNumber;
-    state.maxNumber = cfg.maxNumber;
 
     Array.from(elements.operationToggles).forEach(input => {
         const allowed = cfg.operations.includes(input.value);
@@ -792,17 +858,14 @@ function generateProblem() {
     }
 
     state.selectedOperations = ops;
-    state.maxNumber = parseInt(elements.maxNumberInput.value, 10) || 20;
-    const difficulty = elements.difficultySelect ? elements.difficultySelect.value : 'leicht';
-    const hard = difficulty === 'schwer';
 
     const opKey = ops[getRandomInt(0, ops.length - 1)];
+    const level = getLevel(opKey);
+    const [min, max] = LEVEL_RANGES[opKey][level - 1];
     let a, b, answer, symbol;
 
     switch (opKey) {
         case 'addition': {
-            const max = hard ? 99 : 20;
-            const min = hard ? 10 : 1;
             a = getRandomInt(min, max);
             b = getRandomInt(min, max);
             answer = a + b;
@@ -810,8 +873,6 @@ function generateProblem() {
             break;
         }
         case 'subtraction': {
-            const max = hard ? 9999 : 999;
-            const min = hard ? 1000 : 100;
             a = getRandomInt(min, max);
             b = getRandomInt(min, a);
             answer = a - b;
@@ -819,8 +880,6 @@ function generateProblem() {
             break;
         }
         case 'multiplication': {
-            const max = hard ? 20 : 12;
-            const min = hard ? 6 : 2;
             a = getRandomInt(min, max);
             b = getRandomInt(min, max);
             answer = a * b;
@@ -828,8 +887,6 @@ function generateProblem() {
             break;
         }
         case 'division': {
-            const max = hard ? 25 : Math.min(Math.max(state.maxNumber, 12), 20);
-            const min = hard ? 6 : 2;
             b = getRandomInt(min, max);
             answer = getRandomInt(min, max);
             a = b * answer;
@@ -972,19 +1029,21 @@ elements.startBtn.addEventListener('click', () => {
     }
     elements.startMsg.textContent = '';
     if (state.subject !== 'mathe') startPractice();
-    else if (elements.timerSelect.value === 'frei') startFreeMode();
-    else if (elements.timerSelect.value === 'rennen') startRace();
+    else if (timerMode() === 'frei') startFreeMode();
+    else if (timerMode() === 'rennen') startRace();
     else start60Mode();
 });
 
 // --- Mathe-Rennen gegen den Computer ---
 const RACE_STEPS = 10; // so viele richtige Antworten bis ins Ziel
 // seconds: so lange braucht der Computer für ein Feld; bonus: Punkte für einen Sieg
-const RACE_LEVELS = {
-    leicht: { seconds: 7, bonus: 5 },
-    mittel: { seconds: 4.5, bonus: 10 },
-    schwer: { seconds: 3, bonus: 20 }
-};
+const RACE_LEVELS = [
+    { seconds: 10, bonus: 3 },
+    { seconds: 7, bonus: 5 },
+    { seconds: 4.5, bonus: 10 },
+    { seconds: 3, bonus: 20 },
+    { seconds: 2, bonus: 30 }
+];
 
 function showRace() {
     const position = steps => `calc(${Math.min(steps / RACE_STEPS, 1)} * (100% - 44px))`;
@@ -996,7 +1055,7 @@ function startRace() {
     closeRound();
     resetSessionScores();
     state.freeMode = true; // im Rennen zählt kein Highscore
-    state.race = { player: 0, computer: 0, level: RACE_LEVELS[elements.raceLevel.value] };
+    state.race = { player: 0, computer: 0, level: RACE_LEVELS[getLevel('computer') - 1] };
     elements.raceTrack.style.display = '';
     showRace();
     elements.stopBtn.style.display = '';
@@ -1035,10 +1094,15 @@ function finishRace(won) {
     updateScoreboard();
 }
 
-elements.timerSelect.addEventListener('change', () => {
+// "timer", "frei" oder "rennen"
+function timerMode() {
+    return elements.timerChoice.querySelector('input:checked').value;
+}
+
+elements.timerChoice.addEventListener('change', () => {
     closeRound();
     elements.gameArea.style.display = 'none';
-    elements.raceSetting.style.display = elements.timerSelect.value === 'rennen' ? '' : 'none';
+    elements.raceSetting.style.display = timerMode() === 'rennen' ? '' : 'none';
 });
 
 // Mathe üben ohne Zeitdruck, bis man auf "Üben beenden" drückt
@@ -1272,6 +1336,8 @@ function end60Mode() {
     elements.answerInput.disabled = true;
     showFeedback(`Zeit abgelaufen! Du hast ${state.correct} richtig. Dein Highscore wird angezeigt.`, 'info');
 }
+
+setupLevelButtons();
 
 // initialize grade settings and lock to 5th grade only
 if (elements.gradeSelect) {

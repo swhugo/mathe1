@@ -25,10 +25,16 @@
             bass: [110, 110, 123, 123, 98, 98, 110, 82]
         },
         arcade: {
-            beat: 150, sound: 'square', volume: 0.015,
-            melody: [659, 659, 0, 659, 0, 523, 659, 0, 784, 0, 392, 0, 523, 0, 440, 494,
-                466, 440, 392, 659, 784, 880, 698, 784, 0, 659, 523, 587, 494, 0, 0, 0],
-            bass: [131, 98, 110, 98, 87, 131, 98, 98]
+            beat: 140, sound: 'square', volume: 0.018,
+            length: 0.9, // kurze, hüpfende Töne
+            bassEvery: 2, bassSound: 'triangle',
+            drums: 'k.hhs.hk', // k = Bass-Trommel, s = kleine Trommel, h = Becken
+            melody: [784, 0, 659, 784, 0, 1047, 0, 784, 880, 0, 698, 880, 0, 1047, 880, 0,
+                988, 0, 784, 587, 0, 784, 988, 0, 1047, 0, 784, 0, 659, 523, 0, 0,
+                880, 880, 0, 659, 0, 880, 988, 1047, 880, 0, 698, 0, 523, 698, 880, 0,
+                784, 988, 0, 1175, 0, 988, 784, 587, 659, 784, 0, 1047, 0, 0, 392, 0],
+            bass: [131, 196, 131, 196, 87, 131, 87, 131, 98, 147, 98, 147, 131, 196, 131, 196,
+                110, 165, 110, 165, 87, 131, 87, 131, 98, 147, 98, 147, 131, 196, 131, 98]
         },
         winter: {
             beat: 260, sound: 'sine', volume: 0.05,
@@ -44,7 +50,7 @@
         }
     };
 
-    let on = false, audio = null, timer = 0, step = 0, playing = '';
+    let on = false, audio = null, timer = 0, step = 0, nextTime = 0, playing = '', noise = null;
     try { on = localStorage.getItem(KEY) === '1'; } catch (e) {}
 
     // das im Shop gewählte Lied
@@ -53,29 +59,71 @@
         return SONGS[id] ? id : 'calm';
     }
 
-    function note(frequency, length, volume, type) {
-        const oscillator = audio.createOscillator();
+    // spielt eine Quelle, die leiser wird; output ist ihr letzter Baustein (z. B. ein Filter)
+    function fade(source, volume, time, length, output = source) {
         const gain = audio.createGain();
-        oscillator.type = type;
-        oscillator.frequency.value = frequency;
-        gain.gain.setValueAtTime(volume, audio.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + length);
-        oscillator.connect(gain).connect(audio.destination);
-        oscillator.start();
-        oscillator.stop(audio.currentTime + length);
+        gain.gain.setValueAtTime(volume, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + length);
+        output.connect(gain).connect(audio.destination);
+        source.start(time);
+        source.stop(time + length);
     }
 
-    function beat() {
+    function note(frequency, time, length, volume, type) {
+        const oscillator = audio.createOscillator();
+        oscillator.type = type;
+        oscillator.frequency.value = frequency;
+        fade(oscillator, volume, time, length);
+    }
+
+    // Schlagzeug: die Bass-Trommel ist ein fallender Ton, der Rest ist Rauschen
+    function drum(kind, time) {
+        if (kind === 'k') {
+            const oscillator = audio.createOscillator();
+            oscillator.frequency.setValueAtTime(150, time);
+            oscillator.frequency.exponentialRampToValueAtTime(50, time + 0.1);
+            fade(oscillator, 0.09, time, 0.12);
+        } else if (kind === 's' || kind === 'h') {
+            if (!noise) {
+                noise = audio.createBuffer(1, audio.sampleRate / 5, audio.sampleRate);
+                const samples = noise.getChannelData(0);
+                for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+            }
+            const source = audio.createBufferSource();
+            const filter = audio.createBiquadFilter();
+            source.buffer = noise;
+            filter.type = 'highpass';
+            filter.frequency.value = kind === 's' ? 1500 : 7000;
+            source.connect(filter);
+            if (kind === 's') fade(source, 0.03, time, 0.12, filter);
+            else fade(source, 0.015, time, 0.04, filter);
+        }
+    }
+
+    function beat(time) {
         const song = SONGS[playing];
         const speaker = document.getElementById('speakBtn');
         // beim Diktat ist Ruhe, damit man das Wort gut hört
         const dictation = speaker && speaker.offsetParent !== null;
         if (!dictation && !document.hidden) {
             const melody = song.melody[step % song.melody.length];
-            if (melody) note(melody, song.beat * 1.6 / 1000, song.volume, song.sound);
-            if (step % 4 === 0) note(song.bass[(step / 4) % song.bass.length], song.beat * 3.4 / 1000, 0.04, 'sine');
+            if (melody) note(melody, time, song.beat * (song.length || 1.6) / 1000, song.volume, song.sound);
+            const every = song.bassEvery || 4;
+            if (step % every === 0) {
+                note(song.bass[(step / every) % song.bass.length], time, song.beat * every * 0.85 / 1000, 0.04, song.bassSound || 'sine');
+            }
+            if (song.drums) drum(song.drums[step % song.drums.length], time);
         }
         step++;
+    }
+
+    // plant die nächsten Schläge kurz im Voraus, damit der Takt gleichmäßig bleibt
+    function schedule() {
+        if (nextTime < audio.currentTime) nextTime = audio.currentTime; // nach einer Pause nichts nachholen
+        while (nextTime < audio.currentTime + 0.1) {
+            beat(nextTime);
+            nextTime += SONGS[playing].beat / 1000;
+        }
     }
 
     // startet das gewählte Lied; läuft schon ein anderes, wird gewechselt
@@ -88,7 +136,8 @@
             clearInterval(timer);
             playing = id;
             step = 0;
-            timer = setInterval(beat, SONGS[id].beat);
+            nextTime = 0;
+            timer = setInterval(schedule, 25);
         } catch (e) {}
     }
 
