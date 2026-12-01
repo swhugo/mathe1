@@ -285,31 +285,11 @@
         </details>
 
         <details class="panel">
-            <summary>💡 Deine Ideen</summary>
-            <p class="backup-text">Was soll auf dieser Seite noch besser werden? Schreib deine Idee auf! Bitte ohne Nachnamen oder Adresse.</p>
-            <form id="ideasForm" class="word-form">
-                <textarea name="idea" rows="3" maxlength="500" placeholder="Meine Idee …" aria-label="Deine Idee"></textarea>
-                <input type="text" name="name" maxlength="20" placeholder="Dein Vorname (freiwillig)" autocomplete="off">
-                <button type="submit" class="btn-primary">💡 Idee abschicken</button>
-            </form>
-            <div id="ideasMsg" class="arcade-info" role="status"></div>
-            <h3 id="ideasTitle" hidden></h3>
-            <ul id="ideasList" class="word-list"></ul>
-        </details>
-
-        <details class="panel">
             <summary>📤 Sicherung deiner Lernlisten</summary>
             <p class="backup-text">Lade deine Listen als Datei herunter, um sie aufzuheben oder auf einen anderen Computer mitzunehmen.</p>
             <button id="exportBtn" class="btn-primary" type="button">⬇️ Listen herunterladen</button>
             <label class="backup-load">⬆️ Datei laden: <input type="file" id="importInput" accept=".json,application/json"></label>
             <div id="backupMsg" class="arcade-info" role="status"></div>
-        </details>
-
-        <!-- Nur auf dem Server-Computer sichtbar (siehe visitors.js) -->
-        <details id="visitorsPanel" class="panel" hidden>
-            <summary>👀 Besucher</summary>
-            <p id="visitorsText" class="backup-text"></p>
-            <p class="backup-text">Gezählt werden andere Geräte (genauer: Browser), nicht dieser Computer über localhost.</p>
         </details>
 
         <div id="badgePop" class="badge-pop" role="status" hidden>
@@ -358,13 +338,12 @@
     <script src="extras.js"></script>
     <script src="flags.js"></script>
     <script src="capitals.js"></script>
+    <script src="wordcheck.js"></script>
     <script src="script.js"></script>
     <script src="flappy.js"></script>
     <script src="wave.js"></script>
     <script src="dino.js"></script>
     <script src="backup.js"></script>
-    <script src="ideas.js"></script>
-    <script src="visitors.js"></script>
     <script src="music.js"></script>
 </body>
 </html>

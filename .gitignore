@@ -7,7 +7,3 @@ node_modules/
 .idea/
 dist/
 build/
-# Ideen von Freunden bleiben nur auf diesem Computer
-ideas.json
-# Besucherzahlen auch
-visitors.json

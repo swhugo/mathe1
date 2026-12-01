@@ -210,7 +210,22 @@ function loadHighScore() {
     }
 }
 
-// --- Punkte: +1 für jede richtige Antwort, +10 für einen neuen Highscore (einmal pro Runde) ---
+// Bester je erreichter Wert für den Bonus. Er bleibt, wenn man den Highscore zurücksetzt.
+function recordKey() {
+    return 'mathe_rekord_' + state.subject;
+}
+
+function loadRecord() {
+    let saved = 0;
+    try { saved = parseInt(unsign(localStorage.getItem(recordKey())), 10) || 0; } catch (e) {}
+    return Math.max(saved, state.highScore || 0);
+}
+
+function saveRecord(n) {
+    try { localStorage.setItem(recordKey(), sign(String(n))); } catch (e) {}
+}
+
+// --- Punkte: +1 für jede richtige Antwort, +10 für einen neuen Rekord (einmal pro Runde) ---
 const RECORD_BONUS = 10;
 const POINTS_KEY = 'mathe_points';
 
@@ -270,6 +285,7 @@ const SUBJECTS = {
 const state = {
     subject: 'mathe',
     nextTimeoutId: null,
+    round: 0, // zählt jede beendete Runde
     queue: [], // offene Aufgaben beim Wörter-Üben
     total: 0, // Anzahl Wörter der laufenden Übung
     mistakes: new Map(), // falsch geschriebene Wörter der laufenden Übung
@@ -597,12 +613,34 @@ function renderWords() {
 
 // Formular auswerten: toWord macht aus den Eingaben ein Wort (oder null, wenn etwas fehlt)
 function handleWordForm(form, toWord) {
-    form.addEventListener('submit', event => {
+    form.addEventListener('submit', async event => {
         event.preventDefault();
         const values = {};
         new FormData(form).forEach((value, name) => { values[name] = value.trim().replace(/\s+/g, ' '); });
         const word = toWord(values);
-        if (!word) return;
+        const button = form.querySelector('button');
+        if (!word || button.disabled) return;
+        // jedes Wort darf es pro Fach nur einmal geben, auch über mehrere Listen
+        const keyOf = entry => window.wordCheck.key(state.subject, targetWord(entry));
+        const key = keyOf(word);
+        const twin = key && loadLists().lists.find(list => list.words.some(entry => keyOf(entry) === key));
+        if (twin) {
+            elements.startMsg.textContent = `Dieses Wort hast du schon in der Liste "${twin.name}".`;
+            return;
+        }
+        // das Wörterbuch braucht einen Moment; wechselt man inzwischen Fach oder Liste, wird nichts gespeichert
+        const place = () => listsKey() + ':' + loadLists().active;
+        const before = place();
+        elements.startMsg.textContent = 'Das Wort wird geprüft …';
+        button.disabled = true;
+        const status = await window.wordCheck.check(state.subject, targetWord(word));
+        button.disabled = false;
+        if (place() !== before) return;
+        // ohne Internet darf man das Wort speichern, es zählt aber erst, wenn es geprüft ist
+        if (status === 'short' || status === 'fake') {
+            elements.startMsg.textContent = window.wordCheck.messages[status];
+            return;
+        }
         elements.startMsg.textContent = '';
         saveWords([...loadWords(), word]);
         closeRound();
@@ -615,6 +653,29 @@ function handleWordForm(form, toWord) {
 handleWordForm(elements.frenchForm, ({ de, fr }) => (de && fr ? { de, fr } : null));
 handleWordForm(elements.englishForm, ({ de, en }) => (de && en ? { de, en } : null));
 handleWordForm(elements.germanForm,({ word }) => (word ? { word } : null));
+
+// --- Gegen Schummeln: nur echte Wörter zählen (wordcheck.js), jedes einmal am Tag ---
+const COUNTED_KEY = 'mathe_woerter_heute';
+
+// Wörter, die heute in diesem Profil schon gezählt haben
+function countedToday() {
+    try {
+        const saved = JSON.parse(unsign(localStorage.getItem(COUNTED_KEY)));
+        if (saved && saved.day === today()) return saved.words;
+    } catch (e) {}
+    return [];
+}
+
+// Zählt eine richtige Antwort aus der Lernliste? '' = ja (und merken), sonst der Grund
+function whyNoPoint(answer) {
+    const status = window.wordCheck.status(state.subject, answer);
+    if (status !== 'ok') return window.wordCheck.messages[status] + ' Es zählt nicht.';
+    const key = state.subject + ':' + window.wordCheck.key(state.subject, answer);
+    const words = countedToday();
+    if (words.includes(key)) return 'Dieses Wort hat heute schon gezählt.';
+    try { localStorage.setItem(COUNTED_KEY, sign(JSON.stringify({ day: today(), words: [...words, key] }))); } catch (e) {}
+    return '';
+}
 
 // Das Wort, das vorgelesen wird und geschrieben werden muss
 function targetWord(word) {
@@ -845,7 +906,17 @@ function generateWordProblem() {
     elements.answerInput.focus();
 }
 
+// So oft darf man nach dem Antworten noch drücken (aus Versehen), beim 5. Mal gibt es die Sperre
+const SPAM_LIMIT = 5;
+
+// neue Aufgabe oder Rundenende: wieder von vorn zählen
+function resetSpamCount() {
+    state.answered = false;
+    state.extraPresses = 0;
+}
+
 function generateProblem() {
+    resetSpamCount();
     if (state.subject !== 'mathe') {
         generateWordProblem();
         return;
@@ -950,6 +1021,11 @@ function checkAnswer(event) {
     event.preventDefault();
 
     if (state.currentAnswer === null) {
+        // schon beantwortet: wer trotzdem immer weiter drückt, wird gesperrt
+        if (state.answered && ++state.extraPresses >= SPAM_LIMIT) {
+            closeRound();
+            triggerBan();
+        }
         return;
     }
 
@@ -971,17 +1047,28 @@ function checkAnswer(event) {
         if (hasTypo) spelling = ` So schreibt man es: ${state.currentAnswer[0]}`;
         // Aufgabe sofort sperren, damit Enter mehrfach nicht mehrfach zählt
         state.currentAnswer = null;
+        state.answered = true;
         const task = isMath ? null : state.queue.shift();
+        const noPoint = hasLists() ? whyNoPoint(task.answer) : '';
+        if (noPoint) {
+            // geübt ist geübt, aber ohne Richtig, Highscore und Punkte
+            showProgress();
+            showFeedback(`Richtig! ${noPoint}${spelling}`, 'correct');
+            state.nextTimeoutId = setTimeout(generateProblem, 2500);
+            return;
+        }
         state.correct++;
         state.streak++;
         let recordBroken = false;
         // update highscore if needed
         // ohne Timer zählt kein Highscore, sonst wäre er zu leicht
         if (!state.freeMode && state.correct > (state.highScore || 0)) {
+            const record = loadRecord();
             state.highScore = state.correct;
             saveHighScore(state.highScore);
+            saveRecord(Math.max(record, state.correct));
             // jede weitere richtige Antwort derselben Runde ist kein neuer Bonus
-            if (!state.recordBonusGiven && !hacked) {
+            if (state.correct > record && !state.recordBonusGiven && !hacked) {
                 state.recordBonusGiven = true;
                 state.points += RECORD_BONUS;
                 savePoints(state.points);
@@ -1014,6 +1101,7 @@ function checkAnswer(event) {
             showFeedback(`Falsch. Richtig ist: ${state.currentAnswer[0]}`, 'wrong');
             state.mistakes.set(state.queue[0].answer, state.queue[0]);
             state.currentAnswer = null;
+            state.answered = true;
             state.queue.push(state.queue.shift());
             state.nextTimeoutId = setTimeout(generateProblem, 2500);
         }
@@ -1160,7 +1248,7 @@ elements.geoMode.addEventListener('change', () => {
 });
 
 // Wörter üben: ohne Timer, bis jede Aufgabe einmal richtig war
-function startPractice(words = state.subject === 'geografie' ? buildFlagTasks() : loadWords().map(buildTask)) {
+async function startPractice(words = state.subject === 'geografie' ? buildFlagTasks() : loadWords().map(buildTask)) {
     if (words.length === 0) {
         elements.startMsg.textContent = 'Gib zuerst Wörter in deine Lernliste ein.';
         return;
@@ -1170,6 +1258,20 @@ function startPractice(words = state.subject === 'geografie' ? buildFlagTasks() 
         return;
     }
     closeRound();
+    if (hasLists()) {
+        // auch alte und geladene Listen prüfen: erfundene Wörter werden nicht geübt
+        const round = state.round;
+        elements.gameArea.style.display = 'none';
+        elements.startMsg.textContent = 'Die Wörter werden geprüft …';
+        const results = await Promise.all(words.map(task => window.wordCheck.check(state.subject, task.answer)));
+        if (round !== state.round) return; // inzwischen wurde etwas anderes gestartet
+        words = words.filter((_, i) => results[i] !== 'fake');
+        if (words.length === 0) {
+            elements.startMsg.textContent = 'In deiner Liste ist kein echtes Wort.';
+            return;
+        }
+        elements.startMsg.textContent = '';
+    }
     resetSessionScores();
     state.queue = shuffle(words);
     state.total = words.length;
@@ -1256,6 +1358,10 @@ elements.subjectButtons.forEach(button => {
 elements.backBtn.addEventListener('click', showSubjectChooser);
 
 elements.answerForm.addEventListener('submit', checkAnswer);
+// eine gedrückt gehaltene Enter-Taste zählt nur einmal
+elements.answerInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.repeat) e.preventDefault();
+});
 
 function resetSessionScores() {
     state.correct = 0;
@@ -1266,6 +1372,7 @@ function resetSessionScores() {
 }
 
 function closeRound() {
+    state.round++;
     if (state.timerId) {
         clearInterval(state.timerId);
         state.timerId = null;
@@ -1273,6 +1380,7 @@ function closeRound() {
     // keine alte Aufgabe mehr annehmen oder nachladen
     clearTimeout(state.nextTimeoutId);
     state.currentAnswer = null;
+    resetSpamCount();
     state.queue = [];
     hideSpeaker();
     if (window.speechSynthesis) window.speechSynthesis.cancel();
@@ -1360,6 +1468,7 @@ if (elements.resetHighscoreBtn) {
     elements.resetHighscoreBtn.addEventListener('click', () => {
         const ok = confirm('Highscore wirklich zurücksetzen?');
         if (!ok) return;
+        saveRecord(loadRecord()); // sonst gäbe es den Rekord-Bonus nochmal
         try {
             localStorage.removeItem(hsKey(state.subject));
         } catch (e) {
@@ -1377,6 +1486,8 @@ if (elements.resetHighscoreBtn) {
 }
 
 // Geheimcode: großes R drücken, Code eingeben -> 100 Punkte
+// Wie beim Reset-Code steht hier nur die Prüfsumme, nicht der Code selbst.
+const POINTS_HASH = '28kphrkrv9';
 document.addEventListener('keydown', e => {
     if (e.key !== 'R' || e.ctrlKey || e.metaKey || e.altKey) return;
     const t = e.target;
@@ -1384,7 +1495,7 @@ document.addEventListener('keydown', e => {
     if (hacked) return;
     const code = prompt('Code eingeben:');
     if (code === null) return;
-    if (code.trim() === 'hugoisthebest') {
+    if (checksum(HS_SALT + 'punkte:' + code.trim()) === POINTS_HASH) {
         state.points += 100;
         savePoints(state.points);
         updateScoreboard();
@@ -1434,7 +1545,8 @@ window.matheGames = {
     reportScore(game, score) { extras.gameScore(game, score); },
     getBest(game) { return extras.getBest(game); },
     spendPoints(n) {
-        if (hacked || state.points < n) return false;
+        // nur positive ganze Zahlen, sonst bekäme man mit spendPoints(-1000) Punkte geschenkt
+        if (hacked || !Number.isInteger(n) || n <= 0 || state.points < n) return false;
         state.points -= n;
         savePoints(state.points);
         updateScoreboard();

@@ -10,101 +10,101 @@ window.createExtras = function (core) {
             title: 'Avatar für dein Profil',
             items: [
                 { id: 'avatar-smile', name: 'Lächeln', price: 0, value: '🙂' },
-                { id: 'avatar-cat', name: 'Katze', price: 10, value: '🐱' },
-                { id: 'avatar-dog', name: 'Hund', price: 10, value: '🐶' },
-                { id: 'avatar-frog', name: 'Frosch', price: 15, value: '🐸' },
-                { id: 'avatar-fox', name: 'Fuchs', price: 20, value: '🦊' },
-                { id: 'avatar-panda', name: 'Panda', price: 25, value: '🐼' },
-                { id: 'avatar-robot', name: 'Roboter', price: 30, value: '🤖' },
-                { id: 'avatar-lion', name: 'Löwe', price: 35, value: '🦁' },
-                { id: 'avatar-ninja', name: 'Ninja', price: 40, value: '🥷' },
-                { id: 'avatar-astronaut', name: 'Astronaut', price: 50, value: '🧑‍🚀' },
-                { id: 'avatar-wizard', name: 'Zauberer', price: 60, value: '🧙' },
-                { id: 'avatar-unicorn', name: 'Einhorn', price: 75, value: '🦄' },
-                { id: 'avatar-dragon', name: 'Drache', price: 100, value: '🐉' },
-                { id: 'avatar-crown', name: 'Krone', price: 150, value: '👑' }
+                { id: 'avatar-cat', name: 'Katze', price: 110, value: '🐱' },
+                { id: 'avatar-dog', name: 'Hund', price: 110, value: '🐶' },
+                { id: 'avatar-frog', name: 'Frosch', price: 115, value: '🐸' },
+                { id: 'avatar-fox', name: 'Fuchs', price: 120, value: '🦊' },
+                { id: 'avatar-panda', name: 'Panda', price: 125, value: '🐼' },
+                { id: 'avatar-robot', name: 'Roboter', price: 130, value: '🤖' },
+                { id: 'avatar-lion', name: 'Löwe', price: 135, value: '🦁' },
+                { id: 'avatar-ninja', name: 'Ninja', price: 140, value: '🥷' },
+                { id: 'avatar-astronaut', name: 'Astronaut', price: 150, value: '🧑‍🚀' },
+                { id: 'avatar-wizard', name: 'Zauberer', price: 160, value: '🧙' },
+                { id: 'avatar-unicorn', name: 'Einhorn', price: 175, value: '🦄' },
+                { id: 'avatar-dragon', name: 'Drache', price: 200, value: '🐉' },
+                { id: 'avatar-crown', name: 'Krone', price: 250, value: '👑' }
             ]
         },
         bird: {
             title: 'Flappy Bird Farbe',
             items: [
                 { id: 'bird-yellow', name: 'Gelb', price: 0, value: 'flappybird.svg' },
-                { id: 'bird-red', name: 'Rot', price: 20, value: 'flappybird-red.svg' },
-                { id: 'bird-blue', name: 'Blau', price: 20, value: 'flappybird-blue.svg' },
-                { id: 'bird-green', name: 'Grün', price: 25, value: 'flappybird-green.svg' },
-                { id: 'bird-pink', name: 'Pink', price: 30, value: 'flappybird-pink.svg' },
-                { id: 'bird-purple', name: 'Lila', price: 35, value: 'flappybird-purple.svg' },
-                { id: 'bird-black', name: 'Schwarz', price: 50, value: 'flappybird-black.svg' }
+                { id: 'bird-red', name: 'Rot', price: 120, value: 'flappybird-red.svg' },
+                { id: 'bird-blue', name: 'Blau', price: 120, value: 'flappybird-blue.svg' },
+                { id: 'bird-green', name: 'Grün', price: 125, value: 'flappybird-green.svg' },
+                { id: 'bird-pink', name: 'Pink', price: 130, value: 'flappybird-pink.svg' },
+                { id: 'bird-purple', name: 'Lila', price: 135, value: 'flappybird-purple.svg' },
+                { id: 'bird-black', name: 'Schwarz', price: 150, value: 'flappybird-black.svg' }
             ]
         },
         wave: {
             title: 'Wave Spur',
             items: [
                 { id: 'wave-cyan', name: 'Türkis', price: 0, value: '#00f0ff' },
-                { id: 'wave-pink', name: 'Pink', price: 20, value: '#ff4fd8' },
-                { id: 'wave-green', name: 'Grün', price: 20, value: '#39ff14' },
-                { id: 'wave-orange', name: 'Orange', price: 25, value: '#ff8c1a' },
-                { id: 'wave-red', name: 'Rot', price: 25, value: '#ff3b3b' },
-                { id: 'wave-gold', name: 'Gold', price: 30, value: '#ffd700' },
-                { id: 'wave-white', name: 'Weiß', price: 40, value: '#ffffff' }
+                { id: 'wave-pink', name: 'Pink', price: 120, value: '#ff4fd8' },
+                { id: 'wave-green', name: 'Grün', price: 120, value: '#39ff14' },
+                { id: 'wave-orange', name: 'Orange', price: 125, value: '#ff8c1a' },
+                { id: 'wave-red', name: 'Rot', price: 125, value: '#ff3b3b' },
+                { id: 'wave-gold', name: 'Gold', price: 130, value: '#ffd700' },
+                { id: 'wave-white', name: 'Weiß', price: 140, value: '#ffffff' }
             ]
         },
         dino: {
             title: 'Dino Farbe',
             items: [
                 { id: 'dino-grey', name: 'Grau', price: 0, value: 'dino.svg' },
-                { id: 'dino-green', name: 'Grün', price: 20, value: 'dino-green.svg' },
-                { id: 'dino-blue', name: 'Blau', price: 20, value: 'dino-blue.svg' },
-                { id: 'dino-red', name: 'Rot', price: 25, value: 'dino-red.svg' },
-                { id: 'dino-purple', name: 'Lila', price: 30, value: 'dino-purple.svg' },
-                { id: 'dino-gold', name: 'Gold', price: 60, value: 'dino-gold.svg' }
+                { id: 'dino-green', name: 'Grün', price: 120, value: 'dino-green.svg' },
+                { id: 'dino-blue', name: 'Blau', price: 120, value: 'dino-blue.svg' },
+                { id: 'dino-red', name: 'Rot', price: 125, value: 'dino-red.svg' },
+                { id: 'dino-purple', name: 'Lila', price: 130, value: 'dino-purple.svg' },
+                { id: 'dino-gold', name: 'Gold', price: 160, value: 'dino-gold.svg' }
             ]
         },
         gamebg: {
             title: 'Hintergrund für die Spiele',
             items: [
                 { id: 'gamebg-standard', name: 'Normal', price: 0, value: 'standard' },
-                { id: 'gamebg-night', name: 'Nacht', price: 30, value: 'night' },
-                { id: 'gamebg-sunset', name: 'Abendrot', price: 30, value: 'sunset' },
-                { id: 'gamebg-water', name: 'Meer', price: 40, value: 'water' },
-                { id: 'gamebg-forest', name: 'Wald', price: 40, value: 'forest' },
-                { id: 'gamebg-space', name: 'Weltall', price: 50, value: 'space' },
-                { id: 'gamebg-volcano', name: 'Vulkan', price: 60, value: 'volcano' }
+                { id: 'gamebg-night', name: 'Nacht', price: 130, value: 'night' },
+                { id: 'gamebg-sunset', name: 'Abendrot', price: 130, value: 'sunset' },
+                { id: 'gamebg-water', name: 'Meer', price: 140, value: 'water' },
+                { id: 'gamebg-forest', name: 'Wald', price: 140, value: 'forest' },
+                { id: 'gamebg-space', name: 'Weltall', price: 150, value: 'space' },
+                { id: 'gamebg-volcano', name: 'Vulkan', price: 160, value: 'volcano' }
             ]
         },
         confetti: {
             title: 'Konfetti',
             items: [
                 { id: 'confetti-colors', name: 'Bunt', price: 0, value: 'colors' },
-                { id: 'confetti-stars', name: 'Sterne', price: 25, value: '⭐' },
-                { id: 'confetti-hearts', name: 'Herzen', price: 25, value: '❤️' },
-                { id: 'confetti-balloons', name: 'Ballons', price: 30, value: '🎈' },
-                { id: 'confetti-pizza', name: 'Pizza', price: 40, value: '🍕' },
-                { id: 'confetti-football', name: 'Fußbälle', price: 40, value: '⚽' }
+                { id: 'confetti-stars', name: 'Sterne', price: 125, value: '⭐' },
+                { id: 'confetti-hearts', name: 'Herzen', price: 125, value: '❤️' },
+                { id: 'confetti-balloons', name: 'Ballons', price: 130, value: '🎈' },
+                { id: 'confetti-pizza', name: 'Pizza', price: 140, value: '🍕' },
+                { id: 'confetti-football', name: 'Fußbälle', price: 140, value: '⚽' }
             ]
         },
         music: {
             title: 'Musik',
             items: [
                 { id: 'music-calm', name: 'Ruhig', price: 0, value: 'calm', icon: '🎵' },
-                { id: 'music-happy', name: 'Fröhlich', price: 30, value: 'happy', icon: '😄' },
-                { id: 'music-space', name: 'Weltraum', price: 40, value: 'space', icon: '🚀' },
-                { id: 'music-arcade', name: 'Videospiel', price: 50, value: 'arcade', icon: '🕹️' },
-                { id: 'music-winter', name: 'Winterglocken', price: 60, value: 'winter', icon: '🔔' },
-                { id: 'music-adventure', name: 'Abenteuer', price: 80, value: 'adventure', icon: '🗺️' }
+                { id: 'music-happy', name: 'Fröhlich', price: 130, value: 'happy', icon: '😄' },
+                { id: 'music-space', name: 'Weltraum', price: 140, value: 'space', icon: '🚀' },
+                { id: 'music-arcade', name: 'Videospiel', price: 150, value: 'arcade', icon: '🕹️' },
+                { id: 'music-winter', name: 'Winterglocken', price: 160, value: 'winter', icon: '🔔' },
+                { id: 'music-adventure', name: 'Abenteuer', price: 180, value: 'adventure', icon: '🗺️' }
             ]
         },
         background: {
             title: 'Hintergrund',
             items: [
                 { id: 'bg-planes', name: 'Flugzeuge', price: 0, value: 'planes' },
-                { id: 'bg-space', name: 'Weltall', price: 30, value: 'space' },
-                { id: 'bg-water', name: 'Unter Wasser', price: 30, value: 'water' },
-                { id: 'bg-sunset', name: 'Sonnenuntergang', price: 30, value: 'sunset' },
-                { id: 'bg-forest', name: 'Wald', price: 40, value: 'forest' },
-                { id: 'bg-snow', name: 'Schnee', price: 40, value: 'snow' },
-                { id: 'bg-candy', name: 'Süßigkeiten', price: 50, value: 'candy' },
-                { id: 'bg-rainbow', name: 'Regenbogen', price: 80, value: 'rainbow' }
+                { id: 'bg-space', name: 'Weltall', price: 130, value: 'space' },
+                { id: 'bg-water', name: 'Unter Wasser', price: 130, value: 'water' },
+                { id: 'bg-sunset', name: 'Sonnenuntergang', price: 130, value: 'sunset' },
+                { id: 'bg-forest', name: 'Wald', price: 140, value: 'forest' },
+                { id: 'bg-snow', name: 'Schnee', price: 140, value: 'snow' },
+                { id: 'bg-candy', name: 'Süßigkeiten', price: 150, value: 'candy' },
+                { id: 'bg-rainbow', name: 'Regenbogen', price: 180, value: 'rainbow' }
             ]
         }
     };
