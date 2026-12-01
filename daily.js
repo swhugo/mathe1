@@ -5,7 +5,7 @@ window.createDaily = function (core) {
 
     const GOAL = 20, GOAL_POINTS = 30, MISSION_POINTS = 15;
     const KEEP_DAYS = 60;
-    const WHEEL = [5, 10, 15, 5, 20, 10, 50, 15];
+    const WHEEL = [50, 100, 75, 50, 150, 100, 250, 75]; // mindestens 50, höchstens 250
 
     const LEVELS = [
         { from: 0, name: '🐣 Anfänger' }, { from: 25, name: '📘 Lehrling' }, { from: 100, name: '⚡ Profi' },

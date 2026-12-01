@@ -183,7 +183,7 @@ window.createExtras = function (core) {
     function defaults() {
         return {
             total: 0, subjects: {}, streak: 0, lastDay: '', sound: true, perfect: false,
-            flappyBest: 0, waveBest: 0, dinoBest: 0, name: '', owned: [], badges: [],
+            flappyBest: 0, waveBest: 0, dinoBest: 0, name: '', photo: '', owned: [], badges: [],
             daily: null, history: {}, hard: {},
             skins: {
                 avatar: 'avatar-smile', bird: 'bird-yellow', wave: 'wave-cyan', dino: 'dino-grey',
@@ -361,6 +361,7 @@ window.createExtras = function (core) {
             data.owned.push(item.id);
         }
         data.skins[type] = item.id;
+        if (type === 'avatar') data.photo = ''; // ein gewählter Avatar ersetzt das eigene Bild
         checkBadges();
         save();
         render();
@@ -398,6 +399,7 @@ window.createExtras = function (core) {
     function renderShop() {
         const shop = $('shopItems');
         shop.textContent = '';
+        renderSpecials(shop);
         Object.entries(SHOP).forEach(([type, group]) => {
             const heading = document.createElement('h3');
             heading.textContent = group.title;
@@ -419,7 +421,8 @@ window.createExtras = function (core) {
         const button = document.createElement('button');
         button.type = 'button';
         button.dataset.item = item.id;
-        const active = selectedItem(type) === item;
+        // mit eigenem Profilbild ist kein Avatar aktiv, damit man wieder einen wählen kann
+        const active = selectedItem(type) === item && !(type === 'avatar' && data.photo);
         const owned = item.price === 0 || data.owned.includes(item.id);
         button.textContent = active ? '✓ Aktiv' : owned ? 'Benutzen' : `Kaufen (${item.price} ⭐)`;
         button.disabled = active;
@@ -478,6 +481,7 @@ window.createExtras = function (core) {
             profile, active,
             name: saved.name || profile.label,
             avatar: avatar.value,
+            photo: saved.photo,
             total: saved.total || 0,
             points: active ? core.getPoints() : Number(read('mathe_points')) || 0
         };
@@ -492,8 +496,9 @@ window.createExtras = function (core) {
                 const item = document.createElement('li');
                 item.className = entry.active ? 'active' : '';
                 const text = document.createElement('span');
-                text.textContent = `${['🥇', '🥈', '🥉'][index] || index + 1 + '.'} ${entry.avatar} ${entry.name} – ` +
-                    `${entry.total} richtig, ${entry.points} ⭐`;
+                text.textContent = `${['🥇', '🥈', '🥉'][index] || index + 1 + '.'} ${entry.photo ? '' : entry.avatar + ' '}` +
+                    `${entry.name} – ${entry.total} richtig, ${entry.points} ⭐`;
+                if (entry.photo) item.appendChild(photoImage(entry.photo));
                 item.appendChild(text);
                 if (entry.active) {
                     item.append(' (du)');
@@ -522,9 +527,97 @@ window.createExtras = function (core) {
         if (name) window.profiles.create(name);
     });
 
+    // --- Eigenes Profilbild ---
+    const PHOTO_SIZE = 128; // so klein wird das Bild gespeichert
+    const PHOTO_ITEM = 'photo-upload'; // einmal kaufen, dann darf man das Bild beliebig oft wechseln
+    const PHOTO_PRICE = 2000;
+
+    // kaufen kann man nur im Shop
+    function buyPhoto() {
+        const message = $('shopMsg');
+        message.textContent = '';
+        if (core.getPoints() < PHOTO_PRICE) {
+            message.textContent = `Du brauchst ${PHOTO_PRICE} Punkte (du hast ${core.getPoints()}).`;
+            return;
+        }
+        if (!confirm(`Eigenes Profilbild für ${PHOTO_PRICE} Punkte kaufen?`)) return;
+        if (!core.spendPoints(PHOTO_PRICE)) return;
+        data.owned.push(PHOTO_ITEM);
+        checkBadges();
+        save();
+        render();
+        message.textContent = 'Gekauft! Jetzt kannst du ein Bild auswählen.';
+    }
+
+    // Die Abteilung "The Specials" im Shop: besondere Sachen, die kein Aussehen zum Umschalten sind
+    function renderSpecials(shop) {
+        const heading = document.createElement('h3');
+        heading.textContent = '🌟 The Specials';
+        const grid = document.createElement('div');
+        grid.className = 'shop-grid specials';
+        const tile = document.createElement('div');
+        tile.className = 'shop-item';
+        const picture = document.createElement('span');
+        picture.className = 'shop-preview';
+        picture.textContent = '📷';
+        const name = document.createElement('span');
+        name.textContent = 'Eigenes Profilbild';
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.item = PHOTO_ITEM;
+        const bought = data.owned.includes(PHOTO_ITEM);
+        button.textContent = bought ? 'Bild wählen' : `Kaufen (${PHOTO_PRICE} ⭐)`;
+        button.addEventListener('click', () => {
+            if (bought) $('photoInput').click();
+            else buyPhoto();
+        });
+        tile.append(picture, name, button);
+        grid.appendChild(tile);
+        shop.append(heading, grid);
+    }
+
+    function photoImage(source) {
+        const img = document.createElement('img');
+        img.className = 'profile-photo';
+        img.alt = 'Profilbild';
+        img.src = source;
+        return img;
+    }
+
+    // die Mitte des Bildes quadratisch ausschneiden und verkleinern, damit es wenig Platz braucht
+    async function shrinkPhoto(file) {
+        const picture = await createImageBitmap(file);
+        const side = Math.min(picture.width, picture.height);
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = PHOTO_SIZE;
+        const context = canvas.getContext('2d');
+        context.fillStyle = '#ffffff'; // durchsichtige Stellen werden weiß
+        context.fillRect(0, 0, PHOTO_SIZE, PHOTO_SIZE);
+        context.drawImage(picture, (picture.width - side) / 2, (picture.height - side) / 2, side, side,
+            0, 0, PHOTO_SIZE, PHOTO_SIZE);
+        picture.close();
+        return canvas.toDataURL('image/jpeg', 0.85);
+    }
+
+    $('photoInput').addEventListener('change', async () => {
+        const file = $('photoInput').files[0];
+        $('photoInput').value = ''; // dasselbe Bild kann man nochmal wählen
+        if (!file || !data.owned.includes(PHOTO_ITEM)) return;
+        $('shopMsg').textContent = '';
+        try {
+            data.photo = await shrinkPhoto(file);
+            save();
+            render();
+        } catch (e) {
+            $('shopMsg').textContent = 'Dieses Bild konnte nicht geladen werden. Probiere ein JPG oder PNG.';
+        }
+    });
+
     // --- Profil und Rekorde ---
     function renderProfile() {
-        $('profileAvatar').textContent = selectedItem('avatar').value;
+        const avatar = $('profileAvatar');
+        if (data.photo) avatar.replaceChildren(photoImage(data.photo));
+        else avatar.textContent = selectedItem('avatar').value;
         if (document.activeElement !== $('profileName')) $('profileName').value = data.name;
         document.querySelectorAll('[data-best]').forEach(label => {
             label.textContent = '🏆 Rekord: ' + (data[label.dataset.best + 'Best'] || 0);
