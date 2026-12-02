@@ -256,6 +256,7 @@ header .flag { margin: 0; }
 .btn-speak { margin-bottom: 15px; padding: 8px 16px; border: 2px solid #5a67d8; border-radius: 10px; background: #fff; font: inherit; cursor: pointer; }
 
 /* --- Extras: Statuszeile, Fortschritt, Shop, Abzeichen, Konfetti --- */
+body[data-bg="normal"] { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) fixed; }
 body[data-bg="space"] { background: #0b1030 url('space.svg'); }
 body[data-bg="water"] { background: #0b6b93 url('water.svg'); }
 body[data-bg="sunset"] { background: linear-gradient(#5b2a86, #e85d75 50%, #ffb347) fixed; }
@@ -264,6 +265,7 @@ body[data-bg="snow"] { background: #8fb8de url('snow.svg'); }
 body[data-bg="candy"] { background: #ffb3d1 url('candy.svg'); }
 body[data-bg="rainbow"] { background: linear-gradient(135deg, #ff5f6d, #ffb347, #ffe259, #56d97b, #4facfe, #8e6cef) fixed; }
 .shop-preview[data-bg="planes"] { background: #5bb8e8 url('airplanes.svg') center / 50px; }
+.shop-preview[data-bg="normal"] { background: linear-gradient(135deg, #667eea, #764ba2); }
 .shop-preview[data-bg="space"] { background: #0b1030 url('space.svg') center / 70px; }
 .shop-preview[data-bg="water"] { background: #0b6b93 url('water.svg') center / 70px; }
 .shop-preview[data-bg="sunset"] { background: linear-gradient(#5b2a86, #e85d75 50%, #ffb347); }
@@ -274,11 +276,11 @@ body[data-bg="rainbow"] { background: linear-gradient(135deg, #ff5f6d, #ffb347, 
 .status-bar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 14px; margin-bottom: 20px; font-weight: 600; }
 .status-bar button, .list-picker button, .shop-item button { padding: 6px 10px; border: 2px solid #e2e8f0; border-radius: 8px; background: #fff; font: inherit; font-size: 0.85rem; cursor: pointer; }
 /* Profil, Rekorde, Geografie, Sicherung */
-.profile { display: flex; justify-content: center; align-items: center; gap: 10px; margin-bottom: 12px; }
-.profile-avatar { font-size: 2.4rem; }
+.profile { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; margin-bottom: 12px; }
+.profile-avatar { font-size: 10rem; line-height: 1.2; }
 .profile input { width: 180px; padding: 6px 10px; border: 2px solid #e2e8f0; border-radius: 8px; font: inherit; font-weight: 700; text-align: center; }
-.profile-photo { display: block; width: 64px; height: 64px; border-radius: 50%; object-fit: cover; }
-.rank-list .profile-photo { width: 32px; height: 32px; }
+.profile-photo { display: block; width: 300px; height: 300px; max-width: 70vw; max-height: 70vw; border-radius: 50%; object-fit: cover; }
+.rank-list .profile-photo { width: 96px; height: 96px; }
 .game-card-best { font-size: 0.8rem; color: #666; }
 #slowBtn { margin-left: 8px; }
 .flag-question { display: block; margin: 0 auto; width: 220px; max-width: 100%; max-height: 160px; object-fit: contain; filter: drop-shadow(0 0 2px rgba(0,0,0,.5)); }

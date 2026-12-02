@@ -96,20 +96,34 @@ window.createExtras = function (core) {
                 { id: 'music-disco', name: 'Disco', price: 220, value: 'disco', icon: '🪩' },
                 { id: 'music-techno', name: 'Techno', price: 250, value: 'techno', icon: '🎧' },
                 { id: 'music-rock', name: 'Rock', price: 280, value: 'rock', icon: '🎸' },
-                { id: 'music-christmas', name: 'Frohe Weihnachten', price: 1500, value: 'christmas', icon: '🎄' }
+                { id: 'music-christmas', name: 'Frohe Weihnachten', price: 1500, value: 'christmas', icon: '🎄', special: true }
             ]
         },
         background: {
             title: 'Hintergrund',
             items: [
                 { id: 'bg-planes', name: 'Flugzeuge', price: 0, value: 'planes' },
+                { id: 'bg-normal', name: 'Normal', price: 0, value: 'normal' },
                 { id: 'bg-space', name: 'Weltall', price: 130, value: 'space' },
                 { id: 'bg-water', name: 'Unter Wasser', price: 130, value: 'water' },
                 { id: 'bg-sunset', name: 'Sonnenuntergang', price: 130, value: 'sunset' },
                 { id: 'bg-forest', name: 'Wald', price: 140, value: 'forest' },
                 { id: 'bg-snow', name: 'Schnee', price: 140, value: 'snow' },
                 { id: 'bg-candy', name: 'Süßigkeiten', price: 150, value: 'candy' },
-                { id: 'bg-rainbow', name: 'Regenbogen', price: 180, value: 'rainbow' }
+                { id: 'bg-rainbow', name: 'Regenbogen', price: 180, value: 'rainbow' },
+                // zwei Farbtöne (0–360) und ein Zeichen, gemalt von advent.js
+                ...[
+                    ['hearts', 'Herzen', 150, 330, 10, '❤️'],
+                    ['football', 'Fußball', 160, 110, 150, '⚽'],
+                    ['jungle', 'Dschungel', 160, 140, 80, '🌴'],
+                    ['pizza', 'Pizza-Party', 170, 15, 45, '🍕'],
+                    ['dinos', 'Dinoland', 180, 90, 30, '🦖'],
+                    ['unicorns', 'Einhornwelt', 190, 280, 200, '🦄'],
+                    ['galaxy', 'Galaxie', 200, 260, 320, '🪐'],
+                    ['volcano', 'Vulkan', 200, 0, 35, '🌋']
+                ].map(([key, name, price, hue, secondHue, symbol]) => (
+                    { id: 'bg-' + key, name, price, value: window.limitedArt.background(hue, secondHue, symbol) }
+                ))
             ]
         }
     };
@@ -412,7 +426,7 @@ window.createExtras = function (core) {
             grid.className = 'shop-grid';
             shop.append(heading, grid);
             // Kalender-Artikel bleiben eine Überraschung, Feiertags-Artikel gibt es nur während der Saison
-            group.items.filter(item => data.owned.includes(item.id) || (!item.advent && !item.season) || onSale.has(item.id))
+            group.items.filter(item => !item.special && (data.owned.includes(item.id) || (!item.advent && !item.season) || onSale.has(item.id)))
                 .forEach(item => grid.appendChild(shopTile(type, item, $('shopMsg'))));
         });
     }
@@ -533,7 +547,7 @@ window.createExtras = function (core) {
     });
 
     // --- Eigenes Profilbild ---
-    const PHOTO_SIZE = 128; // so klein wird das Bild gespeichert
+    const PHOTO_SIZE = 600; // so klein wird das Bild gespeichert
     const PHOTO_ITEM = 'photo-upload'; // einmal kaufen, dann darf man das Bild beliebig oft wechseln
     const PHOTO_PRICE = 2000;
 
@@ -578,6 +592,9 @@ window.createExtras = function (core) {
         });
         tile.append(picture, name, button);
         grid.appendChild(tile);
+        // Artikel mit "special" stehen hier statt in ihrem eigenen Bereich
+        Object.entries(SHOP).forEach(([type, group]) => group.items.filter(item => item.special)
+            .forEach(item => grid.appendChild(shopTile(type, item, $('shopMsg')))));
         shop.append(heading, grid);
     }
 
@@ -677,6 +694,7 @@ window.createExtras = function (core) {
         data,
         isBlocked: core.isBlocked,
         announce,
+        save,
         reward(points) {
             save(); // zuerst merken, dass das Türchen offen ist
             if (points) core.addPoints(points);

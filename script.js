@@ -210,7 +210,7 @@ function loadHighScore() {
     }
 }
 
-// Bester je erreichter Wert für den Bonus. Er bleibt, wenn man den Highscore zurücksetzt.
+// Bester je erreichter Wert für den Bonus
 function recordKey() {
     return 'mathe_rekord_' + state.subject;
 }
@@ -352,7 +352,6 @@ const elements = {
     streakCount: document.getElementById('streakCount'),
     highScore: document.getElementById('highScore'),
     pointsCount: document.getElementById('pointsCount'),
-    resetHighscoreBtn: document.getElementById('resetHighscoreBtn'),
     timerDisplay: document.getElementById('timerDisplay')
 };
 
@@ -1461,28 +1460,6 @@ if (elements.gradeSelect) {
     }
     applyGradeSettings();
     showFeedback('Wähle deine Übungen und starte.', 'info');
-}
-
-// Reset highscore handler
-if (elements.resetHighscoreBtn) {
-    elements.resetHighscoreBtn.addEventListener('click', () => {
-        const ok = confirm('Highscore wirklich zurücksetzen?');
-        if (!ok) return;
-        saveRecord(loadRecord()); // sonst gäbe es den Rekord-Bonus nochmal
-        try {
-            localStorage.removeItem(hsKey(state.subject));
-        } catch (e) {
-            // ignore
-        }
-        state.highScore = 0;
-        updateScoreboard();
-        showFeedback('Highscore wurde zurückgesetzt.', 'info');
-        // kurz anzeigen und dann ausblenden (Toast-Verhalten)
-        setTimeout(() => {
-            elements.feedback.textContent = '';
-            elements.feedback.className = 'feedback';
-        }, 2000);
-    });
 }
 
 // Geheimcode: großes R drücken, Code eingeben -> 100 Punkte

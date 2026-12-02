@@ -140,8 +140,6 @@ window.createAdvent = function (core) {
         avatar: 'Avatar', bird: 'Flappy-Bird-Farbe', wave: 'Wave-Spur', dino: 'Dino-Farbe',
         confetti: 'Konfetti', background: 'Hintergrund'
     };
-    const gift = day => window.adventGifts(new Date().getFullYear()).find(g => g.day === day);
-
     const $ = id => document.getElementById(id);
 
     // Die geöffneten Türchen gelten immer nur für das laufende Jahr
@@ -150,6 +148,26 @@ window.createAdvent = function (core) {
         const saved = core.data.advent;
         if (!saved || saved.year !== year) core.data.advent = { year, doors: {} };
         return core.data.advent.doors;
+    }
+
+    // Jedes Profil bekommt hinter den Türchen etwas anderes: Die Geschenke werden einmal im Jahr gemischt.
+    // Am 24. hat trotzdem jeder alle 24 bekommen.
+    function gift(day) {
+        const doors = opened();
+        const advent = core.data.advent;
+        const gifts = window.adventGifts(advent.year);
+        if (!advent.order) {
+            // schon geöffnete Türchen behalten ihr Geschenk, der Rest wird ausgelost
+            const rest = gifts.map(g => g.day).filter(d => !doors[d]);
+            for (let i = rest.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [rest[i], rest[j]] = [rest[j], rest[i]];
+            }
+            advent.order = {};
+            gifts.forEach(g => { advent.order[g.day] = doors[g.day] ? g.day : rest.pop(); });
+            core.save();
+        }
+        return gifts.find(g => g.day === advent.order[day]);
     }
 
     function open(day) {
