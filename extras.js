@@ -91,7 +91,12 @@ window.createExtras = function (core) {
                 { id: 'music-space', name: 'Weltraum', price: 140, value: 'space', icon: '🚀' },
                 { id: 'music-arcade', name: 'Videospiel', price: 150, value: 'arcade', icon: '🕹️' },
                 { id: 'music-winter', name: 'Winterglocken', price: 160, value: 'winter', icon: '🔔' },
-                { id: 'music-adventure', name: 'Abenteuer', price: 180, value: 'adventure', icon: '🗺️' }
+                { id: 'music-adventure', name: 'Abenteuer', price: 180, value: 'adventure', icon: '🗺️' },
+                { id: 'music-lofi', name: 'Lo-Fi Chill', price: 190, value: 'lofi', icon: '☕' },
+                { id: 'music-disco', name: 'Disco', price: 220, value: 'disco', icon: '🪩' },
+                { id: 'music-techno', name: 'Techno', price: 250, value: 'techno', icon: '🎧' },
+                { id: 'music-rock', name: 'Rock', price: 280, value: 'rock', icon: '🎸' },
+                { id: 'music-christmas', name: 'Frohe Weihnachten', price: 1500, value: 'christmas', icon: '🎄' }
             ]
         },
         background: {
