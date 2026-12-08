@@ -279,6 +279,12 @@ const SUBJECTS = {
         flag: 'globe.svg',
         subtitle: 'Welches Land hat diese Flagge? (braucht Internet)',
         settingsId: 'geografieSettings'
+    },
+    flugzeuge: {
+        title: 'Flugzeug-Quiz',
+        flag: 'plane.svg',
+        subtitle: 'Welches Flugzeug ist das? (braucht Internet)',
+        settingsId: 'flugzeugeSettings'
     }
 };
 
@@ -323,7 +329,12 @@ const elements = {
     timerChoice: document.getElementById('timerChoice'),
     regionSelect: document.getElementById('regionSelect'),
     geoMode: document.getElementById('geoMode'),
-    hardBox: document.getElementById('hardBox'),
+    practiceBox: document.getElementById('practiceBox'),
+    addBtn: document.getElementById('addBtn'),
+    choices: document.getElementById('choices'),
+    planeChoice: document.getElementById('planeChoice'),
+    planeTip: document.getElementById('planeTip'),
+    nextBtn: document.getElementById('nextBtn'),
     raceSetting: document.getElementById('raceSetting'),
     raceTrack: document.getElementById('raceTrack'),
     playerCar: document.getElementById('playerCar'),
@@ -710,6 +721,8 @@ function normalizeAnswer(text) {
             .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ae/g, 'a').replace(/oe/g, 'o').replace(/ue/g, 'u')
             .replace(/[^a-z]/g, '');
     }
+    // Flugzeuge: Bindestriche und Leerzeichen sind egal ("F16" = "F-16")
+    if (state.subject === 'flugzeuge') t = t.replace(/[^a-z0-9]/g, '');
     if (state.subject === 'franzoesisch') {
         t = t.replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     }
@@ -732,18 +745,24 @@ function typoCount(a, b) {
     return d[a.length][b.length];
 }
 
-// Geografie: kleine Tippfehler zählen – aber nur, wenn die Eingabe zu keinem anderen Land genauso gut passt
+// Geografie und Flugzeuge: kleine Tippfehler zählen – aber nur, wenn die Eingabe zu keiner anderen Lösung genauso gut passt
 function isCloseAnswer(input, accepted) {
     const typed = normalizeAnswer(input);
     const right = accepted.map(normalizeAnswer);
-    // erlaubte Fehler je nach Länge des Namens: kurz 0, mittel 1, lang 2
+    // erlaubte Fehler je nach Länge des Namens: kurz 0, mittel 1, lang 2 (bei Flugzeugen mehr)
     const errors = Math.min(...right.map(name => {
+        // Zahlen müssen stimmen: F-14 ist kein Tippfehler von F-16
+        if (typed.replace(/\D/g, '') !== name.replace(/\D/g, '')) return Infinity;
         const count = typoCount(typed, name);
-        const allowed = name.length < 4 ? 0 : name.length < 8 ? 1 : 2;
+        const allowed = state.subject === 'flugzeuge'
+            ? (name.length < 4 ? 0 : name.length < 6 ? 1 : name.length < 8 ? 2 : 3)
+            : (name.length < 4 ? 0 : name.length < 8 ? 1 : 2);
         return count <= allowed ? count : Infinity;
     }));
     if (errors === Infinity) return false;
-    const everything = elements.geoMode.value === 'capitals'
+    const everything = state.subject === 'flugzeuge'
+        ? window.planes.flatMap(plane => plane.answers)
+        : state.queue[0].mode === 'capitals'
         ? Object.values(window.capitals).flat()
         : window.flagCountries.welt().flatMap(country => country.answers);
     return everything
@@ -847,11 +866,132 @@ function showFlag(code) {
     elements.problemText.appendChild(img);
 }
 
+// --- Flugzeug-Quiz: Foto zeigen, Antwort tippen oder anklicken ---
+function planeImage(id, className, url) {
+    const img = document.createElement('img');
+    img.className = className;
+    img.alt = 'Flugzeug';
+    img.referrerPolicy = 'no-referrer';
+    img.src = url || window.planes.find(plane => plane.id === id).url;
+    return img;
+}
+
+// Bild zu einer Aufgabe: Flugzeugfoto oder Flagge
+function taskImage(task, className) {
+    return ['planes', 'maker'].includes(task.mode) ? planeImage(task.code, className) : flagImage(task.code, className);
+}
+
+// "alle" oder der Name einer Gruppe
+function chosenPlanes() {
+    return elements.planeChoice.querySelector('input:checked').value;
+}
+
+function buildPlaneTasks() {
+    const group = chosenPlanes();
+    return shuffle([...window.planeGroup(group)])
+        .slice(0, FLAGS_PER_ROUND)
+        .map(({ id, answers }) => {
+            if (group !== 'duell') return { mode: 'planes', code: id, answer: answers[0], accept: answers };
+            const maker = answers[0].split(' ')[0]; // "Airbus" oder "Boeing"
+            return { mode: 'maker', code: id, say: answers[0], answer: maker, accept: [maker] };
+        });
+}
+
+// erklären, woran man das Flugzeug erkennt
+function showPlaneTip(task) {
+    const nose = task.answer === 'Airbus' ? 'runder' : 'spitzer';
+    const maker = task.mode === 'maker' ? `Das ist ${task.answer === 'Airbus' ? 'ein' : 'eine'} ${task.say}. Bei ${task.answer} ist die Nase ${nose}. ` : '';
+    elements.planeTip.textContent = `💡 ${maker}So erkennst du es: ${window.planeTips[task.code]}`;
+    elements.planeTip.style.display = '';
+}
+
+// nach der Antwort in Geografie und bei Flugzeugen: nicht von selbst weiter, sondern auf "Weiter" warten
+function showAfterAnswer(task) {
+    clearTimeout(state.nextTimeoutId);
+    if (state.subject === 'flugzeuge') showPlaneTip(task);
+    showAddButton(task);
+    elements.nextBtn.style.display = '';
+    elements.nextBtn.focus();
+}
+
+function hideAfterAnswer() {
+    addTask = null;
+    elements.planeTip.style.display = 'none';
+    elements.addBtn.style.display = 'none';
+    elements.nextBtn.style.display = 'none';
+}
+
+elements.nextBtn.addEventListener('click', () => generateProblem());
+// eine gedrückt gehaltene Enter-Taste soll nicht durch alle Flugzeuge springen
+elements.nextBtn.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.repeat) e.preventDefault();
+});
+
+// Jedes Flugzeug hat mehrere Fotos: jedes Mal kommt das nächste, auch nach dem Neuladen
+function nextPhoto(plane) {
+    let shown = {};
+    try { shown = JSON.parse(localStorage.getItem('mathe_fotos')) || {}; } catch (e) {}
+    const index = Number.isInteger(shown[plane.id])
+        ? (shown[plane.id] + 1) % plane.photos.length
+        : getRandomInt(0, plane.photos.length - 1);
+    shown[plane.id] = index;
+    try { localStorage.setItem('mathe_fotos', JSON.stringify(shown)); } catch (e) {}
+    return plane.photos[index];
+}
+
+function showPlane(task) {
+    const photo = nextPhoto(window.planes.find(plane => plane.id === task.code));
+    const img = planeImage(task.code, 'plane-question', photo.url);
+    img.addEventListener('error', () => showFeedback('Das Foto konnte nicht geladen werden. Hast du Internet?', 'wrong'));
+    const credit = document.createElement('div');
+    credit.className = 'photo-credit';
+    credit.textContent = `Foto: ${photo.credit}, Wikimedia Commons`;
+    elements.problemText.textContent = '';
+    elements.problemText.append(img, credit);
+    elements.answerInput.placeholder = task.mode === 'maker' ? 'Airbus oder Boeing?' : 'Name des Flugzeugs';
+    showChoices(task);
+}
+
+// Namen für die Knöpfe: die richtige Antwort und drei andere, oder nur die zwei Hersteller
+function choiceNames(task) {
+    if (task.mode === 'maker') return ['Airbus', 'Boeing'];
+    // falsche Antworten aus derselben Gruppe (beim Fehler-Üben kann das Flugzeug aus einer anderen sein)
+    const group = window.planeGroup(chosenPlanes());
+    const pool = group.some(plane => plane.id === task.code) ? group : window.planes;
+    const others = shuffle(pool.filter(plane => plane.id !== task.code)).slice(0, 3);
+    return shuffle([task.answer, ...others.map(plane => plane.answers[0])]);
+}
+
+function showChoices(task) {
+    elements.choices.textContent = '';
+    choiceNames(task).forEach(name => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = name;
+        button.addEventListener('click', () => {
+            if (state.currentAnswer === null) return;
+            elements.answerInput.value = name;
+            elements.answerForm.requestSubmit();
+        });
+        elements.choices.appendChild(button);
+    });
+    elements.choices.style.display = '';
+}
+
+// nach der Antwort: richtige grün, falsch gewählte rot, nichts mehr anklickbar
+function markChoices(answer, input) {
+    elements.choices.querySelectorAll('button').forEach(button => {
+        button.disabled = true;
+        if (button.textContent === answer) button.classList.add('right');
+        else if (button.textContent === input) button.classList.add('wrong');
+    });
+}
+
 function showProgress() {
     const done = state.total - state.queue.length;
     elements.progress.style.display = '';
     elements.progressText.textContent = state.queue.length
-        ? `${state.subject === 'geografie' ? 'Flagge' : 'Wort'} ${done + 1} von ${state.total}`
+        ? `${{ geografie: 'Flagge', flugzeuge: 'Flugzeug' }[state.subject] || 'Wort'} ${done + 1} von ${state.total}`
         : `${done} von ${state.total} geschafft`;
     elements.progressBar.style.width = (100 * done / state.total) + '%';
 }
@@ -862,10 +1002,10 @@ function showMistakes() {
     const title = document.createElement('strong');
     title.textContent = '📋 Diese Wörter nochmal üben:';
     const list = document.createElement('ul');
-    state.mistakes.forEach(({ say, answer, code }) => {
+    state.mistakes.forEach(({ say, answer, code, mode }) => {
         const item = document.createElement('li');
         item.textContent = !say || say === answer ? answer : `${say} – ${answer}`;
-        if (code) item.prepend(flagImage(code, 'flag-small'), ' ');
+        if (code) item.prepend(taskImage({ mode, code }, 'flag-small'), ' ');
         list.appendChild(item);
     });
     const retry = document.createElement('button');
@@ -886,16 +1026,22 @@ function generateWordProblem() {
         return;
     }
     showProgress();
+    hideAfterAnswer();
     elements.answerInput.value = '';
     elements.feedback.textContent = '';
     if (state.subject === 'geografie') {
         showFlag(task.code);
+        // in der Übungsliste können Flaggen und Hauptstädte gemischt sein
+        elements.answerInput.placeholder = task.mode === 'capitals' ? 'Name der Hauptstadt' : 'Name des Landes';
         if (task.mode === 'capitals') {
             const question = document.createElement('div');
             question.className = 'capital-question';
             question.textContent = `Hauptstadt von ${task.say}?`;
             elements.problemText.appendChild(question);
         }
+        state.currentAnswer = task.accept;
+    } else if (state.subject === 'flugzeuge') {
+        showPlane(task);
         state.currentAnswer = task.accept;
     } else {
         elements.problemText.textContent = TASK_TEXTS[state.subject];
@@ -1038,11 +1184,14 @@ function checkAnswer(event) {
     const isExact = isMath
         ? parseInt(input, 10) === state.currentAnswer
         : state.currentAnswer.some(a => normalizeAnswer(a) === normalizeAnswer(input));
-    const hasTypo = !isExact && state.subject === 'geografie' && isCloseAnswer(input, state.currentAnswer);
+    const hasTypo = !isExact && ['geografie', 'flugzeuge'].includes(state.subject) && isCloseAnswer(input, state.currentAnswer);
+
+    const quizTask = hasPracticeList() ? state.queue[0] : null;
+    if (state.subject === 'flugzeuge') markChoices(quizTask.answer, input);
 
     if (isExact || hasTypo) {
         // richtige Schreibweise zeigen (z. B. wenn ein Akzent gefehlt hat)
-        let spelling = ['franzoesisch', 'geografie'].includes(state.subject) ? ` (${state.currentAnswer[0]})` : '';
+        let spelling = ['franzoesisch', 'geografie', 'flugzeuge'].includes(state.subject) ? ` (${state.currentAnswer[0]})` : '';
         if (hasTypo) spelling = ` So schreibt man es: ${state.currentAnswer[0]}`;
         // Aufgabe sofort sperren, damit Enter mehrfach nicht mehrfach zählt
         state.currentAnswer = null;
@@ -1074,7 +1223,7 @@ function checkAnswer(event) {
                 recordBroken = true;
             }
         }
-        const point = extras.correctAnswer(state.subject, task) ? ' +1 Punkt ⭐' : '';
+        const point = extras.correctAnswer(state.subject) ? ' +1 Punkt ⭐' : '';
         if (!isMath) showProgress();
         showFeedback((recordBroken ? `Neuer Highscore! +${RECORD_BONUS} Punkte 🏆` : 'Richtig! Gut gemacht. 🎉') + point + spelling, 'correct');
         // nach einem Tippfehler etwas länger warten, damit man die Schreibweise lesen kann
@@ -1089,7 +1238,7 @@ function checkAnswer(event) {
     } else {
         state.wrong++;
         state.streak = 0;
-        extras.wrongAnswer(state.subject, isMath ? null : state.queue[0]);
+        extras.wrongAnswer(state.subject);
         if (isMath) {
             showFeedback('Falsch.', 'wrong');
             // keep the current problem active so a later correct retry is still accepted
@@ -1098,7 +1247,7 @@ function checkAnswer(event) {
         } else {
             // bei Wörtern die Lösung zeigen und zur nächsten Aufgabe gehen
             showFeedback(`Falsch. Richtig ist: ${state.currentAnswer[0]}`, 'wrong');
-            state.mistakes.set(state.queue[0].answer, state.queue[0]);
+            state.mistakes.set(state.queue[0].code || state.queue[0].answer, state.queue[0]);
             state.currentAnswer = null;
             state.answered = true;
             state.queue.push(state.queue.shift());
@@ -1106,6 +1255,7 @@ function checkAnswer(event) {
         }
     }
 
+    if (quizTask) showAfterAnswer(quizTask);
     updateScoreboard();
 }
 
@@ -1203,31 +1353,77 @@ function startFreeMode() {
     generateProblem();
 }
 
-// Die Wörter, die oft falsch waren; während einer Übung versteckt, damit sie nichts verraten
-function renderHardWords() {
-    const subject = state.subject;
-    const mode = subject === 'geografie' ? elements.geoMode.value : null;
-    const words = subject === 'mathe' || !extras ? [] : extras.hardWords(subject, mode);
-    elements.hardBox.style.display = words.length ? '' : 'none';
-    elements.hardBox.textContent = '';
-    if (!words.length) return;
+// --- Übungsliste (Geografie und Flugzeuge): man fügt selbst hinzu, was man üben will ---
+function hasPracticeList() {
+    return ['geografie', 'flugzeuge'].includes(state.subject);
+}
+
+// je Fach eine eigene Liste; durch "mathe_" gehört sie zum aktiven Profil
+function practiceKey() {
+    return 'mathe_uebungsliste_' + state.subject;
+}
+
+function loadPracticeList() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(practiceKey()));
+        if (Array.isArray(saved)) return saved;
+    } catch (e) {}
+    return [];
+}
+
+function savePracticeList(list) {
+    try { localStorage.setItem(practiceKey(), JSON.stringify(list)); } catch (e) {}
+}
+
+const sameTask = (a, b) => a.mode === b.mode && a.code === b.code;
+let addTask = null; // die gerade beantwortete Aufgabe
+
+function showAddButton(task) {
+    addTask = task;
+    const added = loadPracticeList().some(entry => sameTask(entry, task));
+    elements.addBtn.textContent = added ? '✓ In der Übungsliste' : '➕ Zur Übungsliste hinzufügen';
+    elements.addBtn.disabled = added;
+    elements.addBtn.style.display = '';
+}
+
+elements.addBtn.addEventListener('click', () => {
+    if (!addTask) return;
+    savePracticeList([...loadPracticeList().filter(entry => !sameTask(entry, addTask)), addTask]);
+    showAddButton(addTask);
+    elements.nextBtn.focus();
+});
+
+// wird während einer Übung versteckt, damit die Liste nichts verrät
+function renderPracticeList() {
+    const box = elements.practiceBox;
+    box.style.display = hasPracticeList() ? '' : 'none';
+    box.textContent = '';
+    if (!hasPracticeList()) return;
+    const tasks = loadPracticeList();
     const title = document.createElement('summary');
-    title.textContent = `🧠 Deine schwersten Wörter (${words.length})`;
+    title.textContent = `📌 Meine Übungsliste (${tasks.length})`;
+    box.appendChild(title);
+    if (tasks.length === 0) {
+        const hint = document.createElement('p');
+        hint.className = 'backup-text';
+        hint.textContent = 'Noch leer. Klicke nach einer Antwort auf „Zur Übungsliste hinzufügen“.';
+        box.appendChild(hint);
+        return;
+    }
     const list = document.createElement('ul');
     list.className = 'word-list';
-    words.forEach(({ key, count, task }) => {
+    tasks.forEach(task => {
         const item = document.createElement('li');
         const text = document.createElement('span');
-        text.textContent = (!task.say || task.say === task.answer ? task.answer : `${task.say} – ${task.answer}`) +
-            ` (${count}× falsch)`;
-        if (task.mode) text.prepend(flagImage(task.code, 'flag-small'), ' ');
+        text.textContent = !task.say || task.say === task.answer ? task.answer : `${task.say} – ${task.answer}`;
+        text.prepend(taskImage(task, 'flag-small'), ' ');
         const remove = document.createElement('button');
         remove.type = 'button';
         remove.textContent = '✕';
         remove.title = 'Aus der Liste entfernen';
         remove.addEventListener('click', () => {
-            extras.forgetWord(subject, key);
-            renderHardWords();
+            savePracticeList(loadPracticeList().filter(entry => !sameTask(entry, task)));
+            renderPracticeList();
         });
         item.append(text, remove);
         list.appendChild(item);
@@ -1235,9 +1431,9 @@ function renderHardWords() {
     const practise = document.createElement('button');
     practise.type = 'button';
     practise.className = 'btn-primary';
-    practise.textContent = 'Diese Wörter üben';
-    practise.addEventListener('click', () => startPractice(words.map(word => word.task)));
-    elements.hardBox.append(title, list, practise);
+    practise.textContent = 'Übungsliste üben';
+    practise.addEventListener('click', () => startPractice(loadPracticeList()));
+    box.append(list, practise);
 }
 
 elements.geoMode.addEventListener('change', () => {
@@ -1246,8 +1442,14 @@ elements.geoMode.addEventListener('change', () => {
     elements.answerInput.placeholder = elements.geoMode.value === 'capitals' ? 'Name der Hauptstadt' : 'Name des Landes';
 });
 
+elements.planeChoice.addEventListener('change', () => {
+    closeRound();
+    elements.gameArea.style.display = 'none';
+});
+
 // Wörter üben: ohne Timer, bis jede Aufgabe einmal richtig war
-async function startPractice(words = state.subject === 'geografie' ? buildFlagTasks() : loadWords().map(buildTask)) {
+async function startPractice(words = state.subject === 'geografie' ? buildFlagTasks()
+    : state.subject === 'flugzeuge' ? buildPlaneTasks() : loadWords().map(buildTask)) {
     if (words.length === 0) {
         elements.startMsg.textContent = 'Gib zuerst Wörter in deine Lernliste ein.';
         return;
@@ -1277,7 +1479,7 @@ async function startPractice(words = state.subject === 'geografie' ? buildFlagTa
     state.mistakes.clear();
     // Lernliste ausblenden, damit man die Lösungen nicht sieht
     elements.lernliste.style.display = 'none';
-    elements.hardBox.style.display = 'none';
+    elements.practiceBox.style.display = 'none';
     elements.stopBtn.style.display = '';
     elements.gameArea.style.display = 'block';
     generateProblem();
@@ -1328,14 +1530,15 @@ function chooseSubject(subject) {
     elements.settingsArea.style.display = '';
     elements.gameArea.style.display = 'none';
     elements.lernliste.style.display = hasLists() ? '' : 'none';
-    elements.answerInput.placeholder = subject !== 'geografie' ? 'Antwort'
+    elements.answerInput.placeholder = subject === 'flugzeuge' ? 'Name des Flugzeugs'
+        : subject !== 'geografie' ? 'Antwort'
         : elements.geoMode.value === 'capitals' ? 'Name der Hauptstadt' : 'Name des Landes';
     elements.frenchForm.style.display = subject === 'franzoesisch' ? '' : 'none';
     elements.englishForm.style.display = subject === 'englisch' ? '' : 'none';
     elements.germanForm.style.display = subject === 'deutsch' ? '' : 'none';
     elements.exerciseHeading.style.display = isMath ? '' : 'none';
     if (hasLists()) renderWords();
-    renderHardWords();
+    renderPracticeList();
 }
 
 document.addEventListener('listsChanged', () => {
@@ -1388,10 +1591,12 @@ function closeRound() {
     state.is60Mode = false;
     state.freeMode = false;
     elements.progress.style.display = 'none';
+    elements.choices.style.display = 'none';
+    hideAfterAnswer();
     state.race = null;
     elements.raceTrack.style.display = 'none';
     elements.mistakes.style.display = 'none';
-    renderHardWords();
+    renderPracticeList();
     state.timeLeft = 0;
     if (elements.timerDisplay) elements.timerDisplay.style.display = 'none';
     // reset highscore display style if modified
@@ -1445,6 +1650,8 @@ function end60Mode() {
 }
 
 setupLevelButtons();
+// von der Seite "Flugzeuge erkennen" direkt zurück ins Quiz
+if (window.location.hash === '#flugzeuge') chooseSubject('flugzeuge');
 
 // initialize grade settings and lock to 5th grade only
 if (elements.gradeSelect) {

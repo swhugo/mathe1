@@ -194,6 +194,7 @@ window.createExtras = function (core) {
         { id: 'flappy', icon: '🐤', name: 'Flappy-Profi', text: '25 Punkte in Flappy Bird', done: d => d.flappyBest >= 25 },
         { id: 'wave', icon: '🌊', name: 'Wave-Profi', text: '100 Punkte in Wave', done: d => d.waveBest >= 100 }
         , { id: 'geo', icon: '🌍', name: 'Weltreisende', text: '100 richtige in Geografie', done: d => subjectCount(d, 'geografie') >= 100 }
+        , { id: 'planes', icon: '✈️', name: 'Pilot', text: '100 richtige bei Flugzeugen', done: d => subjectCount(d, 'flugzeuge') >= 100 }
         , { id: 'dino', icon: '🦖', name: 'Dino-Profi', text: '150 Punkte im Dino-Sprung', done: d => d.dinoBest >= 150 }
     ];
 
@@ -203,7 +204,7 @@ window.createExtras = function (core) {
         return {
             total: 0, subjects: {}, streak: 0, lastDay: '', sound: true, perfect: false,
             flappyBest: 0, waveBest: 0, dinoBest: 0, name: '', photo: '', owned: [], badges: [],
-            daily: null, history: {}, hard: {},
+            daily: null, history: {},
             skins: {
                 avatar: 'avatar-smile', bird: 'bird-yellow', wave: 'wave-cyan', dino: 'dino-grey',
                 confetti: 'confetti-colors', background: 'bg-planes', music: 'music-calm', gamebg: 'gamebg-standard'
@@ -463,6 +464,188 @@ window.createExtras = function (core) {
         return tile;
     }
 
+    // --- Verkaufshalle: Gekauftes zum halben Preis zurückgeben ---
+    const sellPrice = price => Math.floor(price / 2);
+
+    // alles, was man hat: Gekauftes zuerst, dann die Geschenke aus dem Adventskalender
+    function myItems() {
+        const mine = [];
+        if (data.owned.includes(PHOTO_ITEM)) {
+            mine.push({ item: { id: PHOTO_ITEM, name: 'Eigenes Profilbild', price: PHOTO_PRICE } });
+        }
+        Object.entries(SHOP).forEach(([type, group]) => group.items
+            .filter(item => data.owned.includes(item.id))
+            .forEach(item => mine.push({ type, item })));
+        return mine.sort((a, b) => (b.item.price > 0) - (a.item.price > 0));
+    }
+
+    let selectedForSale = null; // die angeklickte Sache
+
+    function sellItem(type, item) {
+        $('sellMsg').textContent = '';
+        if (core.isBlocked() || !data.owned.includes(item.id)) return;
+        // In einem zweiten Tab schon verkauft? Dann ist diese Seite veraltet und wird neu geladen.
+        if (!load().owned.includes(item.id)) {
+            alert(`${item.name} hast du nicht mehr. Die Seite wird neu geladen.`);
+            location.reload();
+            return;
+        }
+        const points = sellPrice(item.price);
+        const gone = item.season && !onSale.has(item.id) ? ' Du kannst es nicht zurückkaufen, weil die Saison vorbei ist!' : '';
+        const photo = item.id === PHOTO_ITEM ? ' Dein Profilbild wird gelöscht.' : '';
+        if (!confirm(`${item.name} für ${points} Punkte verkaufen?${photo}${gone}`)) return;
+        data.owned = data.owned.filter(id => id !== item.id);
+        // war es gerade aktiv, gilt wieder das kostenlose
+        if (item.id === PHOTO_ITEM) data.photo = '';
+        else if (data.skins[type] === item.id) data.skins[type] = defaults().skins[type];
+        save(); // zuerst merken, dass es weg ist, dann die Punkte geben
+        core.addPoints(points);
+        render();
+        $('sellMsg').textContent = `Verkauft! +${points} Punkte ⭐`;
+    }
+
+    function itemPicture(type, item) {
+        if (type) return preview(type, item);
+        const picture = document.createElement('span');
+        picture.className = 'shop-preview';
+        picture.textContent = '📷';
+        return picture;
+    }
+
+    function textElement(tag, text) {
+        const node = document.createElement(tag);
+        node.textContent = text;
+        return node;
+    }
+
+    // unter den Sachen: was die angeklickte bringt, und der Knopf zum Verkaufen
+    function renderSellDetail(entry) {
+        const detail = $('sellDetail');
+        detail.textContent = '';
+        detail.hidden = !entry;
+        if (!entry) return;
+        const { type, item } = entry;
+        detail.append(textElement('strong', `${item.name} (${type ? SHOP[type].title : 'The Specials'})`));
+        if (item.price === 0) {
+            detail.append(textElement('p', '🎁 Das ist ein Geschenk aus dem Adventskalender. Geschenke kann man nicht verkaufen.'));
+            return;
+        }
+        detail.append(textElement('p', `Preis im Shop: ${item.price} ⭐ – du bekommst ${sellPrice(item.price)} ⭐ zurück.`));
+        const button = textElement('button', `Verkaufen (+${sellPrice(item.price)} ⭐)`);
+        button.type = 'button';
+        button.className = 'btn-primary';
+        button.dataset.sell = item.id;
+        button.addEventListener('click', () => sellItem(type, item));
+        detail.append(button);
+    }
+
+    function renderSellHall() {
+        const hall = $('sellItems');
+        hall.textContent = '';
+        const mine = myItems();
+        if (mine.length === 0) {
+            const empty = textElement('p', 'Du hast noch nichts zum Verkaufen. Kaufe zuerst etwas im Shop.');
+            empty.className = 'sell-empty';
+            hall.appendChild(empty);
+        }
+        mine.forEach(({ type, item }) => {
+            const tile = document.createElement('button');
+            tile.type = 'button';
+            tile.className = item.id === selectedForSale ? 'shop-item sell-tile selected' : 'shop-item sell-tile';
+            tile.dataset.pick = item.id;
+            tile.append(itemPicture(type, item), textElement('span', item.name),
+                textElement('small', item.price > 0 ? `${sellPrice(item.price)} ⭐` : '🎁 Geschenk'));
+            tile.addEventListener('click', () => {
+                selectedForSale = item.id;
+                $('sellMsg').textContent = '';
+                renderSellHall();
+            });
+            hall.appendChild(tile);
+        });
+        renderSellDetail(mine.find(entry => entry.item.id === selectedForSale));
+    }
+
+    // --- Tauschhalle: Punkte als Geschenk-Code an Freunde auf anderen Geräten ---
+    // Ein Code sieht so aus: PUNKTE-NUMMER-PRÜFZEICHEN. Der Name des Freundes steckt in den Prüfzeichen.
+    const SENT_KEY = 'mathe_geschenke'; // die eigenen Codes dieses Profils
+    const USED_KEY = 'tausch_benutzt'; // ohne "mathe_": gilt für alle Profile auf diesem Computer
+
+    function readSigned(key) {
+        try { return JSON.parse(core.unsign(localStorage.getItem(key))) || []; } catch (e) { return []; }
+    }
+
+    function writeSigned(key, value) {
+        localStorage.setItem(key, core.sign(JSON.stringify(value)));
+    }
+
+    const plainName = name => name.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+
+    const giftCheck = (points, id, name) =>
+        core.sign(`geschenk:${points}:${id}:${plainName(name)}`).split('.').pop().slice(0, 8).toUpperCase();
+
+    $('giftForm').addEventListener('submit', event => {
+        event.preventDefault();
+        const message = $('tradeMsg');
+        const name = $('giftName').value.trim();
+        const points = Number($('giftPoints').value);
+        if (core.isBlocked() || !name || !Number.isInteger(points) || points <= 0) return;
+        if (points > core.getPoints()) {
+            message.textContent = `So viele Punkte hast du nicht (du hast ${core.getPoints()}).`;
+            return;
+        }
+        if (!confirm(`${points} Punkte an „${name}“ verschenken? Der Code geht nur, wenn der Name genau stimmt.`)) return;
+        const id = Math.random().toString(36).slice(2, 8).toUpperCase().padEnd(6, '0');
+        const code = `${points}-${id}-${giftCheck(points, id, name)}`;
+        try {
+            // den eigenen Code kann man auf diesem Computer nicht selbst einlösen
+            writeSigned(USED_KEY, [...readSigned(USED_KEY), id]);
+            writeSigned(SENT_KEY, [{ name, points, code }, ...readSigned(SENT_KEY)].slice(0, 10));
+        } catch (e) {
+            message.textContent = 'Der Code konnte nicht gespeichert werden.';
+            return;
+        }
+        if (!core.spendPoints(points)) return;
+        $('giftForm').reset();
+        render();
+        message.textContent = `Fertig! Schick diesen Code an ${name}: ${code}`;
+    });
+
+    $('redeemForm').addEventListener('submit', event => {
+        event.preventDefault();
+        const message = $('tradeMsg');
+        if (core.isBlocked()) return;
+        if (!data.name.trim()) {
+            message.textContent = 'Schreib zuerst oben deinen Namen in das Feld „Dein Name“.';
+            return;
+        }
+        const code = $('redeemCode').value.replace(/\s/g, '').toUpperCase();
+        const match = code.match(/^([1-9]\d{0,6})-([A-Z0-9]{6})-([A-Z0-9]{1,8})$/);
+        const points = match ? Number(match[1]) : 0;
+        if (!match || match[3] !== giftCheck(points, match[2], data.name)) {
+            message.textContent = `Dieser Code ist falsch oder nicht für „${data.name.trim()}“.`;
+            return;
+        }
+        const used = readSigned(USED_KEY);
+        if (used.includes(match[2])) {
+            message.textContent = 'Dieser Code wurde auf diesem Computer schon benutzt oder hier erstellt.';
+            return;
+        }
+        try { writeSigned(USED_KEY, [...used, match[2]]); } catch (e) { return; }
+        core.addPoints(points);
+        $('redeemForm').reset();
+        confetti(80);
+        message.textContent = `🎁 Du hast ${points} Punkte geschenkt bekommen!`;
+    });
+
+    // die letzten Codes bleiben sichtbar, falls man sie nochmal schicken muss
+    function renderGifts() {
+        const list = $('giftList');
+        list.textContent = '';
+        readSigned(SENT_KEY).forEach(({ name, points, code }) => {
+            list.appendChild(textElement('li', `${points} ⭐ für ${name}: ${code}`));
+        });
+    }
+
     // Box auf der Startseite, solange ein Feiertag läuft
     function renderSeasons() {
         const box = $('seasonList');
@@ -661,6 +844,8 @@ window.createExtras = function (core) {
         applySkins();
         renderProfile();
         renderShop();
+        renderSellHall();
+        renderGifts();
         renderSeasons();
         renderBadges();
         renderRanking();
@@ -718,9 +903,9 @@ window.createExtras = function (core) {
     return {
         render,
         // Jede richtige Antwort gibt 1 Punkt; true, wenn er gutgeschrieben wurde
-        correctAnswer(subject, task) {
+        correctAnswer(subject) {
             data.total++;
-            daily.onAnswer(subject, true, task);
+            daily.onAnswer(subject, true);
             data.subjects[subject] = subjectCount(data, subject) + 1;
             countDay();
             playSound(true);
@@ -731,16 +916,11 @@ window.createExtras = function (core) {
             render();
             return gotPoint;
         },
-        wrongAnswer(subject, task) {
+        wrongAnswer(subject) {
             playSound(false);
-            daily.onAnswer(subject, false, task);
+            daily.onAnswer(subject, false);
             save();
             render();
-        },
-        hardWords: (subject, mode) => daily.hardWords(subject, mode),
-        forgetWord(subject, key) {
-            daily.forgetWord(subject, key);
-            save();
         },
         celebrate() {
             confetti(150);

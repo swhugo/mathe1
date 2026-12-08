@@ -67,6 +67,10 @@
                     <img class="flag" src="globe.svg" alt="">
                     <span class="game-card-title">Geografie</span>
                 </button>
+                <button class="game-card" type="button" data-subject="flugzeuge">
+                    <img class="flag" src="plane.svg" alt="">
+                    <span class="game-card-title">Flugzeuge</span>
+                </button>
             </div>
         </section>
 
@@ -168,7 +172,51 @@
                     </select>
                 </div>
             </div>
-            <details id="hardBox" class="panel hard-box" style="display: none;"></details>
+            <div id="flugzeugeSettings" style="display: none;">
+                <p class="hint">Du siehst bis zu 10 Fotos. Tippe den Namen ein oder klicke auf eine Antwort.</p>
+                <a class="guide-link" href="erkennen.html">📖 Flugzeuge erkennen lernen (mit Fotos)</a>
+                <details class="panel plane-guide">
+                    <summary>💡 Airbus oder Boeing?</summary>
+                    <ul>
+                        <li><strong>Nase:</strong> Airbus ist runder, Boeing ist spitzer.</li>
+                        <li><strong>Cockpitfenster:</strong> Bei Airbus ist der untere Rand fast gerade und das hinterste Fenster hat oben eine abgeschnittene Ecke. Bei Boeing laufen die Seitenfenster nach hinten schräg nach oben.</li>
+                        <li><strong>Triebwerke:</strong> Bei vielen Boeing 737 sind sie unten flach.</li>
+                        <li><strong>Ausnahmen:</strong> Die A220 und die 787 haben andere Cockpitfenster.</li>
+                    </ul>
+                </details>
+                <fieldset id="planeChoice" class="timer-choice">
+                    <legend>Flugzeuge:</legend>
+                    <label class="mode-toggle">
+                        <input type="radio" name="planeGroup" value="alle" checked>
+                        <span>Alle</span>
+                    </label>
+                    <label class="mode-toggle">
+                        <input type="radio" name="planeGroup" value="duell">
+                        <span>⚔️ Airbus oder Boeing?</span>
+                    </label>
+                    <label class="mode-toggle">
+                        <input type="radio" name="planeGroup" value="militaer">
+                        <span>🪖 Militär</span>
+                    </label>
+                    <label class="mode-toggle">
+                        <input type="radio" name="planeGroup" value="airbus">
+                        <span>Airbus</span>
+                    </label>
+                    <label class="mode-toggle">
+                        <input type="radio" name="planeGroup" value="boeing">
+                        <span>Boeing</span>
+                    </label>
+                    <label class="mode-toggle">
+                        <input type="radio" name="planeGroup" value="cessna">
+                        <span>Cessna</span>
+                    </label>
+                    <label class="mode-toggle">
+                        <input type="radio" name="planeGroup" value="fracht">
+                        <span>📦 Fracht (Cargo)</span>
+                    </label>
+                </fieldset>
+            </div>
+            <details id="practiceBox" class="panel practice-box" style="display: none;"></details>
             <div id="startMsg" class="feedback wrong"></div>
             <div class="start-controls">
                 <button id="startBtn" class="btn-primary">Starten</button>
@@ -218,7 +266,13 @@
                     <input type="number" id="answerInput" class="answer-input" placeholder="Antwort" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
                     <button type="submit" class="btn-primary">Prüfen</button>
                 </form>
-                <div class="feedback" id="feedback"></div>
+                <div id="choices" class="choices" style="display: none;"></div>
+                <div class="feedback-row">
+                    <div class="feedback" id="feedback"></div>
+                    <button id="addBtn" class="btn-add" type="button" style="display: none;"></button>
+                </div>
+                <div id="planeTip" class="plane-tip" style="display: none;"></div>
+                <button id="nextBtn" class="btn-primary" type="button" style="display: none;">Weiter ➜</button>
                 <div id="mistakes" class="mistakes" style="display: none;"></div>
                 <button id="stopBtn" class="btn-secondary" type="button" style="display: none;">Üben beenden</button>
             </div>
@@ -263,6 +317,46 @@
             <summary>🛒 Shop</summary>
             <div id="shopItems"></div>
             <div id="shopMsg" class="arcade-info"></div>
+        </details>
+
+        <details class="panel">
+            <summary>💰 Verkaufshalle</summary>
+            <div class="sell-help">
+                <strong>So verkaufst du etwas:</strong>
+                <ol>
+                    <li>Unten siehst du alles, was du hast. Klicke auf eine Sache.</li>
+                    <li>Dann siehst du, wie viele Punkte du bekommst: die Hälfte vom Preis.</li>
+                    <li>Klicke auf <strong>Verkaufen</strong> und dann auf <strong>OK</strong>.</li>
+                </ol>
+            </div>
+            <div id="sellItems" class="shop-grid"></div>
+            <div id="sellDetail" class="sell-detail" hidden></div>
+            <div id="sellMsg" class="arcade-info" role="status"></div>
+        </details>
+
+        <details class="panel">
+            <summary>🤝 Tauschhalle</summary>
+            <div class="sell-help">
+                <strong>So schenkst du Punkte:</strong>
+                <ol>
+                    <li>Frag deinen Freund, welcher Name bei ihm oben im Feld „Dein Name“ steht.</li>
+                    <li>Gib den Namen und die Punkte ein und klicke auf <strong>Code erstellen</strong>.</li>
+                    <li>Schick den Code deinem Freund. Er gibt ihn unten bei <strong>Code einlösen</strong> ein.</li>
+                </ol>
+            </div>
+            <h3>Punkte verschenken</h3>
+            <form id="giftForm" class="word-form">
+                <input type="text" id="giftName" placeholder="Name deines Freundes" maxlength="20" autocomplete="off" required>
+                <input type="number" id="giftPoints" placeholder="Wie viele Punkte?" min="1" step="1" required>
+                <button type="submit" class="btn-primary">Code erstellen</button>
+            </form>
+            <ul id="giftList" class="word-list"></ul>
+            <h3>Code einlösen</h3>
+            <form id="redeemForm" class="word-form">
+                <input type="text" id="redeemCode" placeholder="Code von deinem Freund" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+                <button type="submit" class="btn-primary">Code einlösen</button>
+            </form>
+            <div id="tradeMsg" class="arcade-info" role="status"></div>
         </details>
 
         <details class="panel">
@@ -337,6 +431,7 @@
     <script src="extras.js"></script>
     <script src="flags.js"></script>
     <script src="capitals.js"></script>
+    <script src="planes.js"></script>
     <script src="wordcheck.js"></script>
     <script src="script.js"></script>
     <script src="flappy.js"></script>

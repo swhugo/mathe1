@@ -241,7 +241,7 @@ header p {
 #backBtn { margin-bottom: 15px; }
 .flag { height: 32px; width: auto; margin: 8px 0; border: 1px solid #ccc; vertical-align: middle; }
 header .flag { margin: 0; }
-.flag[src="math.svg"], .flag[src="globe.svg"] { border: 0; }
+.flag[src="math.svg"], .flag[src="globe.svg"], .flag[src="plane.svg"] { border: 0; }
 .problem.words { font-size: 1.6rem; letter-spacing: 0; }
 
 /* --- Lernliste --- */
@@ -284,6 +284,18 @@ body[data-bg="rainbow"] { background: linear-gradient(135deg, #ff5f6d, #ffb347, 
 .game-card-best { font-size: 0.8rem; color: #666; }
 #slowBtn { margin-left: 8px; }
 .flag-question { display: block; margin: 0 auto; width: 220px; max-width: 100%; max-height: 160px; object-fit: contain; filter: drop-shadow(0 0 2px rgba(0,0,0,.5)); }
+.plane-question { display: block; margin: 0 auto; width: 100%; max-width: 420px; height: 260px; object-fit: contain; }
+.photo-credit { margin-top: 4px; font-size: 0.7rem; font-weight: 400; color: #888; }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
+.choices button { min-height: 68px; padding: 16px 8px; border: 2px solid #cbd5e0; border-radius: 10px; background: #fff; color: #333; font: inherit; font-size: 1.2rem; font-weight: 600; cursor: pointer; }
+.choices button:hover:enabled { background: #fff8d6; }
+.choices button:disabled { cursor: default; }
+.choices button.right { border-color: #38a169; background: #c6f6d5; }
+.choices button.wrong { border-color: #e53e3e; background: #fed7d7; }
+.plane-tip { margin: 10px 0; padding: 12px; border-radius: 10px; background: #fff8d6; color: #333; text-align: left; }
+.plane-guide { margin-bottom: 20px; }
+.plane-guide ul { margin: 10px 0 0 18px; text-align: left; }
+.plane-guide li { margin-bottom: 6px; }
 .flag-small { height: 18px; vertical-align: middle; border: 1px solid #ccc; }
 .backup-text { margin: 10px 0; font-size: 0.9rem; color: #666; }
 .backup-load { display: block; margin-top: 12px; }
@@ -340,7 +352,10 @@ body[data-bg="planes"] { animation: fly 22s linear infinite; }
 .rank-list li span { flex: 1; }
 .rank-list li.active { background: #fffbea; font-weight: 700; }
 .rank-list button { padding: 4px 8px; border: 2px solid #e2e8f0; border-radius: 8px; background: #fff; font: inherit; font-size: 0.8rem; cursor: pointer; }
-.hard-box { margin-bottom: 15px; }
+.practice-box { margin-bottom: 15px; }
+.feedback-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; }
+.btn-add { padding: 8px 12px; border: 2px solid #5a67d8; border-radius: 10px; background: #fff; color: #5a67d8; font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+.btn-add:disabled { border-color: #38a169; color: #38a169; cursor: default; }
 .capital-question { margin-top: 10px; font-size: 1.3rem; }
 
 /* Animation für neue Abzeichen */
@@ -401,6 +416,14 @@ body.expanded .modal-box { zoom: var(--window-scale, 1); }
 .shop-item button { width: 100%; white-space: nowrap; }
 .shop-item button:disabled { border-color: #38a169; color: #276749; font-weight: 700; cursor: default; }
 /* "The Specials": breiter, damit der große Preis in den Knopf passt */
+.sell-empty { grid-column: 1 / -1; font-size: 0.9rem; color: #666; }
+.sell-help { margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: #fff8d6; font-size: 0.9rem; }
+.sell-help ol { margin: 6px 0 0 20px; }
+.sell-tile { background: #fff; font-family: inherit; color: inherit; cursor: pointer; }
+.sell-tile.selected { border-color: #5a67d8; background: #ebf4ff; }
+.sell-detail { margin-top: 12px; padding: 12px; border: 2px solid #5a67d8; border-radius: 12px; text-align: center; }
+.sell-detail[hidden] { display: none; }
+.sell-detail p { margin: 8px 0; }
 .shop-grid.specials { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 .shop-preview { height: 40px; line-height: 40px; font-size: 30px; }
 .shop-preview.color { width: 40px; border-radius: 50%; border: 2px solid #333; }
@@ -465,3 +488,19 @@ body.expanded .modal-box { zoom: var(--window-scale, 1); }
     .word-list button { min-width: 40px; }
     button { touch-action: manipulation; }
 }
+
+/* Seite "Flugzeuge erkennen" */
+.guide h1, .guide h2 { margin: 20px 0 10px; text-align: center; }
+.guide h3 { margin: 14px 0 6px; }
+.guide p, .guide li { line-height: 1.5; }
+.guide ol { margin: 10px 0 10px 20px; }
+.guide img { display: block; width: 100%; height: auto; border-radius: 10px; }
+.guide .photo-credit { display: block; }
+.guide-back { display: inline-block; margin: 8px 0; color: #5a67d8; font-weight: 600; }
+.guide-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 15px; }
+.guide-nav a { padding: 8px 12px; border: 2px solid #e2e8f0; border-radius: 10px; color: #5a67d8; font-weight: 600; text-decoration: none; }
+.guide-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+.guide-card { margin: 18px 0; padding: 12px; border: 2px solid #e2e8f0; border-radius: 14px; }
+.guide-card h3 { margin-top: 0; }
+.guide-link { display: block; margin-bottom: 20px; padding: 12px; border: 2px solid #5a67d8; border-radius: 10px; color: #5a67d8; font-weight: 600; text-align: center; text-decoration: none; }
+@media (max-width: 480px) { .guide-pair { grid-template-columns: 1fr; } }

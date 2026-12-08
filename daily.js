@@ -1,4 +1,4 @@
-// Tagesziel, Tagesaufgaben, Level, Glücksrad, Statistik und die schwersten Wörter.
+// Tagesziel, Tagesaufgaben, Level, Glücksrad und Statistik.
 // extras.js ruft createDaily auf.
 window.createDaily = function (core) {
     'use strict';
@@ -18,10 +18,11 @@ window.createDaily = function (core) {
         { id: 'english', text: '5 richtige in Englisch', need: 5, have: d => d.subjects.englisch || 0 },
         { id: 'german', text: '5 richtige in Deutsch', need: 5, have: d => d.subjects.deutsch || 0 },
         { id: 'geo', text: '5 richtige in Geografie', need: 5, have: d => d.subjects.geografie || 0 },
+        { id: 'planes', text: '5 richtige bei Flugzeugen', need: 5, have: d => d.subjects.flugzeuge || 0 },
         { id: 'row', text: '8 richtige Antworten hintereinander', need: 8, have: d => d.bestRow }
     ];
 
-    const SUBJECT_NAMES = { mathe: 'Mathe', franzoesisch: 'Französisch', englisch: 'Englisch', deutsch: 'Deutsch', geografie: 'Geografie' };
+    const SUBJECT_NAMES = { mathe: 'Mathe', franzoesisch: 'Französisch', englisch: 'Englisch', deutsch: 'Deutsch', geografie: 'Geografie', flugzeuge: 'Flugzeuge' };
 
     const $ = id => document.getElementById(id);
     const data = core.data;
@@ -50,7 +51,7 @@ window.createDaily = function (core) {
         return [MISSIONS[first], MISSIONS[second]];
     }
 
-    // --- Statistik und schwerste Wörter ---
+    // --- Statistik ---
     function addHistory(correct) {
         const day = core.today();
         const entry = data.history[day] || (data.history[day] = { right: 0, wrong: 0 });
@@ -59,24 +60,9 @@ window.createDaily = function (core) {
         if (days.length > KEEP_DAYS) delete data.history[days[0]];
     }
 
-    const wordKey = task => (task.mode || '') + ':' + task.answer;
-
-    // falsch: das Wort wird "schwerer", richtig: wieder etwas leichter
-    function trackWord(subject, correct, task) {
-        if (!task) return;
-        const words = data.hard[subject] || (data.hard[subject] = {});
-        const key = wordKey(task);
-        if (!correct) {
-            words[key] = { count: (words[key] ? words[key].count : 0) + 1, task };
-        } else if (words[key] && --words[key].count <= 0) {
-            delete words[key];
-        }
-    }
-
-    function onAnswer(subject, correct, task) {
+    function onAnswer(subject, correct) {
         const day = todayData();
         addHistory(correct);
-        trackWord(subject, correct, task);
         if (!correct) {
             day.row = 0;
             return;
@@ -196,17 +182,6 @@ window.createDaily = function (core) {
             renderLevel();
             renderDaily();
             renderStats();
-        },
-        // die schwersten Wörter eines Fachs, die häufigsten Fehler zuerst
-        hardWords(subject, mode) {
-            return Object.entries(data.hard[subject] || {})
-                .map(([key, word]) => ({ key, count: word.count, task: word.task }))
-                .filter(word => !mode || word.task.mode === mode)
-                .sort((a, b) => b.count - a.count)
-                .slice(0, 10);
-        },
-        forgetWord(subject, key) {
-            if (data.hard[subject]) delete data.hard[subject][key];
         }
     };
 };
