@@ -1,8 +1,13 @@
-// Der Flug zwischen den beiden Apps: starten, fliegen, landen – wie in einem Spiel.
+// Der Flug zwischen den beiden Apps ist ein kleines Spiel: selbst starten, Sterne sammeln,
+// Gewitterwolken ausweichen und landen. Gedrückt halten = steigen, loslassen = sinken.
 // Die Fluglinie heißt so wie der Name im Profil.
 window.playFlight = function ({ pilot, from, to, done }) {
 
-    const DURATION = 5500;
+    const LENGTH = 160;       // Strecke von Flughafen zu Flughafen (etwa 30 Sekunden)
+    const SPEED = 6;          // Strecke pro Sekunde bei vollem Tempo
+    const RUNWAY_END = 14;    // so weit reicht die Startbahn
+    const LANDING_FROM = LENGTH - 14, LANDING_TO = LENGTH + 8; // die Landebahn
+
     const airline = pilot ? `${pilot} Airlines` : 'Meine Airlines';
     const letter = (pilot || 'M').charAt(0).toUpperCase();
 
@@ -16,27 +21,35 @@ window.playFlight = function ({ pilot, from, to, done }) {
     document.body.appendChild(box);
     const g = canvas.getContext('2d');
 
+    // --- Steuerung: Taste, Maus oder Finger ---
+    const held = new Set();
+    const UP = ['ArrowUp', 'KeyW', 'Space'], DOWN = ['ArrowDown', 'KeyS'];
+
+    function keyDown(event) {
+        if (event.code === 'Escape') finish();
+        if (!UP.includes(event.code) && !DOWN.includes(event.code)) return;
+        event.preventDefault(); // die Seite dahinter soll nicht scrollen
+        held.add(event.code);
+    }
+    const keyUp = event => held.delete(event.code);
+    const release = () => held.delete('finger');
+    const releaseAll = () => held.clear();
+    const listeners = [['keydown', keyDown], ['keyup', keyUp], ['pointerup', release], ['pointercancel', release], ['blur', releaseAll]];
+    listeners.forEach(([type, handler]) => window.addEventListener(type, handler));
+    canvas.addEventListener('pointerdown', event => {
+        event.preventDefault();
+        held.add('finger');
+    });
+    canvas.addEventListener('contextmenu', event => event.preventDefault());
+
     let finished = false;
     function finish() {
         if (finished) return;
         finished = true;
+        listeners.forEach(([type, handler]) => window.removeEventListener(type, handler));
         done();
     }
     skip.addEventListener('click', finish);
-    setTimeout(finish, DURATION + 600); // auch wenn der Browser nicht mehr zeichnet
-
-    // von 0 bis 1 weich zwischen den Zeitpunkten a und b
-    const ramp = (t, a, b) => {
-        const x = Math.max(0, Math.min(1, (t - a) / (b - a)));
-        return x * x * (3 - 2 * x);
-    };
-    const height = t => ramp(t, 0.24, 0.48) - ramp(t, 0.64, 0.86);
-    const speed = t => ramp(t, 0, 0.3) * (1 - ramp(t, 0.74, 1));
-
-    // zurückgelegter Weg bis zum Zeitpunkt t
-    const way = [0];
-    for (let i = 1; i <= 200; i++) way[i] = way[i - 1] + speed((i - 0.5) / 200) / 200;
-    const travelled = t => way[Math.round(t * 200)] / way[200];
 
     // Zufall, der bei jedem Bild gleich bleibt
     const random = n => {
@@ -44,6 +57,124 @@ window.playFlight = function ({ pilot, from, to, done }) {
         return x - Math.floor(x);
     };
 
+    // --- Spielstand ---
+    const flight = {
+        way: 0, alt: 0, climb: 0, speed: 0, airborne: false, landed: false, auto: false,
+        stars: 0, shake: 0, hint: '', hintTime: 0, goArounds: 0, rating: '', rest: 0
+    };
+
+    // Sterne liegen auf einer Wellenlinie, die Gewitter ein Stück daneben
+    const stars = [];
+    for (let way = 22; way <= LENGTH - 24; way += 6) {
+        stars.push({ way, alt: 0.55 + 0.3 * Math.sin(way / 9), taken: false });
+    }
+    const storms = Array.from({ length: Math.floor((LENGTH - 60) / 17) }, (_, i) => 31 + i * 17).map((way, i) => {
+        const line = 0.55 + 0.3 * Math.sin(way / 9);
+        return { way: way + 1.5, alt: line > 0.55 ? line - 0.38 - random(i) * 0.08 : line + 0.38 + random(i) * 0.08, hit: false };
+    });
+
+    function hint(text, seconds = 1.5) {
+        flight.hint = text;
+        flight.hintTime = seconds;
+    }
+
+    function touchDown(sink) {
+        if (flight.way >= LANDING_FROM && flight.way <= LANDING_TO) {
+            flight.landed = true;
+            flight.rating = flight.auto ? '🤖 Der Autopilot hat gelandet.'
+                : sink < 0.27 ? '🧈 Butterweiche Landung!'
+                    : sink < 0.45 ? '👍 Gute Landung!'
+                        : '😅 Rumpelige Landung!';
+            flight.shake = sink > 0.45 ? 0.6 : 0.15;
+        } else {
+            // neben der Landebahn: wieder hoch
+            flight.climb = 0.4;
+            flight.alt = 0.001;
+            flight.shake = 0.5;
+            hint('😬 Hoppla, hier ist keine Landebahn!');
+        }
+    }
+
+    // ein Zeitschritt des Spiels
+    function step(dt) {
+        flight.shake = Math.max(0, flight.shake - dt);
+        flight.hintTime = Math.max(0, flight.hintTime - dt);
+
+        if (flight.landed) {
+            flight.speed = Math.max(0, flight.speed - dt * 0.65);
+            flight.way += flight.speed * SPEED * dt;
+            flight.rest += dt;
+            if (flight.rest > 2.6) finish();
+            return;
+        }
+
+        flight.speed = Math.min(1, flight.speed + dt * 0.55);
+        flight.way += flight.speed * SPEED * dt;
+
+        let up = UP.some(key => held.has(key)) || held.has('finger');
+        let down = DOWN.some(key => held.has(key));
+        if (flight.auto) {
+            // Autopilot: oben bleiben und kurz vor der Bahn sanft sinken
+            const wanted = flight.way < LANDING_FROM - 8 ? 0.5 : -0.1;
+            up = flight.alt < wanted && flight.climb < 0.2;
+            down = false;
+            if (flight.way >= LANDING_FROM - 8) up = flight.climb < -0.2;
+        }
+
+        if (!flight.airborne) {
+            if (up && flight.speed > 0.6) {
+                flight.airborne = true;
+                flight.climb = 0.25;
+            } else {
+                // am Ende der Startbahn wartet das Flugzeug, bis man hochzieht
+                flight.way = Math.min(flight.way, RUNWAY_END);
+                return;
+            }
+        }
+
+        flight.climb += (up ? 1.7 : -1.1) * dt;
+        if (down) flight.climb -= 1.6 * dt;
+        // nahe am Boden bremst ein Luftpolster das Sinken ein wenig
+        const lowest = flight.alt < 0.15 && !down ? -0.42 : -0.6;
+        flight.climb = Math.max(lowest, Math.min(0.55, flight.climb));
+        flight.alt += flight.climb * dt;
+        if (flight.alt >= 1) {
+            flight.alt = 1;
+            flight.climb = Math.min(0, flight.climb);
+        }
+        if (flight.alt <= 0) {
+            const sink = -flight.climb;
+            flight.alt = 0;
+            flight.climb = 0;
+            if (flight.way > RUNWAY_END) touchDown(sink);
+            return;
+        }
+
+        stars.forEach(star => {
+            if (!star.taken && Math.abs(star.way - flight.way) < 1.2 && Math.abs(star.alt - flight.alt) < 0.13) {
+                star.taken = true;
+                flight.stars++;
+            }
+        });
+        storms.forEach(storm => {
+            if (!storm.hit && Math.abs(storm.way - flight.way) < 1.4 && Math.abs(storm.alt - flight.alt) < 0.13) {
+                storm.hit = true;
+                flight.shake = 0.8;
+                flight.stars = Math.max(0, flight.stars - 1);
+                hint('⚡ Turbulenzen! Ein Stern weg.');
+            }
+        });
+
+        // vorbeigeflogen: noch eine Runde, beim dritten Mal hilft der Autopilot
+        if (flight.way > LANDING_TO) {
+            flight.way = LANDING_FROM - 16;
+            flight.goArounds++;
+            flight.auto = flight.goArounds >= 3;
+            hint(flight.auto ? '🤖 Der Autopilot hilft dir.' : '🔄 Durchstarten! Probier die Landung nochmal.', 2.5);
+        }
+    }
+
+    // --- Zeichnen ---
     function shape(points, color) {
         g.beginPath();
         points.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
@@ -117,7 +248,7 @@ window.playFlight = function ({ pilot, from, to, done }) {
         text(name, x - size * 0.125, ground - size * 0.665, size * 0.14, '#fff', size * 1.25);
     }
 
-    function draw(t, time) {
+    function draw(time) {
         const W = window.innerWidth, H = window.innerHeight;
         const ratio = window.devicePixelRatio || 1;
         if (canvas.width !== Math.round(W * ratio) || canvas.height !== Math.round(H * ratio)) {
@@ -126,29 +257,32 @@ window.playFlight = function ({ pilot, from, to, done }) {
         }
         g.setTransform(ratio, 0, 0, ratio, 0, 0);
 
-        const size = Math.min(W / 430, H / 420, 1.5);
-        const up = height(t);
-        const road = W * 5;
-        const moved = travelled(t) * road;
-        const ground = H * 0.76 + up * H * 0.17; // die Erde sinkt beim Steigen
-        const planeX = W * 0.42;
-        const planeY = H * 0.76 - 56 * size - up * H * 0.34 + (up > 0.9 ? Math.sin(time / 240) * 5 : 0);
+        const size = Math.max(0.5, Math.min(W / 560, H / 480, 1.2));
+        const unit = Math.max(34, W * 0.08); // Bildpunkte pro Streckeneinheit
+        const { way, alt } = flight;
+        const moved = way * unit;
+        const base = H * 0.76;
+        const ground = base + alt * H * 0.15; // die Erde sinkt beim Steigen
+        const planeX = W * 0.34;
+        const heightOf = value => base - 56 * size - value * H * 0.4;
+        const planeY = heightOf(alt);
+        const screen = point => planeX + (point - way) * unit;
 
         const sky = g.createLinearGradient(0, 0, 0, H);
-        sky.addColorStop(0, up > 0.5 ? '#1e63b0' : '#2f8fd8');
+        sky.addColorStop(0, alt > 0.5 ? '#1e63b0' : '#2f8fd8');
         sky.addColorStop(1, '#bfe9ff');
         g.fillStyle = sky;
         g.fillRect(0, 0, W, H);
         oval(W * 0.83, H * 0.24, 38 * size, 38 * size, '#ffe066');
 
         // Wolken (hinter Bergen, Häusern und Flugzeug)
-        for (let i = 0; i < 16; i++) {
-            const far = 0.3 + random(i) * 1.1;
+        for (let i = 0; i < 12; i++) {
+            const far = 0.15 + random(i) * 0.4;
             const span = W + 400;
             const x = (((random(i + 20) * span - moved * far - time * 0.02) % span) + span) % span - 200;
-            const y = H * (0.08 + random(i + 40) * 0.5) + up * H * 0.12;
-            const c = (22 + random(i + 60) * 26) * size;
-            g.globalAlpha = 0.55 + up * 0.4;
+            const y = H * (0.08 + random(i + 40) * 0.5) + alt * H * 0.1;
+            const c = (18 + random(i + 60) * 22) * size;
+            g.globalAlpha = 0.55;
             oval(x, y, c * 1.6, c * 0.7, '#fff');
             oval(x - c * 0.4, y - c * 0.4, c * 0.8, c * 0.7, '#fff');
             oval(x + c * 0.6, y - c * 0.2, c * 0.7, c * 0.55, '#fff');
@@ -156,9 +290,11 @@ window.playFlight = function ({ pilot, from, to, done }) {
         }
 
         // Berge und Häuser ziehen langsamer vorbei als der Boden
-        for (let i = -1; i < 14; i++) {
-            const x = i * 260 * size - (moved * 0.15) % (260 * size);
-            shape([[x - 190 * size, ground], [x, ground - (110 + random(i + Math.floor(moved * 0.15 / (260 * size))) * 90) * size], [x + 190 * size, ground]], '#7fa7c9');
+        const hill = 260 * size;
+        for (let i = -1; i < W / hill + 2; i++) {
+            const n = i + Math.floor(moved * 0.15 / hill);
+            const x = i * hill - (moved * 0.15) % hill;
+            shape([[x - 190 * size, ground], [x, ground - (110 + random(n) * 90) * size], [x + 190 * size, ground]], '#7fa7c9');
         }
         const gap = 90 * size;
         for (let i = -1; i < W / gap + 1; i++) {
@@ -170,81 +306,95 @@ window.playFlight = function ({ pilot, from, to, done }) {
 
         g.fillStyle = '#48a860';
         g.fillRect(0, ground, W, H - ground);
-        const startX = planeX - moved, endX = planeX + road - moved;
-        terminal(startX + 40 * size, ground, from, 130 * size);
-        terminal(endX + 40 * size, ground, to, 130 * size);
+        terminal(screen(0) + 40 * size, ground, from, 130 * size);
+        terminal(screen(LENGTH) + 40 * size, ground, to, 130 * size);
 
         // Startbahn und Landebahn
-        [startX, endX].forEach((x, i) => {
-            const left = i ? x - W * 1.2 : x - W;
-            const width = W * 2.2;
+        [[-30, RUNWAY_END], [LANDING_FROM, LANDING_TO + 20]].forEach(([a, b]) => {
+            const left = screen(a), width = (b - a) * unit;
+            if (left > W || left + width < 0) return;
             g.fillStyle = '#4a5568';
             g.fillRect(left, ground + 8, width, 46 * size);
             g.fillStyle = '#fff';
-            for (let d = 0; d < width; d += 80) g.fillRect(left + d, ground + 8 + 21 * size, 40, 4 * size);
+            for (let d = 0; d < width - 40; d += 80) g.fillRect(left + d, ground + 8 + 21 * size, 40, 4 * size);
         });
 
-        // Streifen hinter dem Flugzeug, Staub beim Rollen und Rauch beim Aufsetzen
-        if (up > 0.6) {
-            g.globalAlpha = (up - 0.6) * 1.6;
-            g.fillStyle = '#fff';
-            g.fillRect(0, planeY + 40 * size, planeX - 40 * size, 5 * size);
-            g.globalAlpha = 1;
-        } else if (up < 0.08 && speed(t) > 0.25) {
-            const touch = t > 0.8;
+        stars.forEach(star => {
+            if (!star.taken) text('⭐', screen(star.way), heightOf(star.alt), 34 * size, '#ffd43b');
+        });
+        storms.forEach(storm => text('⛈️', screen(storm.way), heightOf(storm.alt), 62 * size, '#4a5568'));
+
+        // Staub beim Rollen
+        if (alt < 0.03 && flight.speed > 0.25) {
             for (let i = 0; i < 9; i++) {
                 const age = (time / 350 + i / 9) % 1;
-                g.globalAlpha = (1 - age) * (touch ? 0.8 : 0.35);
+                g.globalAlpha = (1 - age) * (flight.landed ? 0.8 : 0.35);
                 oval(planeX - (30 + age * 170) * size, planeY + 52 * size - age * 25 * size, (6 + age * 20) * size, (5 + age * 13) * size, '#edf2f7');
             }
             g.globalAlpha = 1;
         }
 
-        // Neigung: beim Steigen Nase hoch, beim Sinken leicht nach unten
-        const climb = height(Math.min(1, t + 0.02)) - height(Math.max(0, t - 0.02));
-        const flare = ramp(t, 0.78, 0.83) * (1 - ramp(t, 0.86, 0.93)) * 0.12;
+        const shake = flight.shake * 9;
         g.save();
-        g.translate(planeX, planeY);
-        g.rotate(-Math.max(-0.1, climb * 1.3) - flare);
+        g.translate(planeX + Math.sin(time / 23) * shake, planeY + Math.cos(time / 17) * shake);
+        g.rotate(-flight.climb * 0.42);
         g.scale(size, size);
-        plane(1 - ramp(t, 0.34, 0.44) + ramp(t, 0.66, 0.74), time);
+        plane(Math.max(0, Math.min(1, (0.25 - alt) * 8)), time);
         g.restore();
 
         // Anzeigen wie im Cockpit
         g.fillStyle = 'rgba(10, 25, 50, 0.6)';
-        g.fillRect(10, 10, 168, 62);
-        text(`HÖHE  ${Math.round(up * 10000)} m`, 20, 28, 16, '#9ae6b4', 150, 'left');
-        text(`TEMPO ${Math.round(speed(t) * 850)} km/h`, 20, 52, 16, '#9ae6b4', 150, 'left');
+        g.fillRect(10, 10, 168, 86);
+        text(`HÖHE  ${Math.round(alt * 10000)} m`, 20, 28, 16, '#9ae6b4', 150, 'left');
+        text(`TEMPO ${Math.round(flight.speed * 850)} km/h`, 20, 52, 16, '#9ae6b4', 150, 'left');
+        text(`⭐ ${flight.stars} von ${stars.length}`, 20, 76, 16, '#ffd43b', 150, 'left');
+
         const barLeft = 24, barWidth = W - 48, barY = H - 26;
+        const share = Math.max(0, Math.min(1, way / LENGTH));
         g.fillStyle = 'rgba(10, 25, 50, 0.6)';
         g.fillRect(0, H - 66, W, 66);
         g.fillStyle = '#718096';
         g.fillRect(barLeft, barY - 3, barWidth, 6);
         g.fillStyle = '#ffd43b';
-        g.fillRect(barLeft, barY - 3, barWidth * travelled(t), 6);
-        text('✈️', barLeft + barWidth * travelled(t), barY, 20, '#fff');
+        g.fillRect(barLeft, barY - 3, barWidth * share, 6);
+        text('✈️', barLeft + barWidth * share, barY, 20, '#fff');
         text(from, barLeft, H - 50, 13, '#fff', W / 2 - 40, 'left');
         text(to, W - barLeft, H - 50, 13, '#fff', W / 2 - 40, 'right');
 
-        const message = t < 0.24 ? `🧑‍✈️ Willkommen bei ${airline}!`
-            : t < 0.5 ? '🛫 Wir heben ab!'
-            : t < 0.68 ? `☁️ Nächster Halt: ${to}`
-            : t < 0.88 ? '🛬 Bitte anschnallen, wir landen.'
-            : `🎉 Willkommen in der ${to}!`;
+        let message, help;
+        if (flight.landed) {
+            message = flight.rating;
+            help = `Willkommen in der ${to}! ⭐ ${flight.stars} von ${stars.length}`;
+        } else if (!flight.airborne) {
+            message = `🧑‍✈️ Willkommen bei ${airline}!`;
+            help = flight.speed > 0.6 ? '🛫 Jetzt gedrückt halten und abheben!' : 'Gleich geht es los …';
+        } else if (way < LANDING_FROM - 14) {
+            message = flight.hintTime ? flight.hint : '⭐ Sammle die Sterne!';
+            help = 'Gedrückt halten = hoch · Loslassen = runter';
+        } else {
+            message = flight.hintTime ? flight.hint : '🛬 Jetzt auf der Bahn landen!';
+            help = 'Sinken lassen und kurz antippen, dann wird es weich';
+        }
         g.shadowColor = 'rgba(10, 25, 50, 0.9)';
         g.shadowBlur = 8;
-        text(message, W / 2, 104, Math.min(26, W / 17), '#fff', W - 20);
+        text(message, W / 2, 122, Math.min(26, W / 17), '#fff', W - 20);
+        text(help, W / 2, 154, Math.min(17, W / 25), '#fff', W - 20);
         g.shadowBlur = 0;
+
+        // für Tests: was gerade passiert
+        box.dataset.state = `${way.toFixed(1)} ${alt.toFixed(2)} ${flight.climb.toFixed(2)} ${flight.stars} ${flight.landed ? 'gelandet' : flight.airborne ? 'fliegt' : 'rollt'}`;
+        box.dataset.rating = flight.rating;
     }
 
-    const start = performance.now();
+    let last = performance.now();
     function frame(now) {
-        if (!box.isConnected) return;
-        const t = Math.max(0, Math.min(1, (now - start) / DURATION));
-        draw(t, now - start);
-        if (t < 1 && !finished) requestAnimationFrame(frame);
-        else setTimeout(finish, 250);
+        if (finished || !box.isConnected) return;
+        const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); // nach Pausen nicht springen
+        last = now;
+        step(dt);
+        draw(now);
+        requestAnimationFrame(frame);
     }
-    draw(0, 0);
+    draw(0);
     requestAnimationFrame(frame);
 };
