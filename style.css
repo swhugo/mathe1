@@ -396,9 +396,10 @@ body[data-bg="christmas"] { background: #7d1128 url('christmas.svg'); }
     #expandBtn { position: static; display: block; margin: 0 0 16px auto; }
 }
 
-/* Vollbild: die weiße Seite füllt den ganzen Bildschirm und alles wird größer */
+/* Vollbild: die weiße Seite füllt die ganze Höhe und alles wird größer */
 body.expanded { padding: 0; align-items: stretch; }
-body.expanded .container { max-width: none; border-radius: 0; }
+/* nur so breit wie der Inhalt, damit links und rechts das Hintergrundbild sichtbar bleibt */
+body.expanded .container { max-width: calc(640px * var(--scale, 1.15) + 80px); border-radius: 0; }
 body.expanded .container > :not(.modal, .badge-pop, #expandBtn, .wheel-panel) { zoom: var(--scale, 1.15); max-width: 640px; margin-left: auto; margin-right: auto; }
 body.expanded .modal-box { zoom: var(--window-scale, 1); }
 .list-picker { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }

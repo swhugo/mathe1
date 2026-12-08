@@ -896,6 +896,15 @@ window.createExtras = function (core) {
         render();
     }, 60000);
 
+    // Entfernte Artikel: wer einen gekauft hatte, bekommt die Punkte zurück
+    const REMOVED = { 'avatar-redsmile': 300, 'avatar-redmask': 300, 'avatar-milo': 300, 'bg-redsmile': 250, 'confetti-tea': 150 };
+    const refund = data.owned.reduce((sum, id) => sum + (REMOVED[id] || 0), 0);
+    if (refund && !core.isBlocked()) {
+        data.owned = data.owned.filter(id => !REMOVED[id]);
+        save();
+        core.addPoints(refund);
+    }
+
     // Abzeichen nachholen, falls schon welche verdient sind
     checkBadges();
     render();
