@@ -5,6 +5,16 @@ window.createExtras = function (core) {
 
     const KEY = 'mathe_extras';
 
+    // Hintergrund aus vielen kleinen Flugzeugen
+    function planePattern(sky, color) {
+        const shape = 'M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z';
+        const planes = [[40, 40, 45, 2.2], [150, 75, 70, 1.4], [75, 150, 60, 1.7], [165, 170, 35, 1.1]]
+            .map(([x, y, turn, size]) => `<path fill='${color}' d='${shape}' transform='translate(${x} ${y}) rotate(${turn}) scale(${size}) translate(-12 -12)'/>`)
+            .join('');
+        const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><rect width='200' height='200' fill='${sky}'/>${planes}</svg>`;
+        return `url("data:image/svg+xml,${encodeURIComponent(svg).replace(/'/g, '%27')}")`;
+    }
+
     const SHOP = {
         avatar: {
             title: 'Avatar für dein Profil',
@@ -123,6 +133,24 @@ window.createExtras = function (core) {
                     ['volcano', 'Vulkan', 200, 0, 35, '🌋']
                 ].map(([key, name, price, hue, secondHue, symbol]) => (
                     { id: 'bg-' + key, name, price, value: window.limitedArt.background(hue, secondHue, symbol) }
+                )),
+                // Flugzeug-Abteilung: gezeichnete Muster (Himmelfarbe, Flugzeugfarbe)
+                ...[
+                    ['nightflight', 'Nachtflug', 150, '#0b1030', '#ffe680'],
+                    ['eveningsky', 'Abendhimmel', 150, '#e8734a', '#fff1d6'],
+                    ['pinksky', 'Rosa Wolken', 160, '#f08bb4', '#ffffff'],
+                    ['jetgreen', 'Tarnfarben', 170, '#4b5d3a', '#c9c39a'],
+                    ['blueprint', 'Bauplan', 180, '#14508c', '#9fd0ff'],
+                    ['goldjets', 'Goldflieger', 250, '#1c1c1c', '#ffcc33']
+                ].map(([key, name, price, sky, color]) => (
+                    { id: 'bg-' + key, name, price, value: planePattern(sky, color), hangar: 'pattern' }
+                )),
+                // Flugzeug-Abteilung: Fotos (gemeinfrei, im Ordner "hintergruende")
+                ...[
+                    ['f22', 'F-22 Raptor'], ['f35', 'F-35'], ['f14', 'F-14 Tomcat'], ['sr71', 'SR-71 Blackbird'],
+                    ['a10', 'A-10 Duo'], ['b52', 'B-52'], ['c17', 'C-17 Staffel'], ['c5', 'C-5 Galaxy']
+                ].map(([key, name]) => (
+                    { id: 'bg-photo-' + key, name, price: 300, value: `url("hintergruende/${key}.jpg") center / cover fixed #5a6b7d`, hangar: 'photo' }
                 ))
             ]
         }
@@ -408,8 +436,9 @@ window.createExtras = function (core) {
             box.style.background = item.value;
         } else if (type === 'background') {
             box.classList.add('scene');
-            if (item.value.startsWith('url(')) box.style.background = item.value;
+            if (item.value.startsWith('url(')) box.style.background = item.value.replace(' fixed', '');
             else box.dataset.bg = item.value;
+            if (item.hangar === 'pattern') box.style.backgroundSize = '60px';
         } else {
             box.textContent = type === 'gamebg' ? '🎮' : item.icon || (item.value === 'colors' ? '🎊' : item.value);
         }
@@ -420,6 +449,7 @@ window.createExtras = function (core) {
         const shop = $('shopItems');
         shop.textContent = '';
         renderSpecials(shop);
+        if (window.planeApp) renderHangar(shop);
         Object.entries(SHOP).forEach(([type, group]) => {
             const heading = document.createElement('h3');
             heading.textContent = group.title;
@@ -427,7 +457,7 @@ window.createExtras = function (core) {
             grid.className = 'shop-grid';
             shop.append(heading, grid);
             // Kalender-Artikel bleiben eine Überraschung, Feiertags-Artikel gibt es nur während der Saison
-            group.items.filter(item => !item.special && (data.owned.includes(item.id) || (!item.advent && !item.season) || onSale.has(item.id)))
+            group.items.filter(item => !item.special && !item.hangar && (data.owned.includes(item.id) || (!item.advent && !item.season) || onSale.has(item.id)))
                 .forEach(item => grid.appendChild(shopTile(type, item, $('shopMsg'))));
         });
     }
@@ -749,6 +779,20 @@ window.createExtras = function (core) {
         save();
         render();
         message.textContent = 'Gekauft! Jetzt kannst du ein Bild auswählen.';
+    }
+
+    // Die Flugzeug-Abteilung im Shop: Hintergründe mit Flugzeugen
+    function renderHangar(shop) {
+        const heading = document.createElement('h3');
+        heading.textContent = '✈️ Flugzeug-Abteilung';
+        const grid = document.createElement('div');
+        grid.className = 'shop-grid hangar';
+        SHOP.background.items.filter(item => item.hangar)
+            .forEach(item => grid.appendChild(shopTile('background', item, $('shopMsg'))));
+        const credit = document.createElement('small');
+        credit.className = 'photo-credit';
+        credit.textContent = 'Fotos: U.S. Air Force und U.S. Navy (gemeinfrei), Wikimedia Commons';
+        shop.append(heading, grid, credit);
     }
 
     // Die Abteilung "The Specials" im Shop: besondere Sachen, die kein Aussehen zum Umschalten sind

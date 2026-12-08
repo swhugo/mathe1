@@ -19,10 +19,14 @@ window.createDaily = function (core) {
         { id: 'german', text: '5 richtige in Deutsch', need: 5, have: d => d.subjects.deutsch || 0 },
         { id: 'geo', text: '5 richtige in Geografie', need: 5, have: d => d.subjects.geografie || 0 },
         { id: 'planes', text: '5 richtige bei Flugzeugen', need: 5, have: d => d.subjects.flugzeuge || 0 },
+        { id: 'airlines', text: '5 richtige bei Fluglinien', need: 5, have: d => d.subjects.fluglinien || 0 },
         { id: 'row', text: '8 richtige Antworten hintereinander', need: 8, have: d => d.bestRow }
     ];
 
-    const SUBJECT_NAMES = { mathe: 'Mathe', franzoesisch: 'Französisch', englisch: 'Englisch', deutsch: 'Deutsch', geografie: 'Geografie', flugzeuge: 'Flugzeuge' };
+    // jede App hat ihre eigenen Tagesaufgaben
+    const appMissions = MISSIONS.filter(mission => ['planes', 'airlines'].includes(mission.id) === window.planeApp);
+
+    const SUBJECT_NAMES = { mathe: 'Mathe', franzoesisch: 'Französisch', englisch: 'Englisch', deutsch: 'Deutsch', geografie: 'Geografie', flugzeuge: 'Flugzeuge', fluglinien: 'Fluglinien' };
 
     const $ = id => document.getElementById(id);
     const data = core.data;
@@ -46,9 +50,9 @@ window.createDaily = function (core) {
     function todaysMissions() {
         let seed = 0;
         for (const ch of core.today()) seed = (seed * 31 + ch.charCodeAt(0)) % 100003;
-        const first = seed % MISSIONS.length;
-        const second = (first + 1 + (seed >> 3) % (MISSIONS.length - 1)) % MISSIONS.length;
-        return [MISSIONS[first], MISSIONS[second]];
+        const first = seed % appMissions.length;
+        const second = (first + 1 + (seed >> 3) % (appMissions.length - 1)) % appMissions.length;
+        return [appMissions[first], appMissions[second]];
     }
 
     // --- Statistik ---
@@ -171,7 +175,7 @@ window.createDaily = function (core) {
             `Die 7 Tage davor: ${sum(week.slice(0, 7))} richtig.`;
         const totals = $('statSubjects');
         totals.textContent = '';
-        Object.entries(SUBJECT_NAMES).forEach(([id, name]) => {
+        Object.entries(SUBJECT_NAMES).filter(([id]) => window.inThisApp(id)).forEach(([id, name]) => {
             totals.appendChild(element('li', '', `${name}: ${data.subjects[id] || 0} richtig`));
         });
     }

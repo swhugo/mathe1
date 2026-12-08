@@ -285,6 +285,12 @@ const SUBJECTS = {
         flag: 'plane.svg',
         subtitle: 'Welches Flugzeug ist das? (braucht Internet)',
         settingsId: 'flugzeugeSettings'
+    },
+    fluglinien: {
+        title: 'Fluglinien-Quiz',
+        flag: 'tail.svg',
+        subtitle: 'Welcher Fluglinie gehört dieses Leitwerk? (braucht Internet)',
+        settingsId: 'fluglinienSettings'
     }
 };
 
@@ -499,6 +505,11 @@ function getRandomInt(min, max) {
 }
 
 // Fächer mit eigenen Lernlisten
+// Flugzeuge und Fluglinien funktionieren fast gleich: ein Foto, eine Antwort
+function isAircraft() {
+    return ['flugzeuge', 'fluglinien'].includes(state.subject);
+}
+
 function hasLists() {
     return ['franzoesisch', 'englisch', 'deutsch'].includes(state.subject);
 }
@@ -722,7 +733,7 @@ function normalizeAnswer(text) {
             .replace(/[^a-z]/g, '');
     }
     // Flugzeuge: Bindestriche und Leerzeichen sind egal ("F16" = "F-16")
-    if (state.subject === 'flugzeuge') t = t.replace(/[^a-z0-9]/g, '');
+    if (isAircraft()) t = t.replace(/[^a-z0-9]/g, '');
     if (state.subject === 'franzoesisch') {
         t = t.replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     }
@@ -754,14 +765,14 @@ function isCloseAnswer(input, accepted) {
         // Zahlen müssen stimmen: F-14 ist kein Tippfehler von F-16
         if (typed.replace(/\D/g, '') !== name.replace(/\D/g, '')) return Infinity;
         const count = typoCount(typed, name);
-        const allowed = state.subject === 'flugzeuge'
+        const allowed = isAircraft()
             ? (name.length < 4 ? 0 : name.length < 6 ? 1 : name.length < 8 ? 2 : 3)
             : (name.length < 4 ? 0 : name.length < 8 ? 1 : 2);
         return count <= allowed ? count : Infinity;
     }));
     if (errors === Infinity) return false;
-    const everything = state.subject === 'flugzeuge'
-        ? window.planes.flatMap(plane => plane.answers)
+    const everything = isAircraft()
+        ? window.planes.concat(window.airlines).flatMap(plane => plane.answers)
         : state.queue[0].mode === 'capitals'
         ? Object.values(window.capitals).flat()
         : window.flagCountries.welt().flatMap(country => country.answers);
@@ -872,13 +883,13 @@ function planeImage(id, className, url) {
     img.className = className;
     img.alt = 'Flugzeug';
     img.referrerPolicy = 'no-referrer';
-    img.src = url || window.planes.find(plane => plane.id === id).url;
+    img.src = url || window.findPlane(id).url;
     return img;
 }
 
 // Bild zu einer Aufgabe: Flugzeugfoto oder Flagge
 function taskImage(task, className) {
-    return ['planes', 'maker'].includes(task.mode) ? planeImage(task.code, className) : flagImage(task.code, className);
+    return ['planes', 'maker', 'tail'].includes(task.mode) ? planeImage(task.code, className) : flagImage(task.code, className);
 }
 
 // "alle" oder der Name einer Gruppe
@@ -897,18 +908,27 @@ function buildPlaneTasks() {
         });
 }
 
+function buildAirlineTasks() {
+    return shuffle([...window.airlines])
+        .slice(0, FLAGS_PER_ROUND)
+        .map(({ id, answers }) => ({ mode: 'tail', code: id, answer: answers[0], accept: answers }));
+}
+
 // erklären, woran man das Flugzeug erkennt
 function showPlaneTip(task) {
     const nose = task.answer === 'Airbus' ? 'runder' : 'spitzer';
     const maker = task.mode === 'maker' ? `Das ist ${task.answer === 'Airbus' ? 'ein' : 'eine'} ${task.say}. Bei ${task.answer} ist die Nase ${nose}. ` : '';
-    elements.planeTip.textContent = `💡 ${maker}So erkennst du es: ${window.planeTips[task.code]}`;
+    const meaning = window.airlineMeanings[task.code]; // gibt es nur bei Fluglinien
+    elements.planeTip.textContent = `💡 ${maker}So erkennst du es: ${window.planeTips[task.code]}` +
+        (meaning ? `
+${meaning}` : '');
     elements.planeTip.style.display = '';
 }
 
 // nach der Antwort in Geografie und bei Flugzeugen: nicht von selbst weiter, sondern auf "Weiter" warten
 function showAfterAnswer(task) {
     clearTimeout(state.nextTimeoutId);
-    if (state.subject === 'flugzeuge') showPlaneTip(task);
+    if (isAircraft()) showPlaneTip(task);
     showAddButton(task);
     elements.nextBtn.style.display = '';
     elements.nextBtn.focus();
@@ -940,7 +960,7 @@ function nextPhoto(plane) {
 }
 
 function showPlane(task) {
-    const photo = nextPhoto(window.planes.find(plane => plane.id === task.code));
+    const photo = nextPhoto(window.findPlane(task.code));
     const img = planeImage(task.code, 'plane-question', photo.url);
     img.addEventListener('error', () => showFeedback('Das Foto konnte nicht geladen werden. Hast du Internet?', 'wrong'));
     const credit = document.createElement('div');
@@ -948,7 +968,7 @@ function showPlane(task) {
     credit.textContent = `Foto: ${photo.credit}, Wikimedia Commons`;
     elements.problemText.textContent = '';
     elements.problemText.append(img, credit);
-    elements.answerInput.placeholder = task.mode === 'maker' ? 'Airbus oder Boeing?' : 'Name des Flugzeugs';
+    elements.answerInput.placeholder = { maker: 'Airbus oder Boeing?', tail: 'Name der Fluglinie' }[task.mode] || 'Name des Flugzeugs';
     showChoices(task);
 }
 
@@ -964,6 +984,11 @@ function choiceNames(task) {
 
 function showChoices(task) {
     elements.choices.textContent = '';
+    // beim Leitwerk muss man die Antwort selbst schreiben
+    if (task.mode === 'tail') {
+        elements.choices.style.display = 'none';
+        return;
+    }
     choiceNames(task).forEach(name => {
         const button = document.createElement('button');
         button.type = 'button';
@@ -991,7 +1016,7 @@ function showProgress() {
     const done = state.total - state.queue.length;
     elements.progress.style.display = '';
     elements.progressText.textContent = state.queue.length
-        ? `${{ geografie: 'Flagge', flugzeuge: 'Flugzeug' }[state.subject] || 'Wort'} ${done + 1} von ${state.total}`
+        ? `${{ geografie: 'Flagge', flugzeuge: 'Flugzeug', fluglinien: 'Fluglinie' }[state.subject] || 'Wort'} ${done + 1} von ${state.total}`
         : `${done} von ${state.total} geschafft`;
     elements.progressBar.style.width = (100 * done / state.total) + '%';
 }
@@ -1040,7 +1065,7 @@ function generateWordProblem() {
             elements.problemText.appendChild(question);
         }
         state.currentAnswer = task.accept;
-    } else if (state.subject === 'flugzeuge') {
+    } else if (isAircraft()) {
         showPlane(task);
         state.currentAnswer = task.accept;
     } else {
@@ -1184,14 +1209,14 @@ function checkAnswer(event) {
     const isExact = isMath
         ? parseInt(input, 10) === state.currentAnswer
         : state.currentAnswer.some(a => normalizeAnswer(a) === normalizeAnswer(input));
-    const hasTypo = !isExact && ['geografie', 'flugzeuge'].includes(state.subject) && isCloseAnswer(input, state.currentAnswer);
+    const hasTypo = !isExact && (state.subject === 'geografie' || isAircraft()) && isCloseAnswer(input, state.currentAnswer);
 
     const quizTask = hasPracticeList() ? state.queue[0] : null;
-    if (state.subject === 'flugzeuge') markChoices(quizTask.answer, input);
+    if (isAircraft()) markChoices(quizTask.answer, input);
 
     if (isExact || hasTypo) {
         // richtige Schreibweise zeigen (z. B. wenn ein Akzent gefehlt hat)
-        let spelling = ['franzoesisch', 'geografie', 'flugzeuge'].includes(state.subject) ? ` (${state.currentAnswer[0]})` : '';
+        let spelling = ['franzoesisch', 'geografie', 'flugzeuge', 'fluglinien'].includes(state.subject) ? ` (${state.currentAnswer[0]})` : '';
         if (hasTypo) spelling = ` So schreibt man es: ${state.currentAnswer[0]}`;
         // Aufgabe sofort sperren, damit Enter mehrfach nicht mehrfach zählt
         state.currentAnswer = null;
@@ -1353,9 +1378,9 @@ function startFreeMode() {
     generateProblem();
 }
 
-// --- Übungsliste (Geografie und Flugzeuge): man fügt selbst hinzu, was man üben will ---
+// --- Übungsliste (Geografie, Flugzeuge und Fluglinien): man fügt selbst hinzu, was man üben will ---
 function hasPracticeList() {
-    return ['geografie', 'flugzeuge'].includes(state.subject);
+    return state.subject === 'geografie' || isAircraft();
 }
 
 // je Fach eine eigene Liste; durch "mathe_" gehört sie zum aktiven Profil
@@ -1449,7 +1474,8 @@ elements.planeChoice.addEventListener('change', () => {
 
 // Wörter üben: ohne Timer, bis jede Aufgabe einmal richtig war
 async function startPractice(words = state.subject === 'geografie' ? buildFlagTasks()
-    : state.subject === 'flugzeuge' ? buildPlaneTasks() : loadWords().map(buildTask)) {
+    : state.subject === 'flugzeuge' ? buildPlaneTasks()
+    : state.subject === 'fluglinien' ? buildAirlineTasks() : loadWords().map(buildTask)) {
     if (words.length === 0) {
         elements.startMsg.textContent = 'Gib zuerst Wörter in deine Lernliste ein.';
         return;
@@ -1531,6 +1557,7 @@ function chooseSubject(subject) {
     elements.gameArea.style.display = 'none';
     elements.lernliste.style.display = hasLists() ? '' : 'none';
     elements.answerInput.placeholder = subject === 'flugzeuge' ? 'Name des Flugzeugs'
+        : subject === 'fluglinien' ? 'Name der Fluglinie'
         : subject !== 'geografie' ? 'Antwort'
         : elements.geoMode.value === 'capitals' ? 'Name der Hauptstadt' : 'Name des Landes';
     elements.frenchForm.style.display = subject === 'franzoesisch' ? '' : 'none';
@@ -1547,7 +1574,7 @@ document.addEventListener('listsChanged', () => {
 
 function showSubjectChooser() {
     closeRound();
-    elements.pageTitle.textContent = '📚 Übung macht den Meister';
+    elements.pageTitle.textContent = window.appTitle;
     elements.pageSubtitle.textContent = 'Was möchtest du üben?';
     elements.subjectChooser.style.display = '';
     elements.settingsArea.style.display = 'none';
@@ -1651,7 +1678,7 @@ function end60Mode() {
 
 setupLevelButtons();
 // von der Seite "Flugzeuge erkennen" direkt zurück ins Quiz
-if (window.location.hash === '#flugzeuge') chooseSubject('flugzeuge');
+if (window.planeApp && ['#flugzeuge', '#fluglinien'].includes(window.location.hash)) chooseSubject(window.location.hash.slice(1));
 
 // initialize grade settings and lock to 5th grade only
 if (elements.gradeSelect) {

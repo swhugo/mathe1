@@ -9,6 +9,7 @@
 <body>
     <div class="container">
         <button id="expandBtn" type="button">⛶ Vollbild</button>
+        <a id="appSwitch" class="app-switch" href="index.html?app=flugzeug">✈️ Zur Flugzeug-App</a>
         <header>
             <h1 id="pageTitle">📚 Übung macht den Meister</h1>
             <p id="pageSubtitle">Was möchtest du üben?</p>
@@ -45,6 +46,7 @@
                 <div class="progress-track"><div id="goalBar" class="progress-bar"></div></div>
                 <ul id="missionList" class="mission-list"></ul>
             </div>
+            <a id="planeGuideLink" class="guide-link" href="erkennen.html" hidden>📖 Flugzeuge und Leitwerke lernen</a>
             <h2>Wähle ein Fach</h2>
             <div class="subject-list">
                 <button class="game-card" type="button" data-subject="mathe">
@@ -70,6 +72,10 @@
                 <button class="game-card" type="button" data-subject="flugzeuge">
                     <img class="flag" src="plane.svg" alt="">
                     <span class="game-card-title">Flugzeuge</span>
+                </button>
+                <button class="game-card" type="button" data-subject="fluglinien">
+                    <img class="flag" src="tail.svg" alt="">
+                    <span class="game-card-title">Fluglinien</span>
                 </button>
             </div>
         </section>
@@ -215,6 +221,10 @@
                         <span>📦 Fracht (Cargo)</span>
                     </label>
                 </fieldset>
+            </div>
+            <div id="fluglinienSettings" style="display: none;">
+                <p class="hint">Du siehst bis zu 10 Leitwerke. Tippe den Namen der Fluglinie ein.</p>
+                <a class="guide-link" href="erkennen.html#leitwerke">📖 Leitwerke lernen (mit Fotos)</a>
             </div>
             <details id="practiceBox" class="panel practice-box" style="display: none;"></details>
             <div id="startMsg" class="feedback wrong"></div>
@@ -422,6 +432,8 @@
         </div>
     </div>
 
+    <script src="flight.js"></script>
+    <script src="app.js"></script>
     <script src="profiles.js"></script>
     <script src="expand.js"></script>
     <script src="advent.js"></script>
@@ -432,6 +444,7 @@
     <script src="flags.js"></script>
     <script src="capitals.js"></script>
     <script src="planes.js"></script>
+    <script src="airlines.js"></script>
     <script src="wordcheck.js"></script>
     <script src="script.js"></script>
     <script src="flappy.js"></script>
