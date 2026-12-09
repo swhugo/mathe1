@@ -118,6 +118,28 @@ function getBanUntil() {
     return until > Date.now() ? until : 0;
 }
 
+// Ban for one day when someone types a swear word or an odd word as a name (no violation is counted)
+const NAME_BAN_KEY = 'mathe_ban_name';
+const NAME_WARN_KEY = 'mathe_name_warning';
+// The first swear word or odd word is only a warning, the next one is a one-day ban
+function banForName() {
+    let warned = false;
+    try { warned = unsign(localStorage.getItem(NAME_WARN_KEY)) === '1'; } catch (e) {}
+    if (!warned) {
+        try { localStorage.setItem(NAME_WARN_KEY, sign('1')); } catch (e) {}
+        alert('⚠️ Warning! That name is not allowed (no swear words or odd words). Next time you will be banned for one day.');
+        return;
+    }
+    if (banUntil && banUntil > Date.now() + DAY_MS) return; // a longer ban is already running
+    banUntil = Date.now() + DAY_MS;
+    writeBan(banUntil);
+    try { localStorage.setItem(NAME_BAN_KEY, sign(String(banUntil))); } catch (e) {}
+    showBanScreen();
+}
+function isNameBan() {
+    try { return unsign(localStorage.getItem(NAME_BAN_KEY)) === String(banUntil); } catch (e) { return false; }
+}
+
 function showBanScreen() {
     if (document.getElementById('banOverlay')) return;
     const days = Math.ceil((banUntil - Date.now()) / DAY_MS);
@@ -128,7 +150,7 @@ function showBanScreen() {
         'display:flex;flex-direction:column;align-items:center;justify-content:center;' +
         'text-align:center;font-family:sans-serif;';
     overlay.innerHTML = '<div style="font-size:min(60vh,60vw);line-height:1">💀</div>' +
-        '<div style="font-size:28px;margin-top:20px">Du hast geschummelt! (Verstoß Nr. ' + strikes + ')</div>' +
+        '<div style="font-size:28px;margin-top:20px">' + (isNameBan() ? 'That name is not allowed. You are banned for one day.' : 'Du hast geschummelt! (Verstoß Nr. ' + strikes + ')') + '</div>' +
         '<div style="font-size:18px;margin-top:10px">Gesperrt bis ' +
         new Date(banUntil).toLocaleString('de-DE') + ' (noch ' + days + ' Tag' + (days === 1 ? '' : 'e') + ')</div>';
     document.body.appendChild(overlay);
@@ -145,6 +167,7 @@ function clearBan() {
     hacked = false;
     try { localStorage.removeItem(BAN_KEY); } catch (e) {}
     try { localStorage.removeItem(STRIKE_KEY); } catch (e) {}
+    try { localStorage.removeItem(NAME_BAN_KEY); } catch (e) {}
     Object.keys(SUBJECTS).forEach(subject => {
         try { localStorage.removeItem(hsKey(subject)); } catch (e) {}
     });
@@ -1771,6 +1794,7 @@ extras = window.createExtras({
     today,
     getPoints: () => state.points,
     isBlocked: () => hacked,
+    banForName,
     spendPoints: n => window.matheGames.spendPoints(n),
     addPoints(n) {
         if (hacked) return false;

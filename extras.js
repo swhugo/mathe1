@@ -826,7 +826,8 @@ window.createExtras = function (core) {
 
     $('newProfileBtn').addEventListener('click', () => {
         const name = (prompt('Name für das neue Profil:') || '').trim().slice(0, 20);
-        if (name) window.profiles.create(name);
+        if (name && isBadName(name)) { if (core.banForName) core.banForName(); }
+        else if (name) window.profiles.create(name);
     });
 
     // --- Eigenes Profilbild ---
@@ -959,8 +960,29 @@ window.createExtras = function (core) {
         });
     }
 
+    // Names must be friendly: no swear words or odd words (also with tricks like f.u.c.k or sh1t). Breaking this means a one-day ban.
+    const STRONG = ['fuck', 'shit', 'bitch', 'asshole', 'bastard', 'pussy', 'cunt', 'slut', 'whore', 'nigg', 'faggot', 'retard', 'penis', 'vagina', 'porn', 'nazi', 'hitler', 'wank', 'dildo', 'scheiss', 'scheisse', 'arsch', 'fotze', 'wichser', 'hurensohn', 'schlampe', 'ficken', 'nutte', 'pimmel', 'schwuchtel', 'neger', 'spast', 'idiot', 'stupid'];
+    const WEAK = ['sex', 'dick', 'cock', 'ass', 'anal', 'rape', 'kill', 'dumb', 'poop', 'fart', 'butt', 'hure', 'crap', 'damn', 'fick', 'boob', 'boobs'];
+    const LEET = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '@': 'a', '$': 's', '!': 'i', '+': 't' };
+    const squeeze = text => text.replace(new RegExp('(.)\\1+', 'g'), '$1');
+    function isBadName(text) {
+        const mapped = String(text).toLowerCase().replace(/[013457@$!+]/g, ch => LEET[ch]).replace(/ß/g, 'ss');
+        const letters = mapped.replace(/[^a-zäöü]/g, '');
+        if (STRONG.some(word => letters.includes(word) || squeeze(letters).includes(word))) return true;
+        return mapped.split(/[^a-zäöü]+/).some(token => WEAK.includes(token) || WEAK.includes(squeeze(token)));
+    }
+    window.isBadName = isBadName;
+
     $('profileName').addEventListener('input', () => {
-        data.name = $('profileName').value;
+        const input = $('profileName');
+        if (isBadName(input.value)) {
+            input.value = '';
+            data.name = '';
+            save();
+            if (core.banForName) core.banForName();
+            return;
+        }
+        data.name = input.value;
         save();
     });
 
