@@ -407,10 +407,10 @@ window.createExtras = function (core) {
     const buyPrice = price => saleActive() && price > 0 ? Math.max(1, Math.round(price * (100 - SALE_PERCENT) / 100)) : price;
     const priceLabel = price => saleActive() && price > 0 ? buyPrice(price) + ' ⭐ statt ' + price : price + ' ⭐';
 
-    // Großes Rabatt-Fenster beim Öffnen der App (einmal pro Browser-Tab)
+    // Großes Rabatt-Fenster beim Öffnen der App (bei jedem Öffnen)
     function showSaleSplash() {
         if (!saleActive()) return;
-        try { if (sessionStorage.getItem('sale_gesehen')) return; sessionStorage.setItem('sale_gesehen', '1'); } catch (e) { /* ohne Speicher einfach zeigen */ }
+        // bei jedem Öffnen der Seite zeigen (die Rabatt-Woche ist kurz)
         const overlay = document.createElement('div');
         overlay.className = 'sale-splash';
         overlay.setAttribute('role', 'dialog');
