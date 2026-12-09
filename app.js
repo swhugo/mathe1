@@ -17,20 +17,28 @@
     link.href = planes ? 'index.html' : 'index.html?app=flugzeug';
 
     // Beim Wechseln fliegt man mit der eigenen Airline zur anderen App (flight.js).
-    // Wer im Gerät Bewegungen ausgeschaltet hat, wechselt ohne Animation.
+    // Es ist ein Spiel, das man selbst startet, also läuft es auch bei "Bewegung reduzieren"
+    // (dann ohne Wackeln). Geht etwas schief, wechselt die Seite trotzdem.
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     link.addEventListener('click', event => {
-        if (calm || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey) return;
         event.preventDefault();
         if (document.querySelector('.flight')) return; // fliegt schon
         link.blur();
-        window.playFlight({
-            pilot: document.getElementById('profileName').value.trim(),
-            from: planes ? 'Flugzeug-App' : 'Lern-App',
-            to: planes ? 'Lern-App' : 'Flugzeug-App',
-            done: () => { window.location.href = link.href; }
-        });
+        const go = () => { window.location.href = link.href; };
+        try {
+            window.playFlight({
+                pilot: document.getElementById('profileName').value.trim(),
+                from: planes ? 'Flugzeug-App' : 'Lern-App',
+                to: planes ? 'Lern-App' : 'Flugzeug-App',
+                calm,
+                done: go
+            });
+        } catch (error) {
+            document.querySelectorAll('.flight').forEach(box => box.remove());
+            go();
+        }
     });
 
     // nach "Zurück" im Browser neu laden, sonst zeigt die alte Seite alte Punkte und überschreibt die neuen

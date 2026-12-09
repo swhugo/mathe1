@@ -395,17 +395,64 @@ window.createExtras = function (core) {
         });
     }
 
+    // --- Rabatt-Woche: 30 % auf alles im Shop, bis einschließlich SALE_UNTIL ---
+    const SALE_UNTIL = '2026-12-13'; // Sonntag
+    const SALE_PERCENT = 30;
+    function saleActive() {
+        const now = new Date();
+        const today = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+        return today <= SALE_UNTIL;
+    }
+    // Preis, den man jetzt zahlt (Verkaufen zählt weiter vom normalen Preis)
+    const buyPrice = price => saleActive() && price > 0 ? Math.max(1, Math.round(price * (100 - SALE_PERCENT) / 100)) : price;
+    const priceLabel = price => saleActive() && price > 0 ? buyPrice(price) + ' ⭐ statt ' + price : price + ' ⭐';
+
+    // Großes Rabatt-Fenster beim Öffnen der App (einmal pro Browser-Tab)
+    function showSaleSplash() {
+        if (!saleActive()) return;
+        try { if (sessionStorage.getItem('sale_gesehen')) return; sessionStorage.setItem('sale_gesehen', '1'); } catch (e) { /* ohne Speicher einfach zeigen */ }
+        const overlay = document.createElement('div');
+        overlay.className = 'sale-splash';
+        overlay.setAttribute('role', 'dialog');
+        const box = document.createElement('div');
+        box.className = 'sale-splash-box';
+        const big = document.createElement('div');
+        big.className = 'sale-splash-big';
+        big.textContent = SALE_PERCENT + ' % SALE';
+        const text = document.createElement('p');
+        text.textContent = 'Alles im Shop ist günstiger! Nur bis Sonntag.';
+        const shopButton = document.createElement('button');
+        shopButton.type = 'button';
+        shopButton.textContent = '🛒 Zum Shop';
+        const closeButton = document.createElement('button');
+        closeButton.type = 'button';
+        closeButton.className = 'secondary';
+        closeButton.textContent = 'Später';
+        const close = () => overlay.remove();
+        closeButton.addEventListener('click', close);
+        shopButton.addEventListener('click', () => {
+            close();
+            const panel = $('shopItems').closest('details');
+            if (panel) { panel.open = true; panel.scrollIntoView({ behavior: 'smooth' }); }
+        });
+        box.append(big, text, shopButton, closeButton);
+        overlay.appendChild(box);
+        document.body.appendChild(overlay);
+    }
+    showSaleSplash();
+
     function chooseItem(type, item, message = $('shopMsg')) {
         $('shopMsg').textContent = '';
         $('seasonMsg').textContent = '';
         if (item.season && !data.owned.includes(item.id) && !onSale.has(item.id)) return;
         if (item.price > 0 && !data.owned.includes(item.id)) {
-            if (core.getPoints() < item.price) {
-                message.textContent = `Du brauchst ${item.price} Punkte (du hast ${core.getPoints()}).`;
+            const cost = buyPrice(item.price);
+            if (core.getPoints() < cost) {
+                message.textContent = `Du brauchst ${cost} Punkte (du hast ${core.getPoints()}).`;
                 return;
             }
-            if (!confirm(`${item.name} für ${item.price} Punkte kaufen?`)) return;
-            if (!core.spendPoints(item.price)) return;
+            if (!confirm(`${item.name} für ${cost} Punkte kaufen?`)) return;
+            if (!core.spendPoints(cost)) return;
             data.owned.push(item.id);
         }
         data.skins[type] = item.id;
@@ -448,6 +495,12 @@ window.createExtras = function (core) {
     function renderShop() {
         const shop = $('shopItems');
         shop.textContent = '';
+        if (saleActive()) {
+            const banner = document.createElement('div');
+            banner.className = 'sale-banner';
+            banner.textContent = `🏷️ Rabatt-Woche: ${SALE_PERCENT} % auf alles im Shop! Nur bis Sonntag.`;
+            shop.appendChild(banner);
+        }
         renderSpecials(shop);
         if (window.planeApp) renderHangar(shop);
         Object.entries(SHOP).forEach(([type, group]) => {
@@ -474,7 +527,7 @@ window.createExtras = function (core) {
         // mit eigenem Profilbild ist kein Avatar aktiv, damit man wieder einen wählen kann
         const active = selectedItem(type) === item && !(type === 'avatar' && data.photo);
         const owned = item.price === 0 || data.owned.includes(item.id);
-        button.textContent = active ? '✓ Aktiv' : owned ? 'Benutzen' : `Kaufen (${item.price} ⭐)`;
+        button.textContent = active ? '✓ Aktiv' : owned ? 'Benutzen' : `Kaufen (${priceLabel(item.price)})`;
         button.disabled = active;
         button.addEventListener('click', () => chooseItem(type, item, message));
         tile.append(preview(type, item), name, button);
@@ -494,8 +547,8 @@ window.createExtras = function (core) {
         return tile;
     }
 
-    // --- Verkaufshalle: Gekauftes zum halben Preis zurückgeben ---
-    const sellPrice = price => Math.floor(price / 2);
+    // --- Verkaufshalle: Gekauftes zum Viertel des Preises zurückgeben ---
+    const sellPrice = price => Math.floor(price / 4);
 
     // alles, was man hat: Gekauftes zuerst, dann die Geschenke aus dem Adventskalender
     function myItems() {
@@ -768,12 +821,13 @@ window.createExtras = function (core) {
     function buyPhoto() {
         const message = $('shopMsg');
         message.textContent = '';
-        if (core.getPoints() < PHOTO_PRICE) {
-            message.textContent = `Du brauchst ${PHOTO_PRICE} Punkte (du hast ${core.getPoints()}).`;
+        const cost = buyPrice(PHOTO_PRICE);
+        if (core.getPoints() < cost) {
+            message.textContent = `Du brauchst ${cost} Punkte (du hast ${core.getPoints()}).`;
             return;
         }
-        if (!confirm(`Eigenes Profilbild für ${PHOTO_PRICE} Punkte kaufen?`)) return;
-        if (!core.spendPoints(PHOTO_PRICE)) return;
+        if (!confirm(`Eigenes Profilbild für ${cost} Punkte kaufen?`)) return;
+        if (!core.spendPoints(cost)) return;
         data.owned.push(PHOTO_ITEM);
         checkBadges();
         save();
@@ -812,7 +866,7 @@ window.createExtras = function (core) {
         button.type = 'button';
         button.dataset.item = PHOTO_ITEM;
         const bought = data.owned.includes(PHOTO_ITEM);
-        button.textContent = bought ? 'Bild wählen' : `Kaufen (${PHOTO_PRICE} ⭐)`;
+        button.textContent = bought ? 'Bild wählen' : `Kaufen (${priceLabel(PHOTO_PRICE)})`;
         button.addEventListener('click', () => {
             if (bought) $('photoInput').click();
             else buyPhoto();

@@ -1,12 +1,14 @@
 // Der Flug zwischen den beiden Apps ist ein kleines Spiel: selbst starten, Sterne sammeln,
 // Gewitterwolken ausweichen und landen. Gedrückt halten = steigen, loslassen = sinken.
+// Manchmal brennt ein Triebwerk: dann sofort notlanden, sonst gibt es einen Absturz.
 // Die Fluglinie heißt so wie der Name im Profil.
-window.playFlight = function ({ pilot, from, to, done }) {
+window.playFlight = function ({ pilot, from, to, calm, done }) {
 
     const LENGTH = 160;       // Strecke von Flughafen zu Flughafen (etwa 30 Sekunden)
     const SPEED = 6;          // Strecke pro Sekunde bei vollem Tempo
     const RUNWAY_END = 14;    // so weit reicht die Startbahn
     const LANDING_FROM = LENGTH - 14, LANDING_TO = LENGTH + 8; // die Landebahn
+    const FIRE_LIMIT = 16;    // so viele Sekunden hält das brennende Triebwerk
 
     const airline = pilot ? `${pilot} Airlines` : 'Meine Airlines';
     const letter = (pilot || 'M').charAt(0).toUpperCase();
@@ -17,7 +19,18 @@ window.playFlight = function ({ pilot, from, to, done }) {
     const skip = document.createElement('button');
     skip.type = 'button';
     skip.textContent = 'Überspringen ⏩';
-    box.append(canvas, skip);
+    // nach einem Absturz: nochmal versuchen oder einfach weiter
+    const crashBar = document.createElement('div');
+    crashBar.className = 'crash-buttons';
+    crashBar.hidden = true;
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.textContent = '🔄 Nochmal fliegen';
+    const onward = document.createElement('button');
+    onward.type = 'button';
+    onward.textContent = 'Weiter ⏩';
+    crashBar.append(retry, onward);
+    box.append(canvas, skip, crashBar);
     document.body.appendChild(box);
     const g = canvas.getContext('2d');
 
@@ -50,6 +63,8 @@ window.playFlight = function ({ pilot, from, to, done }) {
         done();
     }
     skip.addEventListener('click', finish);
+    onward.addEventListener('click', finish);
+    retry.addEventListener('click', () => reset());
 
     // Zufall, der bei jedem Bild gleich bleibt
     const random = n => {
@@ -58,34 +73,74 @@ window.playFlight = function ({ pilot, from, to, done }) {
     };
 
     // --- Spielstand ---
-    const flight = {
-        way: 0, alt: 0, climb: 0, speed: 0, airborne: false, landed: false, auto: false,
-        stars: 0, shake: 0, hint: '', hintTime: 0, goArounds: 0, rating: '', rest: 0
-    };
+    let flight, stars, storms, fireAt;
 
-    // Sterne liegen auf einer Wellenlinie, die Gewitter ein Stück daneben
-    const stars = [];
-    for (let way = 22; way <= LENGTH - 24; way += 6) {
-        stars.push({ way, alt: 0.55 + 0.3 * Math.sin(way / 9), taken: false });
+    function reset() {
+        flight = {
+            way: 0, alt: 0, climb: 0, speed: 0, airborne: false, landed: false, auto: false,
+            stars: 0, shake: 0, hint: '', hintTime: 0, goArounds: 0, rating: '', rest: 0,
+            fire: false, fireTime: 0, fireDone: false, emergency: false,
+            crashed: false, crashTime: 0, crashText: ''
+        };
+        // Sterne liegen auf einer Wellenlinie, die Gewitter ein Stück daneben
+        stars = [];
+        for (let way = 22; way <= LENGTH - 24; way += 6) {
+            stars.push({ way, alt: 0.55 + 0.3 * Math.sin(way / 9), taken: false });
+        }
+        storms = Array.from({ length: Math.floor((LENGTH - 60) / 17) }, (_, i) => 31 + i * 17).map((way, i) => {
+            const line = 0.55 + 0.3 * Math.sin(way / 9);
+            return { way: way + 1.5, alt: line > 0.55 ? line - 0.38 - random(i) * 0.08 : line + 0.38 + random(i) * 0.08, hit: false };
+        });
+        // in etwa der Hälfte der Flüge fängt ein Triebwerk von selbst Feuer
+        fireAt = Math.random() < 0.5 ? 50 + Math.random() * 50 : Infinity;
+        crashBar.hidden = true;
     }
-    const storms = Array.from({ length: Math.floor((LENGTH - 60) / 17) }, (_, i) => 31 + i * 17).map((way, i) => {
-        const line = 0.55 + 0.3 * Math.sin(way / 9);
-        return { way: way + 1.5, alt: line > 0.55 ? line - 0.38 - random(i) * 0.08 : line + 0.38 + random(i) * 0.08, hit: false };
-    });
+    reset();
 
     function hint(text, seconds = 1.5) {
         flight.hint = text;
         flight.hintTime = seconds;
     }
 
+    function ignite(text) {
+        flight.fire = true;
+        flight.fireDone = true;
+        flight.fireTime = 0;
+        flight.shake = 0.7;
+        hint(`${text} Sofort notlanden!`, 3.5);
+    }
+
+    function crash(text) {
+        flight.crashed = true;
+        flight.crashText = text;
+        flight.crashTime = 0;
+        flight.shake = 1.2;
+        flight.fire = false;
+    }
+
     function touchDown(sink) {
-        if (flight.way >= LANDING_FROM && flight.way <= LANDING_TO) {
+        const onRunway = flight.way >= LANDING_FROM && flight.way <= LANDING_TO;
+        if (onRunway) {
+            if (sink >= 0.52) {
+                crash('💥 Bruchlandung! Zu hart aufgesetzt.');
+                return;
+            }
             flight.landed = true;
+            flight.fire = false;
             flight.rating = flight.auto ? '🤖 Der Autopilot hat gelandet.'
                 : sink < 0.27 ? '🧈 Butterweiche Landung!'
                     : sink < 0.45 ? '👍 Gute Landung!'
                         : '😅 Rumpelige Landung!';
             flight.shake = sink > 0.45 ? 0.6 : 0.15;
+        } else if (flight.fire && sink < 0.35) {
+            // Notlandung auf dem Feld, die Feuerwehr kommt
+            flight.landed = true;
+            flight.emergency = true;
+            flight.fire = false;
+            flight.rating = '🚒 Notlandung geschafft! Die Feuerwehr ist da.';
+            flight.shake = 0.4;
+        } else if (sink >= 0.35) {
+            crash('💥 Bruchlandung auf dem Feld!');
         } else {
             // neben der Landebahn: wieder hoch
             flight.climb = 0.4;
@@ -100,15 +155,31 @@ window.playFlight = function ({ pilot, from, to, done }) {
         flight.shake = Math.max(0, flight.shake - dt);
         flight.hintTime = Math.max(0, flight.hintTime - dt);
 
+        if (flight.crashed) {
+            flight.crashTime += dt;
+            flight.speed = Math.max(0, flight.speed - dt * 0.9);
+            flight.way += flight.speed * SPEED * dt;
+            if (flight.alt > 0) {
+                flight.alt = Math.max(0, flight.alt - dt * 0.55); // das Flugzeug stürzt ab
+                flight.climb = -0.6;
+            } else {
+                flight.climb = -0.25;
+            }
+            if (flight.crashTime > 1.6) crashBar.hidden = false;
+            return;
+        }
+
         if (flight.landed) {
             flight.speed = Math.max(0, flight.speed - dt * 0.65);
             flight.way += flight.speed * SPEED * dt;
             flight.rest += dt;
-            if (flight.rest > 2.6) finish();
+            if (flight.rest > 2.8) finish();
             return;
         }
 
-        flight.speed = Math.min(1, flight.speed + dt * 0.55);
+        // mit brennendem Triebwerk geht es nur noch mit 80 % Tempo
+        const limit = flight.fire ? 0.8 : 1;
+        flight.speed = flight.speed < limit ? Math.min(limit, flight.speed + dt * 0.55) : Math.max(limit, flight.speed - dt * 0.3);
         flight.way += flight.speed * SPEED * dt;
 
         let up = UP.some(key => held.has(key)) || held.has('finger');
@@ -132,7 +203,19 @@ window.playFlight = function ({ pilot, from, to, done }) {
             }
         }
 
-        flight.climb += (up ? 1.7 : -1.1) * dt;
+        // Feuer: von selbst oder durch einen Blitz; die Zeit läuft
+        if (!flight.fire && !flight.fireDone && !flight.auto && flight.way >= fireAt && flight.way < LANDING_FROM - 25) {
+            ignite('🔥 Alarm! Das Triebwerk brennt!');
+        }
+        if (flight.fire) {
+            flight.fireTime += dt;
+            if (flight.fireTime > FIRE_LIMIT) {
+                crash('💥 Das Triebwerk ist explodiert!');
+                return;
+            }
+        }
+
+        flight.climb += (up ? (flight.fire ? 1.2 : 1.7) : -1.1) * dt;
         if (down) flight.climb -= 1.6 * dt;
         // nahe am Boden bremst ein Luftpolster das Sinken ein wenig
         const lowest = flight.alt < 0.15 && !down ? -0.42 : -0.6;
@@ -162,6 +245,10 @@ window.playFlight = function ({ pilot, from, to, done }) {
                 flight.shake = 0.8;
                 flight.stars = Math.max(0, flight.stars - 1);
                 hint('⚡ Turbulenzen! Ein Stern weg.');
+                // ein Blitz kann das Triebwerk treffen
+                if (!flight.fire && !flight.fireDone && !flight.auto && flight.way < LANDING_FROM - 25 && Math.random() < 0.35) {
+                    ignite('⚡ Blitzschlag! Das Triebwerk brennt!');
+                }
             }
         });
 
@@ -170,6 +257,7 @@ window.playFlight = function ({ pilot, from, to, done }) {
             flight.way = LANDING_FROM - 16;
             flight.goArounds++;
             flight.auto = flight.goArounds >= 3;
+            if (flight.auto) flight.fire = false;
             hint(flight.auto ? '🤖 Der Autopilot hilft dir.' : '🔄 Durchstarten! Probier die Landung nochmal.', 2.5);
         }
     }
@@ -199,7 +287,7 @@ window.playFlight = function ({ pilot, from, to, done }) {
     }
 
     // das eigene Flugzeug von der Seite, 300 Einheiten lang, Nase nach rechts
-    function plane(gear, time) {
+    function plane(gear, time, burning) {
         shape([[-135, -8], [-150, -88], [-112, -88], [-72, -14]], '#c53030'); // Leitwerk
         text(letter, -116, -55, 30, '#fff');
         shape([[-20, -6], [-62, -46], [-40, -46], [28, -6]], '#a0aec0'); // hinterer Flügel
@@ -229,9 +317,16 @@ window.playFlight = function ({ pilot, from, to, done }) {
         text(airline, 20, -2, 17, '#1a365d', 165);
         shape([[-72, -6], [-118, -18], [-134, -16], [-100, 0]], '#cbd5e0'); // Höhenleitwerk
         shape([[34, 8], [-52, 62], [-26, 64], [70, 14]], '#cbd5e0'); // Flügel
-        oval(24, 42, 28, 13, '#2d3748'); // Triebwerk
+        oval(24, 42, 28, 13, burning ? '#1a202c' : '#2d3748'); // Triebwerk
         oval(50, 42, 5, 12, '#718096');
         oval(50, 42, 2, 9 * Math.abs(Math.sin(time / 20)), '#e2e8f0');
+        if (burning) {
+            // Flammen schlagen nach hinten aus dem Triebwerk
+            const flicker = Math.sin(time / 45) * 10 + Math.sin(time / 31) * 6;
+            shape([[40, 34], [-50 - flicker, 38], [-110 - flicker * 1.5, 44], [-48 - flicker, 52], [40, 52]], '#e53e3e');
+            shape([[34, 38], [-30 - flicker, 42], [-72 - flicker, 45], [-28 - flicker, 49], [34, 49]], '#ed8936');
+            shape([[28, 41], [-10 - flicker * 0.5, 43], [-36 - flicker, 45], [-8 - flicker * 0.5, 47], [28, 47]], '#faf089');
+        }
     }
 
     function terminal(x, ground, name, size) {
@@ -246,6 +341,32 @@ window.playFlight = function ({ pilot, from, to, done }) {
         g.fillStyle = '#c53030';
         g.fillRect(x - size * 0.8, ground - size * 0.78, size * 1.35, size * 0.23);
         text(name, x - size * 0.125, ground - size * 0.665, size * 0.14, '#fff', size * 1.25);
+    }
+
+    // Rauchwolken hinter dem Flugzeug
+    function smoke(x, y, size, time) {
+        for (let i = 0; i < 10; i++) {
+            const age = (time / 500 + i / 10) % 1;
+            g.globalAlpha = (1 - age) * 0.75;
+            oval(x - (50 + age * 300) * size, y + (24 + age * 14) * size, (9 + age * 26) * size, (8 + age * 20) * size, '#2d3748');
+        }
+        g.globalAlpha = 1;
+    }
+
+    // die Explosion nach einem Absturz
+    function explosion(x, y, size, age) {
+        if (age > 1.6) return;
+        const fade = 1 - age / 1.6;
+        g.globalAlpha = Math.max(0, 1 - age * 4);
+        oval(x, y, (60 + age * 260) * size, (60 + age * 260) * size, '#fffbeb');
+        for (let i = 0; i < 18; i++) {
+            const angle = i * 2.4 + random(i) * 2;
+            const reach = (30 + random(i + 3) * 170) * age * 2.2 * size;
+            g.globalAlpha = fade;
+            oval(x + Math.cos(angle) * reach, y + Math.sin(angle) * reach * 0.8,
+                (22 - age * 8) * size, (22 - age * 8) * size, ['#e53e3e', '#ed8936', '#faf089', '#4a5568'][i % 4]);
+        }
+        g.globalAlpha = 1;
     }
 
     function draw(time) {
@@ -325,7 +446,7 @@ window.playFlight = function ({ pilot, from, to, done }) {
         storms.forEach(storm => text('⛈️', screen(storm.way), heightOf(storm.alt), 62 * size, '#4a5568'));
 
         // Staub beim Rollen
-        if (alt < 0.03 && flight.speed > 0.25) {
+        if (alt < 0.03 && flight.speed > 0.25 && !flight.crashed) {
             for (let i = 0; i < 9; i++) {
                 const age = (time / 350 + i / 9) % 1;
                 g.globalAlpha = (1 - age) * (flight.landed ? 0.8 : 0.35);
@@ -334,13 +455,31 @@ window.playFlight = function ({ pilot, from, to, done }) {
             g.globalAlpha = 1;
         }
 
-        const shake = flight.shake * 9;
+        const burning = flight.fire || flight.crashed;
+        if (burning) smoke(planeX, planeY, size, time);
+
+        // das Flugzeug (beim Absturz mit der Nase nach unten)
+        const shake = calm ? 0 : flight.shake * 9;
         g.save();
         g.translate(planeX + Math.sin(time / 23) * shake, planeY + Math.cos(time / 17) * shake);
-        g.rotate(-flight.climb * 0.42);
+        g.rotate(flight.crashed ? 0.5 : -flight.climb * 0.42);
         g.scale(size, size);
-        plane(Math.max(0, Math.min(1, (0.25 - alt) * 8)), time);
+        plane(Math.max(0, Math.min(1, (0.25 - alt) * 8)), time, burning);
         g.restore();
+
+        if (flight.crashed) explosion(planeX + 20 * size, planeY, size, flight.crashTime);
+
+        // Feuerwehr nach der Notlandung
+        if (flight.landed && flight.emergency) {
+            const arrive = Math.min(1, flight.rest / 1.4);
+            text('🚒', W - (W - planeX - 180 * size) * arrive, ground + 30 * size, 60 * size, '#fff');
+        }
+
+        // rotes Blinken bei Feuer
+        if (flight.fire && !flight.crashed) {
+            g.fillStyle = `rgba(229, 62, 62, ${0.08 + 0.12 * Math.abs(Math.sin(time / 160))})`;
+            g.fillRect(0, 0, W, H);
+        }
 
         // Anzeigen wie im Cockpit
         g.fillStyle = 'rgba(10, 25, 50, 0.6)';
@@ -362,12 +501,19 @@ window.playFlight = function ({ pilot, from, to, done }) {
         text(to, W - barLeft, H - 50, 13, '#fff', W / 2 - 40, 'right');
 
         let message, help;
-        if (flight.landed) {
+        const secondsLeft = Math.max(0, Math.ceil(FIRE_LIMIT - flight.fireTime));
+        if (flight.crashed) {
+            message = flight.crashText;
+            help = flight.crashTime > 1.6 ? 'Du kannst es nochmal versuchen.' : '';
+        } else if (flight.landed) {
             message = flight.rating;
             help = `Willkommen in der ${to}! ⭐ ${flight.stars} von ${stars.length}`;
         } else if (!flight.airborne) {
             message = `🧑‍✈️ Willkommen bei ${airline}!`;
             help = flight.speed > 0.6 ? '🛫 Jetzt gedrückt halten und abheben!' : 'Gleich geht es los …';
+        } else if (flight.fire) {
+            message = flight.hintTime ? flight.hint : '🔥 Das Triebwerk brennt! Notlandung!';
+            help = `Sinken lassen und sanft aufsetzen, auch auf dem Feld! Noch ${secondsLeft} s`;
         } else if (way < LANDING_FROM - 14) {
             message = flight.hintTime ? flight.hint : '⭐ Sammle die Sterne!';
             help = 'Gedrückt halten = hoch · Loslassen = runter';
@@ -382,8 +528,9 @@ window.playFlight = function ({ pilot, from, to, done }) {
         g.shadowBlur = 0;
 
         // für Tests: was gerade passiert
-        box.dataset.state = `${way.toFixed(1)} ${alt.toFixed(2)} ${flight.climb.toFixed(2)} ${flight.stars} ${flight.landed ? 'gelandet' : flight.airborne ? 'fliegt' : 'rollt'}`;
-        box.dataset.rating = flight.rating;
+        const phase = flight.crashed ? 'abgestürzt' : flight.landed ? 'gelandet' : flight.airborne ? 'fliegt' : 'rollt';
+        box.dataset.state = `${way.toFixed(1)} ${alt.toFixed(2)} ${flight.climb.toFixed(2)} ${flight.stars} ${phase}${flight.fire ? ' feuer' : ''}`;
+        box.dataset.rating = flight.crashed ? flight.crashText : flight.rating;
     }
 
     let last = performance.now();
