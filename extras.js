@@ -579,7 +579,7 @@ window.createExtras = function (core) {
         if (!confirm(`${item.name} für ${points} Punkte verkaufen?${photo}${gone}`)) return;
         data.owned = data.owned.filter(id => id !== item.id);
         // war es gerade aktiv, gilt wieder das kostenlose
-        if (item.id === PHOTO_ITEM) data.photo = '';
+        if (item.id === PHOTO_ITEM) { data.photo = ''; delete data.photoLeft; }
         else if (data.skins[type] === item.id) data.skins[type] = defaults().skins[type];
         save(); // zuerst merken, dass es weg ist, dann die Punkte geben
         core.addPoints(points);
@@ -679,15 +679,20 @@ window.createExtras = function (core) {
         if (!confirm(`${points} Punkte an „${name}“ verschenken? Der Code geht nur, wenn der Name genau stimmt.`)) return;
         const id = Math.random().toString(36).slice(2, 8).toUpperCase().padEnd(6, '0');
         const code = `${points}-${id}-${giftCheck(points, id, name)}`;
+        // zuerst die Punkte abziehen: ohne genug Punkte gibt es keinen Code
+        if (!core.spendPoints(points)) {
+            message.textContent = `Du kannst nur Punkte verschenken, die du hast (du hast ${core.getPoints()}).`;
+            return;
+        }
         try {
             // den eigenen Code kann man auf diesem Computer nicht selbst einlösen
             writeSigned(USED_KEY, [...readSigned(USED_KEY), id]);
             writeSigned(SENT_KEY, [{ name, points, code }, ...readSigned(SENT_KEY)].slice(0, 10));
         } catch (e) {
+            core.addPoints(points); // Code nicht gespeichert: Punkte zurück
             message.textContent = 'Der Code konnte nicht gespeichert werden.';
             return;
         }
-        if (!core.spendPoints(points)) return;
         $('giftForm').reset();
         render();
         message.textContent = `Fertig! Schick diesen Code an ${name}: ${code}`;
@@ -816,23 +821,31 @@ window.createExtras = function (core) {
     const PHOTO_SIZE = 600; // so klein wird das Bild gespeichert
     const PHOTO_ITEM = 'photo-upload'; // einmal kaufen, dann darf man das Bild beliebig oft wechseln
     const PHOTO_PRICE = 2000;
+    const PHOTO_CHANGES = 3; // so oft darf man das Bild nach dem Kaufen ändern, dann muss man neu kaufen
+    const PHOTO_REBUY = PHOTO_PRICE / 2; // wer es schon einmal gekauft hat, zahlt nur die Hälfte
+
+    // Wie oft man das Bild noch ändern darf (wer es schon vor dieser Regel gekauft hat, bekommt 3)
+    const photoChangesLeft = () => data.owned.includes(PHOTO_ITEM) ? (Number.isInteger(data.photoLeft) ? data.photoLeft : PHOTO_CHANGES) : 0;
+    const photoPrice = () => data.owned.includes(PHOTO_ITEM) ? PHOTO_REBUY : PHOTO_PRICE;
 
     // kaufen kann man nur im Shop
     function buyPhoto() {
         const message = $('shopMsg');
         message.textContent = '';
-        const cost = buyPrice(PHOTO_PRICE);
+        const again = data.owned.includes(PHOTO_ITEM);
+        const cost = buyPrice(photoPrice());
         if (core.getPoints() < cost) {
             message.textContent = `Du brauchst ${cost} Punkte (du hast ${core.getPoints()}).`;
             return;
         }
-        if (!confirm(`Eigenes Profilbild für ${cost} Punkte kaufen?`)) return;
+        if (!confirm(`Eigenes Profilbild ${again ? 'noch einmal ' : ''}für ${cost} Punkte kaufen? Du kannst es dann ${PHOTO_CHANGES} Mal ändern.`)) return;
         if (!core.spendPoints(cost)) return;
-        data.owned.push(PHOTO_ITEM);
+        if (!again) data.owned.push(PHOTO_ITEM);
+        data.photoLeft = PHOTO_CHANGES;
         checkBadges();
         save();
         render();
-        message.textContent = 'Gekauft! Jetzt kannst du ein Bild auswählen.';
+        message.textContent = `Gekauft! Du kannst dein Bild jetzt ${PHOTO_CHANGES} Mal ändern.`;
     }
 
     // Die Flugzeug-Abteilung im Shop: Hintergründe mit Flugzeugen
@@ -865,12 +878,18 @@ window.createExtras = function (core) {
         const button = document.createElement('button');
         button.type = 'button';
         button.dataset.item = PHOTO_ITEM;
-        const bought = data.owned.includes(PHOTO_ITEM);
-        button.textContent = bought ? 'Bild wählen' : `Kaufen (${priceLabel(PHOTO_PRICE)})`;
+        const left = photoChangesLeft();
+        const again = data.owned.includes(PHOTO_ITEM);
+        button.textContent = left > 0 ? `Bild wählen (noch ${left}×)` : `${again ? 'Nochmal kaufen' : 'Kaufen'} (${priceLabel(photoPrice())})`;
         button.addEventListener('click', () => {
-            if (bought) $('photoInput').click();
+            if (left > 0) $('photoInput').click();
             else buyPhoto();
         });
+        if (again) {
+            const hint = document.createElement('small');
+            hint.textContent = left > 0 ? `Noch ${left} Mal ändern, dann halber Preis zum Neukaufen.` : 'Aufgebraucht. Neukaufen kostet nur den halben Preis.';
+            tile.appendChild(hint);
+        }
         tile.append(picture, name, button);
         grid.appendChild(tile);
         // Artikel mit "special" stehen hier statt in ihrem eigenen Bereich
@@ -905,10 +924,11 @@ window.createExtras = function (core) {
     $('photoInput').addEventListener('change', async () => {
         const file = $('photoInput').files[0];
         $('photoInput').value = ''; // dasselbe Bild kann man nochmal wählen
-        if (!file || !data.owned.includes(PHOTO_ITEM)) return;
+        if (!file || photoChangesLeft() <= 0) return;
         $('shopMsg').textContent = '';
         try {
             data.photo = await shrinkPhoto(file);
+            data.photoLeft = photoChangesLeft() - 1;
             save();
             render();
         } catch (e) {
