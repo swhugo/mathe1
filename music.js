@@ -335,7 +335,7 @@
         bus = null;
     }
 
-    function show() { button.textContent = on ? '🎵 Musik an' : '🎵 Musik aus'; }
+    function show() { button.textContent = on ? '🎵 Music on' : '🎵 Music off'; }
 
     function setOn(value) {
         on = value;

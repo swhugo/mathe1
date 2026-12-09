@@ -20,40 +20,40 @@
     // from/to: erster und letzter Tag der Saison im Jahr "year"; hues: Farben für Vogel und Hintergrund
     const SEASONS = {
         newyear: {
-            title: 'Silvester & Neujahr', icon: '🎆', hues: [250, 290],
+            title: "New Year's Eve & New Year", icon: '🎆', hues: [250, 290],
             from: year => new Date(year - 1, 11, 27), to: year => new Date(year, 0, 6),
-            avatars: list('🥳 Partygast;🎩 Zylinder;🐷 Glücksschwein;🍀 Glücksklee;🎆 Feuerwerk;🧨 Böller'),
-            confetti: list('🎆 Feuerwerk;🎉 Party;🍀 Glücksklee')
+            avatars: list('🥳 Party-guest;🎩 Top-hat;🐷 Lucky-pig;🍀 Lucky-clover;🎆 Fireworks;🧨 Firecracker'),
+            confetti: list('🎆 Fireworks;🎉 Party;🍀 Lucky-clover')
         },
         valentine: {
-            title: 'Valentinstag', icon: '💘', hues: [340, 10],
+            title: "Valentine's Day", icon: '💘', hues: [340, 10],
             from: year => new Date(year, 1, 7), to: year => new Date(year, 1, 14),
-            avatars: list('💘 Amor;🧸 Teddy;🌹 Rose;🥰 Verliebt;💌 Liebesbrief;🕊️ Taube'),
-            confetti: list('💖 Glitzerherzen;🌹 Rosen;💌 Briefe')
+            avatars: list('💘 Cupid;🧸 Teddy;🌹 Rose;🥰 In-love;💌 Love-letter;🕊️ Dove'),
+            confetti: list('💖 Glitter-hearts;🌹 Roses;💌 Letters')
         },
         carnival: {
-            title: 'Karneval', icon: '🤡', hues: [40, 190],
+            title: 'Carnival', icon: '🤡', hues: [40, 190],
             from: year => addDays(easter(year), -52), to: year => addDays(easter(year), -47),
-            avatars: list('🤡 Clown;🥸 Verkleidet;🦹 Schurke;🎭 Maske;🤠 Cowboy;🧚 Fee'),
-            confetti: list('🎊 Konfettiregen;🎈 Luftballons;🎭 Masken')
+            avatars: list('🤡 Clown;🥸 Disguised;🦹 Villain;🎭 Mask;🤠 Cowboy;🧚 Fee'),
+            confetti: list('🎊 Confetti-rain;🎈 Balloons;🎭 Masks')
         },
         easter: {
-            title: 'Ostern', icon: '🐰', hues: [90, 55],
+            title: 'Easter', icon: '🐰', hues: [90, 55],
             from: year => addDays(easter(year), -7), to: year => addDays(easter(year), 1),
-            avatars: list('🐰 Osterhase;🐣 Küken;🥚 Osterei;🐑 Lamm;🌷 Tulpe;🐥 Entchen'),
-            confetti: list('🥚 Eier;🌷 Tulpen;🐣 Küken')
+            avatars: list('🐰 Easter-bunny;🐣 Chick;🥚 Easter-egg;🐑 Lamb;🌷 Tulip;🐥 Duckling'),
+            confetti: list('🥚 Eggs;🌷 Tulips;🐣 Chick')
         },
         summer: {
-            title: 'Sommerferien', icon: '🏖️', hues: [195, 45],
+            title: 'Summer holidays', icon: '🏖️', hues: [195, 45],
             from: year => new Date(year, 6, 1), to: year => new Date(year, 7, 31),
-            avatars: list('😎 Sonnenbrille;🏄 Surfer;🍦 Eis;🏖️ Strand;🦩 Flamingo;🐠 Fisch'),
-            confetti: list('🍉 Melonen;🌴 Palmen;🐚 Muscheln')
+            avatars: list('😎 Sunglasses;🏄 Surfer;🍦 Ice-cream;🏖️ Beach;🦩 Flamingo;🐠 Fish'),
+            confetti: list('🍉 Melonen;🌴 Palms;🐚 Shells')
         },
         halloween: {
             title: 'Halloween', icon: '🎃', hues: [25, 275],
             from: year => new Date(year, 9, 24), to: year => new Date(year, 10, 1),
-            avatars: list('👻 Geist;🎃 Kürbis;🦇 Fledermaus;🧛 Vampir;🧙‍♀️ Hexe;🧟 Zombie;🕷️ Spinne;🐈‍⬛ Schwarze-Katze'),
-            confetti: list('🕸️ Spinnweben;🦇 Fledermäuse;🎃 Kürbisse')
+            avatars: list('👻 Ghost;🎃 Pumpkin;🦇 Bat;🧛 Vampire;🧙‍♀️ Witch;🧟 Zombie;🕷️ Spider;🐈‍⬛ Black-cat'),
+            confetti: list('🕸️ Cobwebs;🦇 Bats;🎃 Pumpkins')
         }
     };
 
@@ -74,7 +74,7 @@
         return [
             ...avatars,
             make(3, 'confetti', confettiName, 200, symbol),
-            make(4, 'bird', `${season.title}-Vogel`, 300, art.bird(hue)),
+            make(4, 'bird', `${season.title} bird`, 300, art.bird(hue)),
             make(5, 'background', season.title, 500, art.background(season.hues[1], season.hues[0], symbol))
         ];
     }

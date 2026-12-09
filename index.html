@@ -1,23 +1,24 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Übung macht den Meister</title>
-    <link rel="stylesheet" href="style.css?v=kreuz2">
+    <title>Practice makes perfect</title>
+    <link rel="stylesheet" href="style.css?v=flug26">
 </head>
 <body>
     <div class="container">
-        <button id="expandBtn" type="button">⛶ Vollbild</button>
-        <a id="appSwitch" class="app-switch" href="index.html?app=flugzeug">✈️ Zur Flugzeug-App</a>
+        <button id="expandBtn" type="button">⛶ Fullscreen</button>
+        <a id="appSwitch" class="app-switch" href="index.html?app=flugzeug">✈️ To the Plane App</a>
+        <small id="flightInfo" class="flight-info"></small>
         <header>
-            <h1 id="pageTitle">📚 Übung macht den Meister</h1>
-            <p id="pageSubtitle">Was möchtest du üben?</p>
+            <h1 id="pageTitle">📚 Practice makes perfect</h1>
+            <p id="pageSubtitle">What do you want to practice?</p>
         </header>
 
         <div class="profile">
             <span id="profileAvatar" class="profile-avatar"></span>
-            <input type="text" id="profileName" placeholder="Dein Name" maxlength="20" autocomplete="off" aria-label="Dein Name">
+            <input type="text" id="profileName" placeholder="Your name" maxlength="20" autocomplete="off" aria-label="Your name">
         </div>
         <!-- wird vom Shop geöffnet ("Bild wählen") -->
         <input type="file" id="photoInput" accept="image/*" hidden>
@@ -39,99 +40,99 @@
             <div id="advent" class="advent" hidden>
                 <h2 id="adventTitle"></h2>
                 <div id="adventDoors" class="advent-doors"></div>
-                <div id="adventMsg" class="arcade-info" role="status">Jeden Tag ein neues Türchen!</div>
+                <div id="adventMsg" class="arcade-info" role="status">A new door every day!</div>
             </div>
             <div class="daily">
                 <div id="goalText"></div>
                 <div class="progress-track"><div id="goalBar" class="progress-bar"></div></div>
                 <ul id="missionList" class="mission-list"></ul>
             </div>
-            <a id="planeGuideLink" class="guide-link" href="erkennen.html" hidden>📖 Flugzeuge und Leitwerke lernen</a>
-            <h2>Wähle ein Fach</h2>
+            <a id="planeGuideLink" class="guide-link" href="erkennen.html" hidden>📖 Learn planes and tail fins</a>
+            <h2>Choose a subject</h2>
             <div class="subject-list">
                 <button class="game-card" type="button" data-subject="mathe">
                     <img class="flag" src="math.svg" alt="">
-                    <span class="game-card-title">Mathe</span>
+                    <span class="game-card-title">Math</span>
                 </button>
                 <button class="game-card" type="button" data-subject="franzoesisch">
                     <img class="flag" src="flag-fr.svg" alt="">
-                    <span class="game-card-title">Französisch</span>
+                    <span class="game-card-title">French</span>
                 </button>
                 <button class="game-card" type="button" data-subject="englisch">
                     <img class="flag" src="flag-gb.svg" alt="">
-                    <span class="game-card-title">Englisch</span>
+                    <span class="game-card-title">English</span>
                 </button>
                 <button class="game-card" type="button" data-subject="deutsch">
                     <img class="flag" src="flag-de.svg" alt="">
-                    <span class="game-card-title">Deutsch</span>
+                    <span class="game-card-title">German</span>
                 </button>
                 <button class="game-card" type="button" data-subject="geografie">
                     <img class="flag" src="globe.svg" alt="">
-                    <span class="game-card-title">Geografie</span>
+                    <span class="game-card-title">Geography</span>
                 </button>
                 <button class="game-card" type="button" data-subject="flugzeuge">
                     <img class="flag" src="plane.svg" alt="">
-                    <span class="game-card-title">Flugzeuge</span>
+                    <span class="game-card-title">Planes</span>
                 </button>
                 <button class="game-card" type="button" data-subject="fluglinien">
                     <img class="flag" src="tail.svg" alt="">
-                    <span class="game-card-title">Fluglinien</span>
+                    <span class="game-card-title">Airlines</span>
                 </button>
             </div>
         </section>
 
         <section class="settings" id="settingsArea" style="display: none;">
-            <button id="backBtn" class="btn-secondary" type="button">← Fach wechseln</button>
+            <button id="backBtn" class="btn-secondary" type="button">← Change subject</button>
             <div id="lernliste" class="lernliste" style="display: none;">
-                <h2>📝 Lernliste</h2>
+                <h2>📝 Study list</h2>
                 <div class="list-picker">
-                    <select id="listSelect" aria-label="Lernliste wählen"></select>
-                    <button id="newListBtn" type="button">+ Neue Liste</button>
-                    <button id="deleteListBtn" type="button">🗑 Liste löschen</button>
+                    <select id="listSelect" aria-label="Choose study list"></select>
+                    <button id="newListBtn" type="button">+ New list</button>
+                    <button id="deleteListBtn" type="button">🗑 Delete list</button>
                 </div>
                 <form id="frenchForm" class="word-form">
-                    <input type="text" name="de" placeholder="Deutsch (z. B. der Hund)" autocomplete="off" required>
-                    <input type="text" name="fr" placeholder="Französisch (z. B. le chien)" autocomplete="off" required>
-                    <button type="submit" class="btn-primary">Wort hinzufügen</button>
+                    <input type="text" name="de" placeholder="German (e.g. der Hund)" autocomplete="off" required>
+                    <input type="text" name="fr" placeholder="French (e.g. le chien)" autocomplete="off" required>
+                    <button type="submit" class="btn-primary">Add word</button>
                 </form>
                 <form id="englishForm" class="word-form">
-                    <input type="text" name="de" placeholder="Deutsch (z. B. der Hund)" autocomplete="off" required>
-                    <input type="text" name="en" placeholder="Englisch (z. B. the dog)" autocomplete="off" required>
-                    <button type="submit" class="btn-primary">Wort hinzufügen</button>
+                    <input type="text" name="de" placeholder="German (e.g. der Hund)" autocomplete="off" required>
+                    <input type="text" name="en" placeholder="English (e.g. the dog)" autocomplete="off" required>
+                    <button type="submit" class="btn-primary">Add word</button>
                 </form>
                 <form id="germanForm" class="word-form">
-                    <input type="text" name="word" placeholder="Wort eingeben" autocomplete="off" required>
-                    <button type="submit" class="btn-primary">Wort hinzufügen</button>
+                    <input type="text" name="word" placeholder="Enter word" autocomplete="off" required>
+                    <button type="submit" class="btn-primary">Add word</button>
                 </form>
                 <ul id="wordList" class="word-list"></ul>
             </div>
 
-            <h2 id="exerciseHeading">Aufgaben auswählen</h2>
+            <h2 id="exerciseHeading">Choose exercises</h2>
             <div id="mathSettings">
             <div class="grade-setting">
-                <label for="gradeSelect">Klasse:</label>
+                <label for="gradeSelect">Grade:</label>
                 <select id="gradeSelect">
-                    <option value="1">Klasse 1</option>
-                    <option value="2">Klasse 2</option>
-                    <option value="3">Klasse 3</option>
-                    <option value="4">Klasse 4</option>
-                    <option value="5">Klasse 5</option>
-                    <option value="6" selected>Klasse 6</option>
+                    <option value="1">Grade 1</option>
+                    <option value="2">Grade 2</option>
+                    <option value="3">Grade 3</option>
+                    <option value="4">Grade 4</option>
+                    <option value="5">Grade 5</option>
+                    <option value="6" selected>Grade 6</option>
                 </select>
             </div>
             <fieldset id="timerChoice" class="timer-choice">
-                <legend>Zeit:</legend>
+                <legend>Time:</legend>
                 <label class="mode-toggle">
                     <input type="radio" name="timerMode" value="timer" checked>
-                    <span>⏱️ 60 Sekunden</span>
+                    <span>⏱️ 60 seconds</span>
                 </label>
                 <label class="mode-toggle">
                     <input type="radio" name="timerMode" value="frei">
-                    <span>🐢 Ohne Timer</span>
+                    <span>🐢 No timer</span>
                 </label>
                 <label class="mode-toggle">
                     <input type="radio" name="timerMode" value="rennen">
-                    <span>🏎️ Rennen gegen den Computer</span>
+                    <span>🏎️ Race against the computer</span>
                 </label>
             </fieldset>
             <div id="raceSetting" class="op-row race-setting" style="display: none;">
@@ -144,11 +145,11 @@
                 </label>
                 <label class="op-toggle">
                     <input type="checkbox" value="subtraction">
-                    <span>Subtraktion</span>
+                    <span>Subtraction</span>
                 </label>
                 <label class="op-toggle">
                     <input type="checkbox" value="multiplication" checked>
-                    <span>Multiplikation</span>
+                    <span>Multiplication</span>
                 </label>
                 <label class="op-toggle">
                     <input type="checkbox" value="division">
@@ -157,52 +158,52 @@
             </div>
             </div>
 
-            <p id="franzoesischSettings" class="hint" style="display: none;">Du hörst das deutsche Wort und schreibst es auf Französisch. Mach den Ton an!</p>
+            <p id="franzoesischSettings" class="hint" style="display: none;">You hear the German word and write it in French. Turn the sound on!</p>
 
-            <p id="englischSettings" class="hint" style="display: none;">Du hörst das deutsche Wort und schreibst es auf Englisch. Mach den Ton an!</p>
-            <p id="deutschSettings"class="hint" style="display: none;">Du hörst jedes Wort und schreibst es auf. Mach den Ton an!</p>
+            <p id="englischSettings" class="hint" style="display: none;">You hear the German word and write it in English. Turn the sound on!</p>
+            <p id="deutschSettings"class="hint" style="display: none;">You hear each word and write it down. Turn the sound on!</p>
             <div id="geografieSettings" style="display: none;">
-                <p class="hint">Du siehst 10 Flaggen und schreibst das Land oder seine Hauptstadt.</p>
+                <p class="hint">You see 10 flags and write the country or its capital.</p>
                 <div class="range-setting">
                     <label for="geoMode">Quiz:</label>
                     <select id="geoMode">
-                        <option value="flags" selected>Flaggen</option>
-                        <option value="capitals">Hauptstädte</option>
+                        <option value="flags" selected>Flags</option>
+                        <option value="capitals">Capitals</option>
                     </select>
                 </div>
                 <div class="range-setting">
-                    <label for="regionSelect">Länder:</label>
+                    <label for="regionSelect">Countries:</label>
                     <select id="regionSelect">
-                        <option value="europa" selected>Europa</option>
-                        <option value="welt">Ganze Welt</option>
+                        <option value="europa" selected>Europe</option>
+                        <option value="welt">Whole world</option>
                     </select>
                 </div>
             </div>
             <div id="flugzeugeSettings" style="display: none;">
-                <p class="hint">Du siehst bis zu 10 Fotos. Tippe den Namen ein oder klicke auf eine Antwort.</p>
-                <a class="guide-link" href="erkennen.html">📖 Flugzeuge erkennen lernen (mit Fotos)</a>
+                <p class="hint">You see up to 10 photos. Type the name or click an answer.</p>
+                <a class="guide-link" href="erkennen.html">📖 Learn to recognise planes (with photos)</a>
                 <details class="panel plane-guide">
-                    <summary>💡 Airbus oder Boeing?</summary>
+                    <summary>💡 Airbus or Boeing?</summary>
                     <ul>
-                        <li><strong>Nase:</strong> Airbus ist runder, Boeing ist spitzer.</li>
-                        <li><strong>Cockpitfenster:</strong> Bei Airbus ist der untere Rand fast gerade und das hinterste Fenster hat oben eine abgeschnittene Ecke. Bei Boeing laufen die Seitenfenster nach hinten schräg nach oben.</li>
-                        <li><strong>Triebwerke:</strong> Bei vielen Boeing 737 sind sie unten flach.</li>
-                        <li><strong>Ausnahmen:</strong> Die A220 und die 787 haben andere Cockpitfenster.</li>
+                        <li><strong>Nose:</strong> Airbus is rounder, Boeing is more pointed.</li>
+                        <li><strong>Cockpit windows:</strong> On an Airbus the lower edge is almost straight and the rearmost window has a cut-off corner at the top. On a Boeing the side windows slope upwards towards the back.</li>
+                        <li><strong>Engines:</strong> On many Boeing 737s they are flat at the bottom.</li>
+                        <li><strong>Exceptions:</strong> The A220 and the 787 have different cockpit windows.</li>
                     </ul>
                 </details>
                 <fieldset id="planeChoice" class="timer-choice">
-                    <legend>Flugzeuge:</legend>
+                    <legend>Planes:</legend>
                     <label class="mode-toggle">
                         <input type="radio" name="planeGroup" value="alle" checked>
-                        <span>Alle</span>
+                        <span>All</span>
                     </label>
                     <label class="mode-toggle">
                         <input type="radio" name="planeGroup" value="duell">
-                        <span>⚔️ Airbus oder Boeing?</span>
+                        <span>⚔️ Airbus or Boeing?</span>
                     </label>
                     <label class="mode-toggle">
                         <input type="radio" name="planeGroup" value="militaer">
-                        <span>🪖 Militär</span>
+                        <span>🪖 Military</span>
                     </label>
                     <label class="mode-toggle">
                         <input type="radio" name="planeGroup" value="airbus">
@@ -218,41 +219,41 @@
                     </label>
                     <label class="mode-toggle">
                         <input type="radio" name="planeGroup" value="fracht">
-                        <span>📦 Fracht (Cargo)</span>
+                        <span>📦 Freight (cargo)</span>
                     </label>
                 </fieldset>
             </div>
             <div id="fluglinienSettings" style="display: none;">
-                <p class="hint">Du siehst bis zu 10 Leitwerke. Tippe den Namen der Fluglinie ein.</p>
-                <a class="guide-link" href="erkennen.html#leitwerke">📖 Leitwerke lernen (mit Fotos)</a>
+                <p class="hint">You see up to 10 tail fins. Type the name of the airline.</p>
+                <a class="guide-link" href="erkennen.html#leitwerke">📖 Learn tail fins (with photos)</a>
             </div>
             <details id="practiceBox" class="panel practice-box" style="display: none;"></details>
             <div id="startMsg" class="feedback wrong"></div>
             <div class="start-controls">
-                <button id="startBtn" class="btn-primary">Starten</button>
+                <button id="startBtn" class="btn-primary">Start</button>
             </div>
         </section>
 
         <section class="game" id="gameArea" style="display: none;">
             <div class="scoreboard">
                 <div class="stat">
-                    <span class="stat-label">Richtig</span>
+                    <span class="stat-label">Correct</span>
                     <span class="stat-value" id="correctCount">0</span>
                 </div>
                 <div class="stat">
-                    <span class="stat-label">Falsch</span>
+                    <span class="stat-label">Wrong</span>
                     <span class="stat-value" id="wrongCount">0</span>
                 </div>
                 <div class="stat">
-                    <span class="stat-label">Serie</span>
+                    <span class="stat-label">Streak</span>
                     <span class="stat-value" id="streakCount">0</span>
                 </div>
                 <div class="stat">
-                    <span class="stat-label">Highscore</span>
+                    <span class="stat-label">High score</span>
                     <span class="stat-value" id="highScore">0</span>
                 </div>
                 <div class="stat">
-                    <span class="stat-label">Punkte</span>
+                    <span class="stat-label">Points</span>
                     <span class="stat-value" id="pointsCount">0</span>
                 </div>
             </div>
@@ -264,17 +265,17 @@
                     <div class="progress-track"><div id="progressBar" class="progress-bar"></div></div>
                 </div>
                 <div id="raceTrack" class="race-track" style="display: none;">
-                    <div class="race-label">Du</div>
+                    <div class="race-label">You</div>
                     <div class="race-lane"><span id="playerCar" class="race-car">🚗</span></div>
                     <div class="race-label">Computer</div>
                     <div class="race-lane"><span id="computerCar" class="race-car">🚙</span></div>
                 </div>
                 <div class="problem" id="problemText">2 + 2 = ?</div>
-                <button id="speakBtn" class="btn-speak" type="button" style="display: none;">🔊 Vorlesen</button>
-                <button id="slowBtn" class="btn-speak" type="button" style="display: none;">🐢 Langsam</button>
+                <button id="speakBtn" class="btn-speak" type="button" style="display: none;">🔊 Read aloud</button>
+                <button id="slowBtn" class="btn-speak" type="button" style="display: none;">🐢 Slow</button>
                 <form id="answerForm" class="answer-form">
-                    <input type="number" id="answerInput" class="answer-input" placeholder="Antwort" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-                    <button type="submit" class="btn-primary">Prüfen</button>
+                    <input type="number" id="answerInput" class="answer-input" placeholder="Answer" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+                    <button type="submit" class="btn-primary">Check</button>
                 </form>
                 <div id="choices" class="choices" style="display: none;"></div>
                 <div class="feedback-row">
@@ -282,16 +283,16 @@
                     <button id="addBtn" class="btn-add" type="button" style="display: none;"></button>
                 </div>
                 <div id="planeTip" class="plane-tip" style="display: none;"></div>
-                <button id="nextBtn" class="btn-primary" type="button" style="display: none;">Weiter ➜</button>
+                <button id="nextBtn" class="btn-primary" type="button" style="display: none;">Next ➜</button>
                 <div id="mistakes" class="mistakes" style="display: none;"></div>
-                <button id="stopBtn" class="btn-secondary" type="button" style="display: none;">Üben beenden</button>
+                <button id="stopBtn" class="btn-secondary" type="button" style="display: none;">Finish practice</button>
             </div>
         </section>
 
         <!-- Auf breiten Bildschirmen steht das Glücksrad links neben der Seite (siehe style.css) -->
         <aside class="wheel-panel">
-            <h2>🎡 Glücksrad</h2>
-            <p>Einmal am Tag drehen!</p>
+            <h2>🎡 Wheel of fortune</h2>
+            <p>Spin once a day!</p>
             <div class="wheel-box">
                 <div class="wheel-pointer">▼</div>
                 <div id="wheel" class="wheel"></div>
@@ -301,23 +302,23 @@
         </aside>
 
         <section class="arcade">
-            <h2>🎮 Spiele</h2>
+            <h2>🎮 Games</h2>
             <button id="flappyCard" class="game-card" type="button">
                 <img class="game-card-bird" data-skin="bird" src="flappybird.svg" alt="">
                 <span class="game-card-title">Flappy Bird</span>
-                <span class="game-card-cost">50 Punkte</span>
+                <span class="game-card-cost">50 points</span>
                 <span class="game-card-best" data-best="flappy"></span>
             </button>
             <button id="waveCard" class="game-card" type="button">
                 <img class="game-card-bird" src="wave.svg" alt="">
                 <span class="game-card-title">Wave</span>
-                <span class="game-card-cost">50 Punkte</span>
+                <span class="game-card-cost">50 points</span>
                 <span class="game-card-best" data-best="wave"></span>
             </button>
             <button id="dinoCard" class="game-card" type="button">
                 <img class="game-card-bird" data-skin="dino" src="dino.svg" alt="">
-                <span class="game-card-title">Dino-Sprung</span>
-                <span class="game-card-cost">50 Punkte</span>
+                <span class="game-card-title">Dino Jump</span>
+                <span class="game-card-cost">50 points</span>
                 <span class="game-card-best" data-best="dino"></span>
             </button>
             <div id="arcadeMsg" class="arcade-info"></div>
@@ -330,13 +331,13 @@
         </details>
 
         <details class="panel">
-            <summary>💰 Verkaufshalle</summary>
+            <summary>💰 Sales hall</summary>
             <div class="sell-help">
-                <strong>So verkaufst du etwas:</strong>
+                <strong>How to sell something:</strong>
                 <ol>
-                    <li>Unten siehst du alles, was du hast. Klicke auf eine Sache.</li>
-                    <li>Dann siehst du, wie viele Punkte du bekommst: ein Viertel vom Preis.</li>
-                    <li>Klicke auf <strong>Verkaufen</strong> und dann auf <strong>OK</strong>.</li>
+                    <li>Below you see everything you own. Click on one thing.</li>
+                    <li>Then you see how many points you get: a quarter of the price.</li>
+                    <li>Click <strong>Sell</strong> and then <strong>OK</strong>.</li>
                 </ol>
             </div>
             <div id="sellItems" class="shop-grid"></div>
@@ -345,53 +346,53 @@
         </details>
 
         <details class="panel">
-            <summary>🤝 Tauschhalle</summary>
+            <summary>🤝 Trading hall</summary>
             <div class="sell-help">
-                <strong>So schenkst du Punkte:</strong>
+                <strong>How to give points as a gift:</strong>
                 <ol>
-                    <li>Frag deinen Freund, welcher Name bei ihm oben im Feld „Dein Name“ steht.</li>
-                    <li>Gib den Namen und die Punkte ein und klicke auf <strong>Code erstellen</strong>.</li>
-                    <li>Schick den Code deinem Freund. Er gibt ihn unten bei <strong>Code einlösen</strong> ein.</li>
+                    <li>Ask your friend which name is in the “Your name” field at the top for them.</li>
+                    <li>Enter the name and the points and click <strong>Create code</strong>.</li>
+                    <li>Send the code to your friend. They enter it below at <strong>Redeem code</strong> .</li>
                 </ol>
             </div>
-            <h3>Punkte verschenken</h3>
+            <h3>Give points</h3>
             <form id="giftForm" class="word-form">
-                <input type="text" id="giftName" placeholder="Name deines Freundes" maxlength="20" autocomplete="off" required>
-                <input type="number" id="giftPoints" placeholder="Wie viele Punkte?" min="1" step="1" required>
-                <button type="submit" class="btn-primary">Code erstellen</button>
+                <input type="text" id="giftName" placeholder="Your friend’s name" maxlength="20" autocomplete="off" required>
+                <input type="number" id="giftPoints" placeholder="How many points?" min="1" step="1" required>
+                <button type="submit" class="btn-primary">Create code</button>
             </form>
             <ul id="giftList" class="word-list"></ul>
-            <h3>Code einlösen</h3>
+            <h3>Redeem code</h3>
             <form id="redeemForm" class="word-form">
-                <input type="text" id="redeemCode" placeholder="Code von deinem Freund" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
-                <button type="submit" class="btn-primary">Code einlösen</button>
+                <input type="text" id="redeemCode" placeholder="Code from your friend" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+                <button type="submit" class="btn-primary">Redeem code</button>
             </form>
             <div id="tradeMsg" class="arcade-info" role="status"></div>
         </details>
 
         <details class="panel">
-            <summary id="badgeTitle">🏅 Abzeichen</summary>
+            <summary id="badgeTitle">🏅 Badges</summary>
             <ul id="badgeList" class="badge-list"></ul>
         </details>
 
         <details class="panel">
-            <summary>📊 Statistik</summary>
+            <summary>📊 Statistics</summary>
             <div id="statBars" class="stat-bars"></div>
             <p id="statText" class="backup-text"></p>
             <ul id="statSubjects" class="stat-subjects"></ul>
         </details>
 
         <details class="panel">
-            <summary>👨‍👩‍👧 Profile und Rangliste</summary>
+            <summary>👨‍👩‍👧 Profiles and ranking</summary>
             <ul id="rankList" class="rank-list"></ul>
-            <button id="newProfileBtn" class="btn-primary" type="button">+ Neues Profil</button>
+            <button id="newProfileBtn" class="btn-primary" type="button">+ New profile</button>
         </details>
 
         <details class="panel">
-            <summary>📤 Sicherung deiner Lernlisten</summary>
-            <p class="backup-text">Lade deine Listen als Datei herunter, um sie aufzuheben oder auf einen anderen Computer mitzunehmen.</p>
-            <button id="exportBtn" class="btn-primary" type="button">⬇️ Listen herunterladen</button>
-            <label class="backup-load">⬆️ Datei laden: <input type="file" id="importInput" accept=".json,application/json"></label>
+            <summary>📤 Backup of your study lists</summary>
+            <p class="backup-text">Download your lists as a file to keep them or take them to another computer.</p>
+            <button id="exportBtn" class="btn-primary" type="button">⬇️ Download lists</button>
+            <label class="backup-load">⬆️ Load file: <input type="file" id="importInput" accept=".json,application/json"></label>
             <div id="backupMsg" class="arcade-info" role="status"></div>
         </details>
 
@@ -406,8 +407,8 @@
                 <h3><img class="title-bird" data-skin="bird" src="flappybird.svg" alt=""> Flappy Bird</h3>
                 <canvas id="flappyCanvas" width="320" height="420"></canvas>
                 <div id="flappyInfo" class="arcade-info"></div>
-                <button id="flappyPlayBtn" class="btn-primary" style="display:none;">Nochmal (50 Punkte)</button>
-                <button id="flappyCloseBtn" class="btn-secondary">Schließen</button>
+                <button id="flappyPlayBtn" class="btn-primary" style="display:none;">Again (50 points)</button>
+                <button id="flappyCloseBtn" class="btn-secondary">Close</button>
             </div>
         </div>
 
@@ -416,41 +417,41 @@
                 <h3><img class="title-bird" src="wave.svg" alt=""> Wave</h3>
                 <canvas id="waveCanvas" width="480" height="320"></canvas>
                 <div id="waveInfo" class="arcade-info"></div>
-                <button id="wavePlayBtn" class="btn-primary" style="display:none;">Nochmal (50 Punkte)</button>
-                <button id="waveCloseBtn" class="btn-secondary">Schließen</button>
+                <button id="wavePlayBtn" class="btn-primary" style="display:none;">Again (50 points)</button>
+                <button id="waveCloseBtn" class="btn-secondary">Close</button>
             </div>
         </div>
 
         <div id="dinoModal" class="modal" style="display:none;">
             <div class="modal-box">
-                <h3><img class="title-bird" data-skin="dino" src="dino.svg" alt=""> Dino-Sprung</h3>
+                <h3><img class="title-bird" data-skin="dino" src="dino.svg" alt=""> Dino Jump</h3>
                 <canvas id="dinoCanvas" width="480" height="200"></canvas>
                 <div id="dinoInfo" class="arcade-info"></div>
-                <button id="dinoPlayBtn" class="btn-primary" style="display:none;">Nochmal (50 Punkte)</button>
-                <button id="dinoCloseBtn" class="btn-secondary">Schließen</button>
+                <button id="dinoPlayBtn" class="btn-primary" style="display:none;">Again (50 points)</button>
+                <button id="dinoCloseBtn" class="btn-secondary">Close</button>
             </div>
         </div>
     </div>
 
-    <script src="flight.js?v=kreuz2"></script>
-    <script src="app.js?v=kreuz2"></script>
-    <script src="profiles.js?v=kreuz2"></script>
-    <script src="expand.js?v=kreuz2"></script>
-    <script src="advent.js?v=kreuz2"></script>
-    <script src="daily.js?v=kreuz2"></script>
-    <script src="seasons.js?v=kreuz2"></script>
-    <script src="gamebg.js?v=kreuz2"></script>
-    <script src="extras.js?v=kreuz2"></script>
-    <script src="flags.js?v=kreuz2"></script>
-    <script src="capitals.js?v=kreuz2"></script>
-    <script src="planes.js?v=kreuz2"></script>
-    <script src="airlines.js?v=kreuz2"></script>
-    <script src="wordcheck.js?v=kreuz2"></script>
-    <script src="script.js?v=kreuz2"></script>
-    <script src="flappy.js?v=kreuz2"></script>
-    <script src="wave.js?v=kreuz2"></script>
-    <script src="dino.js?v=kreuz2"></script>
-    <script src="backup.js?v=kreuz2"></script>
-    <script src="music.js?v=kreuz2"></script>
+    <script src="flight.js?v=flug26"></script>
+    <script src="app.js?v=flug26"></script>
+    <script src="profiles.js?v=flug26"></script>
+    <script src="expand.js?v=flug26"></script>
+    <script src="advent.js?v=flug26"></script>
+    <script src="daily.js?v=flug26"></script>
+    <script src="seasons.js?v=flug26"></script>
+    <script src="gamebg.js?v=flug26"></script>
+    <script src="extras.js?v=flug26"></script>
+    <script src="flags.js?v=flug26"></script>
+    <script src="capitals.js?v=flug26"></script>
+    <script src="planes.js?v=flug26"></script>
+    <script src="airlines.js?v=flug26"></script>
+    <script src="wordcheck.js?v=flug26"></script>
+    <script src="script.js?v=flug26"></script>
+    <script src="flappy.js?v=flug26"></script>
+    <script src="wave.js?v=flug26"></script>
+    <script src="dino.js?v=flug26"></script>
+    <script src="backup.js?v=flug26"></script>
+    <script src="music.js?v=flug26"></script>
 </body>
 </html>

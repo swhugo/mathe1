@@ -3,30 +3,30 @@
 
 // Die erste Ausgabe (2026). Tag, Shop-Bereich, Kennung, Name, Wert (wie im Shop), Bild auf dem offenen Türchen
 const FIRST_EDITION = [
-    [1, 'confetti', 'confetti-snow', 'Schneeflocken', '❄️', '❄️'],
-    [2, 'wave', 'wave-ice', 'Eisblau', '#bfefff', '🧊'],
-    [3, 'avatar', 'avatar-penguin', 'Pinguin', '🐧', '🐧'],
-    [4, 'bird', 'bird-candy', 'Zuckerstange', 'flappybird-candy.svg', '🍬'],
-    [5, 'dino', 'dino-ice', 'Eis-Dino', 'dino-ice.svg', '🦕'],
-    [6, 'avatar', 'avatar-santa', 'Nikolaus', '🎅', '🎅'],
-    [7, 'confetti', 'confetti-presents', 'Geschenke', '🎁', '🎁'],
-    [8, 'wave', 'wave-silver', 'Silber', '#d9dde8', '🥈'],
-    [9, 'avatar', 'avatar-elf', 'Wichtel', '🧝', '🧝'],
-    [10, 'bird', 'bird-ice', 'Eisvogel', 'flappybird-ice.svg', '🐦'],
-    [11, 'dino', 'dino-candy', 'Bonbon-Dino', 'dino-candy.svg', '🍭'],
-    [12, 'avatar', 'avatar-snowman', 'Schneemann', '⛄', '⛄'],
-    [13, 'background', 'bg-gingerbread', 'Lebkuchen', 'gingerbread', '🍪'],
-    [14, 'confetti', 'confetti-cookies', 'Plätzchen', '🍪', '🥠'],
-    [15, 'avatar', 'avatar-polarbear', 'Eisbär', '🐻‍❄️', '🐻‍❄️'],
-    [16, 'bird', 'bird-elf', 'Wichtelvogel', 'flappybird-elf.svg', '🌿'],
-    [17, 'wave', 'wave-aurora', 'Nordlicht', '#7dffb2', '✨'],
-    [18, 'background', 'bg-aurora', 'Polarlicht', 'aurora', '🌌'],
-    [19, 'avatar', 'avatar-mrsclaus', 'Weihnachtsfrau', '🤶', '🤶'],
-    [20, 'dino', 'dino-tree', 'Tannen-Dino', 'dino-tree.svg', '🌲'],
-    [21, 'avatar', 'avatar-angel', 'Engel', '👼', '👼'],
-    [22, 'avatar', 'avatar-deer', 'Rentier', '🦌', '🦌'],
-    [23, 'bird', 'bird-golden', 'Goldvogel', 'flappybird-golden.svg', '🏅'],
-    [24, 'background', 'bg-christmas', 'Weihnachten', 'christmas', '🎄']
+    [1, 'confetti', 'confetti-snow', 'Snowflakes', '❄️', '❄️'],
+    [2, 'wave', 'wave-ice', 'Ice blue', '#bfefff', '🧊'],
+    [3, 'avatar', 'avatar-penguin', 'Penguin', '🐧', '🐧'],
+    [4, 'bird', 'bird-candy', 'Candy cane', 'flappybird-candy.svg', '🍬'],
+    [5, 'dino', 'dino-ice', 'Ice dino', 'dino-ice.svg', '🦕'],
+    [6, 'avatar', 'avatar-santa', 'Santa', '🎅', '🎅'],
+    [7, 'confetti', 'confetti-presents', 'Presents', '🎁', '🎁'],
+    [8, 'wave', 'wave-silver', 'Silver', '#d9dde8', '🥈'],
+    [9, 'avatar', 'avatar-elf', 'Elf', '🧝', '🧝'],
+    [10, 'bird', 'bird-ice', 'Kingfisher', 'flappybird-ice.svg', '🐦'],
+    [11, 'dino', 'dino-candy', 'Candy dino', 'dino-candy.svg', '🍭'],
+    [12, 'avatar', 'avatar-snowman', 'Snowman', '⛄', '⛄'],
+    [13, 'background', 'bg-gingerbread', 'Gingerbread', 'gingerbread', '🍪'],
+    [14, 'confetti', 'confetti-cookies', 'Cookies', '🍪', '🥠'],
+    [15, 'avatar', 'avatar-polarbear', 'Polar bear', '🐻‍❄️', '🐻‍❄️'],
+    [16, 'bird', 'bird-elf', 'Elf bird', 'flappybird-elf.svg', '🌿'],
+    [17, 'wave', 'wave-aurora', 'Northern lights', '#7dffb2', '✨'],
+    [18, 'background', 'bg-aurora', 'Polar light', 'aurora', '🌌'],
+    [19, 'avatar', 'avatar-mrsclaus', 'Mrs Claus', '🤶', '🤶'],
+    [20, 'dino', 'dino-tree', 'Tree dino', 'dino-tree.svg', '🌲'],
+    [21, 'avatar', 'avatar-angel', 'Angel', '👼', '👼'],
+    [22, 'avatar', 'avatar-deer', 'Reindeer', '🦌', '🦌'],
+    [23, 'bird', 'bird-golden', 'Golden bird', 'flappybird-golden.svg', '🏅'],
+    [24, 'background', 'bg-christmas', 'Christmas', 'christmas', '🎄']
 ].map(([day, type, id, name, value, icon]) => ({ day, type, id, name, value, icon }));
 
 // --- Neue Ausgaben ab 2027 werden aus diesen Vorräten zusammengestellt ---
@@ -35,19 +35,19 @@ const FIRST_EDITION = [
 
     const list = text => text.split(';').map(entry => entry.split(' '));
     // je 8 Avatare und 3 Konfetti-Sorten pro Jahr
-    const AVATARS = list('🦉 Eule;🐺 Wolf;🦝 Waschbär;🐨 Koala;🦔 Igel;🐿️ Eichhörnchen;🦦 Otter;🦥 Faultier;' +
-        '🐯 Tiger;🦒 Giraffe;🐘 Elefant;🦓 Zebra;🐵 Affe;🦛 Nilpferd;🦏 Nashorn;🐊 Krokodil;' +
-        '🐙 Krake;🦈 Hai;🐬 Delfin;🐳 Wal;🐢 Schildkröte;🦀 Krabbe;🐠 Tropenfisch;🦭 Robbe;' +
-        '🦚 Pfau;🦜 Papagei;🦩 Flamingo;🦢 Schwan;🐝 Biene;🦋 Schmetterling;🐞 Marienkäfer;🐌 Schnecke;' +
-        '🦖 T-Rex;👽 Alien;👻 Geist;🤠 Cowboy;🦸 Superheld;🧚 Fee;🧜 Meerwesen;🧞 Flaschengeist;' +
-        '🤴 Prinz;👸 Prinzessin;🧛 Vampir;🧟 Zombie;🕵️ Detektiv;👮 Polizei;🧑‍🚒 Feuerwehr;🧑‍🍳 Koch;' +
-        '🐰 Hase;🐹 Hamster;🐮 Kuh;🐷 Schwein;🐴 Pferd;🐑 Schaf;🐓 Hahn;🦆 Ente;' +
-        '🍄 Pilz;🌵 Kaktus;🌻 Sonnenblume;🎃 Kürbis;🌙 Mond;🌞 Sonne;🌈 Regenbogen;⚡ Blitz');
-    const CONFETTI = list('🍀 Kleeblätter;🌸 Blüten;🍁 Herbstlaub;💎 Diamanten;🍓 Erdbeeren;🍩 Donuts;🧁 Muffins;🍭 Lutscher;' +
-        '🔔 Glocken;🌟 Funkelsterne;🚀 Raketen;🎵 Noten;🏆 Pokale;👑 Krönchen;🦋 Falter;🐾 Pfoten;' +
-        '🍉 Melonen;🍌 Bananen;🍦 Eiscreme;🎲 Würfel;⚡ Blitze;🔥 Flammen;💜 Lila-Herzen;🌈 Regenbögen');
-    const SCENES = list('❄️ Schneenacht;⭐ Sternenhimmel;🎄 Tannenwald;🔔 Glockenklang;🌙 Mondnacht;✨ Zauberland;🍬 Zuckerland;🕯️ Kerzenschein');
-    const COLORS = ['Rubin', 'Orange', 'Sonnen', 'Limetten', 'Smaragd', 'Türkis', 'Saphir', 'Nacht', 'Veilchen', 'Beeren'];
+    const AVATARS = list('🦉 Owl;🐺 Wolf;🦝 Raccoon;🐨 Koala;🦔 Hedgehog;🐿️ Squirrel;🦦 Otter;🦥 Sloth;' +
+        '🐯 Tiger;🦒 Giraffe;🐘 Elephant;🦓 Zebra;🐵 Monkey;🦛 Hippo;🦏 Rhino;🐊 Crocodile;' +
+        '🐙 Octopus;🦈 Shark;🐬 Dolphin;🐳 Whale;🐢 Turtle;🦀 Crab;🐠 Tropical-fish;🦭 Seal;' +
+        '🦚 Peacock;🦜 Parrot;🦩 Flamingo;🦢 Swan;🐝 Bee;🦋 Butterfly;🐞 Ladybug;🐌 Snail;' +
+        '🦖 T-Rex;👽 Alien;👻 Ghost;🤠 Cowboy;🦸 Superhero;🧚 Fairy;🧜 Merperson;🧞 Genie;' +
+        '🤴 Prince;👸 Princess;🧛 Vampire;🧟 Zombie;🕵️ Detective;👮 Police;🧑‍🚒 Firefighter;🧑‍🍳 Chef;' +
+        '🐰 Rabbit;🐹 Hamster;🐮 Cow;🐷 Pig;🐴 Horse;🐑 Sheep;🐓 Rooster;🦆 Duck;' +
+        '🍄 Mushroom;🌵 Cactus;🌻 Sunflower;🎃 Pumpkin;🌙 Moon;🌞 Sun;🌈 Rainbow;⚡ Lightning');
+    const CONFETTI = list('🍀 Clovers;🌸 Blossoms;🍁 Autumn-leaves;💎 Diamonds;🍓 Strawberries;🍩 Donuts;🧁 Muffins;🍭 Lollipops;' +
+        '🔔 Bells;🌟 Sparkle-stars;🚀 Rockets;🎵 Notes;🏆 Trophies;👑 Crowns;🦋 Moths;🐾 Paws;' +
+        '🍉 Melons;🍌 Bananas;🍦 Ice-cream;🎲 Dice;⚡ Bolts;🔥 Flames;💜 Purple-hearts;🌈 Rainbows');
+    const SCENES = list('❄️ Snowy-night;⭐ Starry-sky;🎄 Fir-forest;🔔 Bell-chime;🌙 Moonlit-night;✨ Magic-land;🍬 Candy-land;🕯️ Candlelight');
+    const COLORS = ['Ruby', 'Orange', 'Sun', 'Lime', 'Emerald', 'Turquoise', 'Sapphire', 'Night', 'Violet', 'Berry'];
 
     // Pixelbilder: x, y, Breite, Farbe
     const BIRD = ["5,0,6,#533846","3,1,2,#533846","5,1,3,#f8d820","8,1,1,#533846","9,1,2,#ffffff","11,1,1,#533846","2,2,1,#533846","3,2,4,#f8d820","7,2,1,#533846","8,2,4,#ffffff","12,2,1,#533846","1,3,1,#533846","2,3,5,#f8d820","7,3,1,#533846","8,3,3,#ffffff","11,3,1,#533846","12,3,1,#ffffff","13,3,1,#533846","1,4,4,#533846","5,4,2,#f8d820","7,4,1,#533846","8,4,3,#ffffff","11,4,1,#533846","12,4,1,#ffffff","13,4,1,#533846","0,5,1,#533846","1,5,4,#ffffff","5,5,1,#533846","6,5,2,#f8d820","8,5,1,#533846","9,5,4,#ffffff","13,5,1,#533846","0,6,1,#533846","1,6,5,#ffffff","6,6,1,#533846","7,6,3,#f8d820","10,6,6,#533846","0,7,1,#533846","1,7,3,#ffffff","4,7,2,#533846","6,7,3,#f8d820","9,7,1,#533846","10,7,6,#f05828","16,7,1,#533846","1,8,3,#533846","4,8,4,#e89820","8,8,1,#f8d820","9,8,1,#533846","10,8,1,#f05828","11,8,6,#533846","2,9,1,#533846","3,9,6,#e89820","9,9,1,#533846","10,9,5,#f05828","15,9,1,#533846","3,10,2,#533846","5,10,6,#e89820","11,10,4,#533846","5,11,6,#533846"];
@@ -101,10 +101,10 @@ const FIRST_EDITION = [
             if (type === 'bird') {
                 const value = picture(BIRD, [51, 36], '0 0 17 12',
                     { '#f8d820': color(hue, 0.62), '#e89820': color(hue, 0.4), '#f05828': color((hue + 180) % 360, 0.55) });
-                return gift(`${colorName}vogel`, value, '🐦');
+                return gift(`${colorName} bird`, value, '🐦');
             }
-            if (type === 'dino') return gift(`${colorName}-Dino`, picture(DINO, [40, 40], '0 0 20 20', { '#3d3d3d': color(hue, 0.4) }), '🦕');
-            if (type === 'wave') return gift(`${colorName}spur`, color(hue, 0.68), '〰️');
+            if (type === 'dino') return gift(`${colorName} dino`, picture(DINO, [40, 40], '0 0 20 20', { '#3d3d3d': color(hue, 0.4) }), '🦕');
+            if (type === 'wave') return gift(`${colorName} trail`, color(hue, 0.68), '〰️');
             const [symbol, name] = SCENES[(edition * 3 + number) % SCENES.length];
             return gift(name, background(hue, symbol), symbol);
         });
@@ -137,8 +137,8 @@ window.createAdvent = function (core) {
     // Reihenfolge der Türchen im Kalender (absichtlich durcheinander)
     const ORDER = [7, 18, 3, 12, 21, 1, 15, 9, 24, 5, 20, 11, 2, 16, 23, 8, 13, 4, 19, 10, 22, 6, 17, 14];
     const SECTIONS = {
-        avatar: 'Avatar', bird: 'Flappy-Bird-Farbe', wave: 'Wave-Spur', dino: 'Dino-Farbe',
-        confetti: 'Konfetti', background: 'Hintergrund'
+        avatar: 'Avatar', bird: 'Flappy Bird color', wave: 'Wave trail', dino: 'Dino color',
+        confetti: 'Confetti', background: 'Background'
     };
     const $ = id => document.getElementById(id);
 
@@ -174,12 +174,12 @@ window.createAdvent = function (core) {
         const now = new Date();
         if (now.getMonth() !== 11) return;
         if (day > now.getDate()) {
-            $('adventMsg').textContent = `Dieses Türchen öffnet sich am ${day}. Dezember.`;
+            $('adventMsg').textContent = `This door opens on December ${day}.`;
             return;
         }
         const doors = opened();
         if (doors[day]) {
-            $('adventMsg').textContent = `Türchen ${day}: ${doors[day]}`;
+            $('adventMsg').textContent = `Door ${day}: ${doors[day]}`;
             return;
         }
         if (core.isBlocked()) return;
@@ -191,9 +191,9 @@ window.createAdvent = function (core) {
         doors[day] = description;
         core.reward();
         $('adventMsg').textContent = isNew
-            ? `🎁 Limitierte Edition: ${description}! Im Shop aktivieren.`
-            : `🎁 ${description} – das hast du schon.`;
-        if (isNew) core.announce(icon, 'Limitierte Edition!', `${name} (${SECTIONS[type]})`);
+            ? `🎁 Limited edition: ${description}! Activate it in the shop.`
+            : `🎁 ${description} – you already have this.`;
+        if (isNew) core.announce(icon, 'Limited edition!', `${name} (${SECTIONS[type]})`);
     }
 
     function render() {
@@ -203,7 +203,7 @@ window.createAdvent = function (core) {
         if (!december) return;
 
         const doors = opened();
-        $('adventTitle').textContent = `🎄 Adventskalender ${now.getFullYear()}`;
+        $('adventTitle').textContent = `🎄 Advent calendar ${now.getFullYear()}`;
         const grid = $('adventDoors');
         grid.textContent = '';
         ORDER.forEach(day => {
@@ -213,7 +213,7 @@ window.createAdvent = function (core) {
             const state = doors[day] ? 'opened' : day <= now.getDate() ? 'ready' : 'locked';
             door.className = 'advent-door ' + state;
             door.textContent = state === 'opened' ? gift(day).icon : day;
-            door.title = state === 'ready' ? 'Öffne mich!' : '';
+            door.title = state === 'ready' ? 'Open me!' : '';
             door.addEventListener('click', () => open(day));
             grid.appendChild(door);
         });

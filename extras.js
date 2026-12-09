@@ -17,138 +17,138 @@ window.createExtras = function (core) {
 
     const SHOP = {
         avatar: {
-            title: 'Avatar für dein Profil',
+            title: 'Avatar for your profile',
             items: [
-                { id: 'avatar-smile', name: 'Lächeln', price: 0, value: '🙂' },
-                { id: 'avatar-cat', name: 'Katze', price: 110, value: '🐱' },
-                { id: 'avatar-dog', name: 'Hund', price: 110, value: '🐶' },
-                { id: 'avatar-frog', name: 'Frosch', price: 115, value: '🐸' },
-                { id: 'avatar-fox', name: 'Fuchs', price: 120, value: '🦊' },
+                { id: 'avatar-smile', name: 'Smile', price: 0, value: '🙂' },
+                { id: 'avatar-cat', name: 'Cat', price: 110, value: '🐱' },
+                { id: 'avatar-dog', name: 'Dog', price: 110, value: '🐶' },
+                { id: 'avatar-frog', name: 'Frog', price: 115, value: '🐸' },
+                { id: 'avatar-fox', name: 'Fox', price: 120, value: '🦊' },
                 { id: 'avatar-panda', name: 'Panda', price: 125, value: '🐼' },
-                { id: 'avatar-robot', name: 'Roboter', price: 130, value: '🤖' },
-                { id: 'avatar-lion', name: 'Löwe', price: 135, value: '🦁' },
+                { id: 'avatar-robot', name: 'Robot', price: 130, value: '🤖' },
+                { id: 'avatar-lion', name: 'Lion', price: 135, value: '🦁' },
                 { id: 'avatar-ninja', name: 'Ninja', price: 140, value: '🥷' },
                 { id: 'avatar-astronaut', name: 'Astronaut', price: 150, value: '🧑‍🚀' },
-                { id: 'avatar-wizard', name: 'Zauberer', price: 160, value: '🧙' },
-                { id: 'avatar-unicorn', name: 'Einhorn', price: 175, value: '🦄' },
-                { id: 'avatar-dragon', name: 'Drache', price: 200, value: '🐉' },
-                { id: 'avatar-crown', name: 'Krone', price: 250, value: '👑' }
+                { id: 'avatar-wizard', name: 'Wizard', price: 160, value: '🧙' },
+                { id: 'avatar-unicorn', name: 'Unicorn', price: 175, value: '🦄' },
+                { id: 'avatar-dragon', name: 'Dragon', price: 200, value: '🐉' },
+                { id: 'avatar-crown', name: 'Crown', price: 250, value: '👑' }
             ]
         },
         bird: {
-            title: 'Flappy Bird Farbe',
+            title: 'Flappy Bird color',
             items: [
-                { id: 'bird-yellow', name: 'Gelb', price: 0, value: 'flappybird.svg' },
-                { id: 'bird-red', name: 'Rot', price: 120, value: 'flappybird-red.svg' },
-                { id: 'bird-blue', name: 'Blau', price: 120, value: 'flappybird-blue.svg' },
-                { id: 'bird-green', name: 'Grün', price: 125, value: 'flappybird-green.svg' },
+                { id: 'bird-yellow', name: 'Yellow', price: 0, value: 'flappybird.svg' },
+                { id: 'bird-red', name: 'Red', price: 120, value: 'flappybird-red.svg' },
+                { id: 'bird-blue', name: 'Blue', price: 120, value: 'flappybird-blue.svg' },
+                { id: 'bird-green', name: 'Green', price: 125, value: 'flappybird-green.svg' },
                 { id: 'bird-pink', name: 'Pink', price: 130, value: 'flappybird-pink.svg' },
-                { id: 'bird-purple', name: 'Lila', price: 135, value: 'flappybird-purple.svg' },
-                { id: 'bird-black', name: 'Schwarz', price: 150, value: 'flappybird-black.svg' }
+                { id: 'bird-purple', name: 'Purple', price: 135, value: 'flappybird-purple.svg' },
+                { id: 'bird-black', name: 'Black', price: 150, value: 'flappybird-black.svg' }
             ]
         },
         wave: {
-            title: 'Wave Spur',
+            title: 'Wave trail',
             items: [
-                { id: 'wave-cyan', name: 'Türkis', price: 0, value: '#00f0ff' },
+                { id: 'wave-cyan', name: 'Turquoise', price: 0, value: '#00f0ff' },
                 { id: 'wave-pink', name: 'Pink', price: 120, value: '#ff4fd8' },
-                { id: 'wave-green', name: 'Grün', price: 120, value: '#39ff14' },
+                { id: 'wave-green', name: 'Green', price: 120, value: '#39ff14' },
                 { id: 'wave-orange', name: 'Orange', price: 125, value: '#ff8c1a' },
-                { id: 'wave-red', name: 'Rot', price: 125, value: '#ff3b3b' },
+                { id: 'wave-red', name: 'Red', price: 125, value: '#ff3b3b' },
                 { id: 'wave-gold', name: 'Gold', price: 130, value: '#ffd700' },
-                { id: 'wave-white', name: 'Weiß', price: 140, value: '#ffffff' }
+                { id: 'wave-white', name: 'White', price: 140, value: '#ffffff' }
             ]
         },
         dino: {
-            title: 'Dino Farbe',
+            title: 'Dino color',
             items: [
-                { id: 'dino-grey', name: 'Grau', price: 0, value: 'dino.svg' },
-                { id: 'dino-green', name: 'Grün', price: 120, value: 'dino-green.svg' },
-                { id: 'dino-blue', name: 'Blau', price: 120, value: 'dino-blue.svg' },
-                { id: 'dino-red', name: 'Rot', price: 125, value: 'dino-red.svg' },
-                { id: 'dino-purple', name: 'Lila', price: 130, value: 'dino-purple.svg' },
+                { id: 'dino-grey', name: 'Grey', price: 0, value: 'dino.svg' },
+                { id: 'dino-green', name: 'Green', price: 120, value: 'dino-green.svg' },
+                { id: 'dino-blue', name: 'Blue', price: 120, value: 'dino-blue.svg' },
+                { id: 'dino-red', name: 'Red', price: 125, value: 'dino-red.svg' },
+                { id: 'dino-purple', name: 'Purple', price: 130, value: 'dino-purple.svg' },
                 { id: 'dino-gold', name: 'Gold', price: 160, value: 'dino-gold.svg' }
             ]
         },
         gamebg: {
-            title: 'Hintergrund für die Spiele',
+            title: 'Background for the games',
             items: [
                 { id: 'gamebg-standard', name: 'Normal', price: 0, value: 'standard' },
-                { id: 'gamebg-night', name: 'Nacht', price: 130, value: 'night' },
-                { id: 'gamebg-sunset', name: 'Abendrot', price: 130, value: 'sunset' },
-                { id: 'gamebg-water', name: 'Meer', price: 140, value: 'water' },
-                { id: 'gamebg-forest', name: 'Wald', price: 140, value: 'forest' },
-                { id: 'gamebg-space', name: 'Weltall', price: 150, value: 'space' },
-                { id: 'gamebg-volcano', name: 'Vulkan', price: 160, value: 'volcano' }
+                { id: 'gamebg-night', name: 'Night', price: 130, value: 'night' },
+                { id: 'gamebg-sunset', name: 'Sunset glow', price: 130, value: 'sunset' },
+                { id: 'gamebg-water', name: 'Sea', price: 140, value: 'water' },
+                { id: 'gamebg-forest', name: 'Forest', price: 140, value: 'forest' },
+                { id: 'gamebg-space', name: 'Space', price: 150, value: 'space' },
+                { id: 'gamebg-volcano', name: 'Volcano', price: 160, value: 'volcano' }
             ]
         },
         confetti: {
-            title: 'Konfetti',
+            title: 'Confetti',
             items: [
-                { id: 'confetti-colors', name: 'Bunt', price: 0, value: 'colors' },
-                { id: 'confetti-stars', name: 'Sterne', price: 125, value: '⭐' },
-                { id: 'confetti-hearts', name: 'Herzen', price: 125, value: '❤️' },
+                { id: 'confetti-colors', name: 'Colorful', price: 0, value: 'colors' },
+                { id: 'confetti-stars', name: 'Stars', price: 125, value: '⭐' },
+                { id: 'confetti-hearts', name: 'Hearts', price: 125, value: '❤️' },
                 { id: 'confetti-balloons', name: 'Ballons', price: 130, value: '🎈' },
                 { id: 'confetti-pizza', name: 'Pizza', price: 140, value: '🍕' },
-                { id: 'confetti-football', name: 'Fußbälle', price: 140, value: '⚽' }
+                { id: 'confetti-football', name: 'Footballs', price: 140, value: '⚽' }
             ]
         },
         music: {
-            title: 'Musik',
+            title: 'Music',
             items: [
-                { id: 'music-calm', name: 'Ruhig', price: 0, value: 'calm', icon: '🎵' },
-                { id: 'music-happy', name: 'Fröhlich', price: 130, value: 'happy', icon: '😄' },
-                { id: 'music-space', name: 'Weltraum', price: 140, value: 'space', icon: '🚀' },
-                { id: 'music-arcade', name: 'Videospiel', price: 150, value: 'arcade', icon: '🕹️' },
-                { id: 'music-winter', name: 'Winterglocken', price: 160, value: 'winter', icon: '🔔' },
-                { id: 'music-adventure', name: 'Abenteuer', price: 180, value: 'adventure', icon: '🗺️' },
+                { id: 'music-calm', name: 'Calm', price: 0, value: 'calm', icon: '🎵' },
+                { id: 'music-happy', name: 'Happy', price: 130, value: 'happy', icon: '😄' },
+                { id: 'music-space', name: 'Outer space', price: 140, value: 'space', icon: '🚀' },
+                { id: 'music-arcade', name: 'Video game', price: 150, value: 'arcade', icon: '🕹️' },
+                { id: 'music-winter', name: 'Winter bells', price: 160, value: 'winter', icon: '🔔' },
+                { id: 'music-adventure', name: 'Adventure', price: 180, value: 'adventure', icon: '🗺️' },
                 { id: 'music-lofi', name: 'Lo-Fi Chill', price: 190, value: 'lofi', icon: '☕' },
                 { id: 'music-disco', name: 'Disco', price: 220, value: 'disco', icon: '🪩' },
                 { id: 'music-techno', name: 'Techno', price: 250, value: 'techno', icon: '🎧' },
                 { id: 'music-rock', name: 'Rock', price: 280, value: 'rock', icon: '🎸' },
-                { id: 'music-christmas', name: 'Frohe Weihnachten', price: 1500, value: 'christmas', icon: '🎄', special: true }
+                { id: 'music-christmas', name: 'Merry Christmas', price: 1500, value: 'christmas', icon: '🎄', special: true }
             ]
         },
         background: {
-            title: 'Hintergrund',
+            title: 'Background',
             items: [
-                { id: 'bg-planes', name: 'Flugzeuge', price: 0, value: 'planes' },
+                { id: 'bg-planes', name: 'Planes', price: 0, value: 'planes' },
                 { id: 'bg-normal', name: 'Normal', price: 0, value: 'normal' },
-                { id: 'bg-space', name: 'Weltall', price: 130, value: 'space' },
-                { id: 'bg-water', name: 'Unter Wasser', price: 130, value: 'water' },
-                { id: 'bg-sunset', name: 'Sonnenuntergang', price: 130, value: 'sunset' },
-                { id: 'bg-forest', name: 'Wald', price: 140, value: 'forest' },
-                { id: 'bg-snow', name: 'Schnee', price: 140, value: 'snow' },
-                { id: 'bg-candy', name: 'Süßigkeiten', price: 150, value: 'candy' },
-                { id: 'bg-rainbow', name: 'Regenbogen', price: 180, value: 'rainbow' },
+                { id: 'bg-space', name: 'Space', price: 130, value: 'space' },
+                { id: 'bg-water', name: 'Under water', price: 130, value: 'water' },
+                { id: 'bg-sunset', name: 'Sunset', price: 130, value: 'sunset' },
+                { id: 'bg-forest', name: 'Forest', price: 140, value: 'forest' },
+                { id: 'bg-snow', name: 'Snow', price: 140, value: 'snow' },
+                { id: 'bg-candy', name: 'Sweets', price: 150, value: 'candy' },
+                { id: 'bg-rainbow', name: 'Rainbow', price: 180, value: 'rainbow' },
                 // zwei Farbtöne (0–360) und ein Zeichen, gemalt von advent.js
                 ...[
-                    ['hearts', 'Herzen', 150, 330, 10, '❤️'],
-                    ['football', 'Fußball', 160, 110, 150, '⚽'],
-                    ['jungle', 'Dschungel', 160, 140, 80, '🌴'],
-                    ['pizza', 'Pizza-Party', 170, 15, 45, '🍕'],
+                    ['hearts', 'Hearts', 150, 330, 10, '❤️'],
+                    ['football', 'Football', 160, 110, 150, '⚽'],
+                    ['jungle', 'Jungle', 160, 140, 80, '🌴'],
+                    ['pizza', 'Pizza party', 170, 15, 45, '🍕'],
                     ['dinos', 'Dinoland', 180, 90, 30, '🦖'],
-                    ['unicorns', 'Einhornwelt', 190, 280, 200, '🦄'],
-                    ['galaxy', 'Galaxie', 200, 260, 320, '🪐'],
-                    ['volcano', 'Vulkan', 200, 0, 35, '🌋']
+                    ['unicorns', 'Unicorn world', 190, 280, 200, '🦄'],
+                    ['galaxy', 'Galaxy', 200, 260, 320, '🪐'],
+                    ['volcano', 'Volcano', 200, 0, 35, '🌋']
                 ].map(([key, name, price, hue, secondHue, symbol]) => (
                     { id: 'bg-' + key, name, price, value: window.limitedArt.background(hue, secondHue, symbol) }
                 )),
                 // Flugzeug-Abteilung: gezeichnete Muster (Himmelfarbe, Flugzeugfarbe)
                 ...[
-                    ['nightflight', 'Nachtflug', 150, '#0b1030', '#ffe680'],
-                    ['eveningsky', 'Abendhimmel', 150, '#e8734a', '#fff1d6'],
-                    ['pinksky', 'Rosa Wolken', 160, '#f08bb4', '#ffffff'],
-                    ['jetgreen', 'Tarnfarben', 170, '#4b5d3a', '#c9c39a'],
-                    ['blueprint', 'Bauplan', 180, '#14508c', '#9fd0ff'],
-                    ['goldjets', 'Goldflieger', 250, '#1c1c1c', '#ffcc33']
+                    ['nightflight', 'Night flight', 150, '#0b1030', '#ffe680'],
+                    ['eveningsky', 'Evening sky', 150, '#e8734a', '#fff1d6'],
+                    ['pinksky', 'Pink clouds', 160, '#f08bb4', '#ffffff'],
+                    ['jetgreen', 'Camouflage', 170, '#4b5d3a', '#c9c39a'],
+                    ['blueprint', 'Blueprint', 180, '#14508c', '#9fd0ff'],
+                    ['goldjets', 'Gold flyers', 250, '#1c1c1c', '#ffcc33']
                 ].map(([key, name, price, sky, color]) => (
                     { id: 'bg-' + key, name, price, value: planePattern(sky, color), hangar: 'pattern' }
                 )),
                 // Flugzeug-Abteilung: Fotos (gemeinfrei, im Ordner "hintergruende")
                 ...[
                     ['f22', 'F-22 Raptor'], ['f35', 'F-35'], ['f14', 'F-14 Tomcat'], ['sr71', 'SR-71 Blackbird'],
-                    ['a10', 'A-10 Duo'], ['b52', 'B-52'], ['c17', 'C-17 Staffel'], ['c5', 'C-5 Galaxy']
+                    ['a10', 'A-10 pair'], ['b52', 'B-52'], ['c17', 'C-17 squadron'], ['c5', 'C-5 Galaxy']
                 ].map(([key, name]) => (
                     { id: 'bg-photo-' + key, name, price: 300, value: `url("hintergruende/${key}.jpg") center / cover fixed #5a6b7d`, hangar: 'photo' }
                 ))
@@ -166,6 +166,39 @@ window.createExtras = function (core) {
             SHOP[type].items.push({ id, name, price: 0, value, advent: true });
         });
     }
+
+    // Das eigene Flugzeug für das Flugspiel (flight.js): Größe, Passagiere und Flugverhalten sind verschieden
+    SHOP.plane = {
+        title: '✈️ Your own plane',
+        items: [
+            { id: 'plane-jet', name: 'Standard jet', price: 0, value: 'jet' },
+            { id: 'plane-prop', name: 'Propeller plane', price: 150, value: 'prop' },
+            { id: 'plane-concorde', name: 'Supersonic jet', price: 450, value: 'concorde' },
+            { id: 'plane-jumbo', name: 'Jumbo jet', price: 600, value: 'jumbo' },
+            { id: 'plane-a380', name: 'Giant double-decker (A380)', price: 1000, value: 'a380' }
+        ]
+    };
+    SHOP.planecolor = {
+        title: '🎨 Plane color',
+        items: [
+            { id: 'color-standard', name: 'White and blue', price: 0, value: 'standard' },
+            { id: 'color-retro', name: 'Retro', price: 90, value: 'retro' },
+            { id: 'color-pink', name: 'Pink', price: 100, value: 'pink' },
+            { id: 'color-camo', name: 'Camouflage', price: 120, value: 'camo' },
+            { id: 'color-black', name: 'Black and orange', price: 150, value: 'black' },
+            { id: 'color-gold', name: 'Gold', price: 250, value: 'gold' },
+            { id: 'color-rainbow', name: 'Rainbow', price: 300, value: 'rainbow' }
+        ]
+    };
+
+    // Your seat in the cockpit: the co-pilot is helped by an AI captain, the captain flies alone and earns more stars
+    SHOP.rank = {
+        title: '👨‍✈️ Your seat in the cockpit',
+        items: [
+            { id: 'rank-copilot', name: 'Co-pilot (right seat, AI captain helps)', price: 0, value: 'copilot', icon: '🧑‍✈️' },
+            { id: 'rank-captain', name: 'Captain (left seat, +25% stars)', price: 700, value: 'captain', icon: '👨‍✈️' }
+        ]
+    };
 
     addAdventYear(2026);
 
@@ -208,22 +241,22 @@ window.createExtras = function (core) {
     const subjectCount = (d, subject) => d.subjects[subject] || 0;
 
     const BADGES = [
-        { id: 'first', icon: '🌱', name: 'Erster Treffer', text: '1 richtige Antwort', done: d => d.total >= 1 },
-        { id: 'ten', icon: '🐝', name: 'Fleißig', text: '30 richtige Antworten', done: d => d.total >= 30 },
-        { id: 'hundred', icon: '💯', name: 'Dreihundert', text: '300 richtige Antworten', done: d => d.total >= 300 },
-        { id: 'math', icon: '🧮', name: 'Mathe-Meister', text: '150 richtige in Mathe', done: d => subjectCount(d, 'mathe') >= 150 },
-        { id: 'french', icon: '🥐', name: 'Französisch-Meister', text: '150 richtige in Französisch', done: d => subjectCount(d, 'franzoesisch') >= 150 },
-        { id: 'english', icon: '☕', name: 'Englisch-Meister', text: '150 richtige in Englisch', done: d => subjectCount(d, 'englisch') >= 150 },
-        { id: 'german', icon: '📖', name: 'Deutsch-Meister', text: '150 richtige in Deutsch', done: d => subjectCount(d, 'deutsch') >= 150 },
-        { id: 'streak3', icon: '🔥', name: 'Dranbleiber', text: '5 Tage in Folge geübt', done: d => d.streak >= 5 },
-        { id: 'streak7', icon: '🚀', name: 'Zwei ganze Wochen', text: '14 Tage in Folge geübt', done: d => d.streak >= 14 },
-        { id: 'perfect', icon: '💎', name: 'Fehlerfrei', text: 'Eine Liste mit mindestens 10 Wörtern ohne Fehler', done: d => d.perfect },
-        { id: 'shopper', icon: '🛍️', name: 'Erster Einkauf', text: 'Etwas im Shop gekauft', done: d => d.owned.some(id => !isAdventItem(id)) },
-        { id: 'flappy', icon: '🐤', name: 'Flappy-Profi', text: '25 Punkte in Flappy Bird', done: d => d.flappyBest >= 25 },
-        { id: 'wave', icon: '🌊', name: 'Wave-Profi', text: '100 Punkte in Wave', done: d => d.waveBest >= 100 }
-        , { id: 'geo', icon: '🌍', name: 'Weltreisende', text: '100 richtige in Geografie', done: d => subjectCount(d, 'geografie') >= 100 }
-        , { id: 'planes', icon: '✈️', name: 'Pilot', text: '100 richtige bei Flugzeugen', done: d => subjectCount(d, 'flugzeuge') >= 100 }
-        , { id: 'dino', icon: '🦖', name: 'Dino-Profi', text: '150 Punkte im Dino-Sprung', done: d => d.dinoBest >= 150 }
+        { id: 'first', icon: '🌱', name: 'First hit', text: '1 correct answer', done: d => d.total >= 1 },
+        { id: 'ten', icon: '🐝', name: 'Hard-working', text: '30 correct answers', done: d => d.total >= 30 },
+        { id: 'hundred', icon: '💯', name: 'Three hundred', text: '300 correct answers', done: d => d.total >= 300 },
+        { id: 'math', icon: '🧮', name: 'Math master', text: '150 correct in math', done: d => subjectCount(d, 'mathe') >= 150 },
+        { id: 'french', icon: '🥐', name: 'French master', text: '150 correct in French', done: d => subjectCount(d, 'franzoesisch') >= 150 },
+        { id: 'english', icon: '☕', name: 'English master', text: '150 correct in English', done: d => subjectCount(d, 'englisch') >= 150 },
+        { id: 'german', icon: '📖', name: 'German master', text: '150 correct in German', done: d => subjectCount(d, 'deutsch') >= 150 },
+        { id: 'streak3', icon: '🔥', name: 'Keeping at it', text: 'Practiced 5 days in a row', done: d => d.streak >= 5 },
+        { id: 'streak7', icon: '🚀', name: 'Two whole weeks', text: 'Practiced 14 days in a row', done: d => d.streak >= 14 },
+        { id: 'perfect', icon: '💎', name: 'No mistakes', text: 'A list with at least 10 words without a mistake', done: d => d.perfect },
+        { id: 'shopper', icon: '🛍️', name: 'First purchase', text: 'Bought something in the shop', done: d => d.owned.some(id => !isAdventItem(id)) },
+        { id: 'flappy', icon: '🐤', name: 'Flappy pro', text: '25 points in Flappy Bird', done: d => d.flappyBest >= 25 },
+        { id: 'wave', icon: '🌊', name: 'Wave pro', text: '100 points in Wave', done: d => d.waveBest >= 100 }
+        , { id: 'geo', icon: '🌍', name: 'World traveler', text: '100 correct in geography', done: d => subjectCount(d, 'geografie') >= 100 }
+        , { id: 'planes', icon: '✈️', name: 'Pilot', text: '100 correct about planes', done: d => subjectCount(d, 'flugzeuge') >= 100 }
+        , { id: 'dino', icon: '🦖', name: 'Dino pro', text: '150 points in Dino Jump', done: d => d.dinoBest >= 150 }
     ];
 
     const $ = id => document.getElementById(id);
@@ -231,11 +264,11 @@ window.createExtras = function (core) {
     function defaults() {
         return {
             total: 0, subjects: {}, streak: 0, lastDay: '', sound: true, perfect: false,
-            flappyBest: 0, waveBest: 0, dinoBest: 0, name: '', photo: '', owned: [], badges: [],
+            flappyBest: 0, waveBest: 0, dinoBest: 0, name: '', photo: '', owned: [], badges: [], flightUnlocked: 1, flightDay: '', flightToday: 0, flightRuns: 0, flightBank: 0, flightProgress: 0,
             daily: null, history: {},
             skins: {
                 avatar: 'avatar-smile', bird: 'bird-yellow', wave: 'wave-cyan', dino: 'dino-grey',
-                confetti: 'confetti-colors', background: 'bg-planes', music: 'music-calm', gamebg: 'gamebg-standard'
+                confetti: 'confetti-colors', background: 'bg-planes', music: 'music-calm', gamebg: 'gamebg-standard', plane: 'plane-jet', planecolor: 'color-standard', rank: 'rank-copilot'
             }
         };
     }
@@ -345,7 +378,7 @@ window.createExtras = function (core) {
     }
 
     function renderBadges() {
-        $('badgeTitle').textContent = `🏅 Abzeichen (${data.badges.length} von ${BADGES.length})`;
+        $('badgeTitle').textContent = `🏅 Badges (${data.badges.length} of ${BADGES.length})`;
         const list = $('badgeList');
         list.textContent = '';
         BADGES.forEach(b => {
@@ -396,6 +429,9 @@ window.createExtras = function (core) {
     }
 
     // --- Rabatt-Woche: 30 % auf alles im Shop, bis einschließlich SALE_UNTIL ---
+    const FLIGHT_DAILY_MAX = 100; // so viele Flugpunkte gibt es pro Tag
+    const FLIGHTS_FREE = 2;       // freie Flüge pro Tag
+    const ANSWERS_PER_FLIGHT = 50; // so viele richtige Antworten bringen einen Flug dazu
     const SALE_UNTIL = '2026-12-13'; // Sonntag
     const SALE_PERCENT = 30;
     function saleActive() {
@@ -420,14 +456,14 @@ window.createExtras = function (core) {
         big.className = 'sale-splash-big';
         big.textContent = SALE_PERCENT + ' % SALE';
         const text = document.createElement('p');
-        text.textContent = 'Alles im Shop ist günstiger! Nur bis Sonntag.';
+        text.textContent = 'Everything in the shop is cheaper! Only until Sunday.';
         const shopButton = document.createElement('button');
         shopButton.type = 'button';
-        shopButton.textContent = '🛒 Zum Shop';
+        shopButton.textContent = '🛒 To the shop';
         const closeButton = document.createElement('button');
         closeButton.type = 'button';
         closeButton.className = 'secondary';
-        closeButton.textContent = 'Später';
+        closeButton.textContent = 'Later';
         const close = () => overlay.remove();
         closeButton.addEventListener('click', close);
         shopButton.addEventListener('click', () => {
@@ -448,10 +484,10 @@ window.createExtras = function (core) {
         if (item.price > 0 && !data.owned.includes(item.id)) {
             const cost = buyPrice(item.price);
             if (core.getPoints() < cost) {
-                message.textContent = `Du brauchst ${cost} Punkte (du hast ${core.getPoints()}).`;
+                message.textContent = `You need ${cost} points (you have ${core.getPoints()}).`;
                 return;
             }
-            if (!confirm(`${item.name} für ${cost} Punkte kaufen?`)) return;
+            if (!confirm(`Buy ${item.name} for ${cost} points?`)) return;
             if (!core.spendPoints(cost)) return;
             data.owned.push(item.id);
         }
@@ -465,6 +501,22 @@ window.createExtras = function (core) {
 
     // Kleines Vorschaubild für einen Artikel
     function preview(type, item) {
+        if ((type === 'plane' || type === 'planecolor') && window.drawFlightPlane) {
+            const picture = document.createElement('canvas');
+            picture.className = 'shop-preview scene';
+            picture.width = 140;
+            picture.height = 80;
+            const context = picture.getContext('2d');
+            context.fillStyle = '#7fc4f0';
+            context.fillRect(0, 0, 140, 80);
+            context.translate(64, 50);
+            window.drawFlightPlane(context, {
+                model: type === 'plane' ? item.value : selectedItem('plane').value,
+                color: window.flightColors[type === 'planecolor' ? item.value : selectedItem('planecolor').value],
+                letter: 'H', airline: '', zoom: 0.3, time: 0
+            });
+            return picture;
+        }
         if (type === 'gamebg' && item.value !== 'standard') {
             const picture = document.createElement('canvas');
             picture.className = 'shop-preview scene';
@@ -498,7 +550,7 @@ window.createExtras = function (core) {
         if (saleActive()) {
             const banner = document.createElement('div');
             banner.className = 'sale-banner';
-            banner.textContent = `🏷️ Rabatt-Woche: ${SALE_PERCENT} % auf alles im Shop! Nur bis Sonntag.`;
+            banner.textContent = `🏷️ Sale week: ${SALE_PERCENT}% off everything in the shop! Only until Sunday.`;
             shop.appendChild(banner);
         }
         renderSpecials(shop);
@@ -569,14 +621,14 @@ window.createExtras = function (core) {
         if (core.isBlocked() || !data.owned.includes(item.id)) return;
         // In einem zweiten Tab schon verkauft? Dann ist diese Seite veraltet und wird neu geladen.
         if (!load().owned.includes(item.id)) {
-            alert(`${item.name} hast du nicht mehr. Die Seite wird neu geladen.`);
+            alert(`You no longer have ${item.name}. The page will reload.`);
             location.reload();
             return;
         }
         const points = sellPrice(item.price);
-        const gone = item.season && !onSale.has(item.id) ? ' Du kannst es nicht zurückkaufen, weil die Saison vorbei ist!' : '';
-        const photo = item.id === PHOTO_ITEM ? ' Dein Profilbild wird gelöscht.' : '';
-        if (!confirm(`${item.name} für ${points} Punkte verkaufen?${photo}${gone}`)) return;
+        const gone = item.season && !onSale.has(item.id) ? ' You cannot buy it back because the season is over!' : '';
+        const photo = item.id === PHOTO_ITEM ? ' Your profile picture will be deleted.' : '';
+        if (!confirm(`Sell ${item.name} for ${points} points?${photo}${gone}`)) return;
         data.owned = data.owned.filter(id => id !== item.id);
         // war es gerade aktiv, gilt wieder das kostenlose
         if (item.id === PHOTO_ITEM) { data.photo = ''; delete data.photoLeft; }
@@ -584,7 +636,7 @@ window.createExtras = function (core) {
         save(); // zuerst merken, dass es weg ist, dann die Punkte geben
         core.addPoints(points);
         render();
-        $('sellMsg').textContent = `Verkauft! +${points} Punkte ⭐`;
+        $('sellMsg').textContent = `Sold! +${points} points ⭐`;
     }
 
     function itemPicture(type, item) {
@@ -610,11 +662,11 @@ window.createExtras = function (core) {
         const { type, item } = entry;
         detail.append(textElement('strong', `${item.name} (${type ? SHOP[type].title : 'The Specials'})`));
         if (item.price === 0) {
-            detail.append(textElement('p', '🎁 Das ist ein Geschenk aus dem Adventskalender. Geschenke kann man nicht verkaufen.'));
+            detail.append(textElement('p', '🎁 This is a gift from the advent calendar. Gifts cannot be sold.'));
             return;
         }
-        detail.append(textElement('p', `Preis im Shop: ${item.price} ⭐ – du bekommst ${sellPrice(item.price)} ⭐ zurück.`));
-        const button = textElement('button', `Verkaufen (+${sellPrice(item.price)} ⭐)`);
+        detail.append(textElement('p', `Shop price: ${item.price} ⭐ – you get ${sellPrice(item.price)} ⭐ back.`));
+        const button = textElement('button', `Sell (+${sellPrice(item.price)} ⭐)`);
         button.type = 'button';
         button.className = 'btn-primary';
         button.dataset.sell = item.id;
@@ -627,7 +679,7 @@ window.createExtras = function (core) {
         hall.textContent = '';
         const mine = myItems();
         if (mine.length === 0) {
-            const empty = textElement('p', 'Du hast noch nichts zum Verkaufen. Kaufe zuerst etwas im Shop.');
+            const empty = textElement('p', 'You have nothing to sell yet. Buy something in the shop first.');
             empty.className = 'sell-empty';
             hall.appendChild(empty);
         }
@@ -673,15 +725,15 @@ window.createExtras = function (core) {
         const points = Number($('giftPoints').value);
         if (core.isBlocked() || !name || !Number.isInteger(points) || points <= 0) return;
         if (points > core.getPoints()) {
-            message.textContent = `So viele Punkte hast du nicht (du hast ${core.getPoints()}).`;
+            message.textContent = `You do not have that many points (you have ${core.getPoints()}).`;
             return;
         }
-        if (!confirm(`${points} Punkte an „${name}“ verschenken? Der Code geht nur, wenn der Name genau stimmt.`)) return;
+        if (!confirm(`Give ${points} points to "${name}"? The code only works if the name is exactly right.`)) return;
         const id = Math.random().toString(36).slice(2, 8).toUpperCase().padEnd(6, '0');
         const code = `${points}-${id}-${giftCheck(points, id, name)}`;
         // zuerst die Punkte abziehen: ohne genug Punkte gibt es keinen Code
         if (!core.spendPoints(points)) {
-            message.textContent = `Du kannst nur Punkte verschenken, die du hast (du hast ${core.getPoints()}).`;
+            message.textContent = `You can only give points that you have (you have ${core.getPoints()}).`;
             return;
         }
         try {
@@ -690,12 +742,12 @@ window.createExtras = function (core) {
             writeSigned(SENT_KEY, [{ name, points, code }, ...readSigned(SENT_KEY)].slice(0, 10));
         } catch (e) {
             core.addPoints(points); // Code nicht gespeichert: Punkte zurück
-            message.textContent = 'Der Code konnte nicht gespeichert werden.';
+            message.textContent = 'The code could not be saved.';
             return;
         }
         $('giftForm').reset();
         render();
-        message.textContent = `Fertig! Schick diesen Code an ${name}: ${code}`;
+        message.textContent = `Done! Send this code to ${name}: ${code}`;
     });
 
     $('redeemForm').addEventListener('submit', event => {
@@ -703,26 +755,26 @@ window.createExtras = function (core) {
         const message = $('tradeMsg');
         if (core.isBlocked()) return;
         if (!data.name.trim()) {
-            message.textContent = 'Schreib zuerst oben deinen Namen in das Feld „Dein Name“.';
+            message.textContent = 'First write your name in the "Your name" field above.';
             return;
         }
         const code = $('redeemCode').value.replace(/\s/g, '').toUpperCase();
         const match = code.match(/^([1-9]\d{0,6})-([A-Z0-9]{6})-([A-Z0-9]{1,8})$/);
         const points = match ? Number(match[1]) : 0;
         if (!match || match[3] !== giftCheck(points, match[2], data.name)) {
-            message.textContent = `Dieser Code ist falsch oder nicht für „${data.name.trim()}“.`;
+            message.textContent = `This code is wrong or not for "${data.name.trim()}".`;
             return;
         }
         const used = readSigned(USED_KEY);
         if (used.includes(match[2])) {
-            message.textContent = 'Dieser Code wurde auf diesem Computer schon benutzt oder hier erstellt.';
+            message.textContent = 'This code was already used on this computer or was made here.';
             return;
         }
         try { writeSigned(USED_KEY, [...used, match[2]]); } catch (e) { return; }
         core.addPoints(points);
         $('redeemForm').reset();
         confetti(80);
-        message.textContent = `🎁 Du hast ${points} Punkte geschenkt bekommen!`;
+        message.textContent = `🎁 You were given ${points} points!`;
     });
 
     // die letzten Codes bleiben sichtbar, falls man sie nochmal schicken muss
@@ -730,14 +782,14 @@ window.createExtras = function (core) {
         const list = $('giftList');
         list.textContent = '';
         readSigned(SENT_KEY).forEach(({ name, points, code }) => {
-            const item = textElement('li', `${points} ⭐ für ${name}: ${code} `);
+            const item = textElement('li', `${points} ⭐ for ${name}: ${code} `);
             const remove = textElement('button', '✕');
             remove.type = 'button';
-            remove.title = 'Code aus der Liste löschen';
-            remove.setAttribute('aria-label', 'Code löschen');
+            remove.title = 'Delete code from the list';
+            remove.setAttribute('aria-label', 'Delete code');
             remove.className = 'gift-remove';
             remove.addEventListener('click', () => {
-                if (!confirm(`Den Code für ${name} aus der Liste löschen? Du bekommst keine Punkte zurück. Hat dein Freund den Code schon, kann er ihn trotzdem einlösen.`)) return;
+                if (!confirm(`Delete the code for ${name} from the list? You do not get the points back. If your friend already has the code, they can still redeem it.`)) return;
                 try { writeSigned(SENT_KEY, readSigned(SENT_KEY).filter(entry => entry.code !== code)); } catch (e) { return; }
                 renderGifts();
             });
@@ -756,7 +808,7 @@ window.createExtras = function (core) {
             const heading = document.createElement('h2');
             heading.textContent = `${icon} ${title} ${year}`;
             const until = document.createElement('p');
-            until.textContent = `Limitierte Edition – nur bis ${to.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })}!`;
+            until.textContent = `Limited edition – only until ${to.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}!`;
             const grid = document.createElement('div');
             grid.className = 'shop-grid';
             window.holidaySeasons.items(key, year).forEach(({ type, id }) => {
@@ -799,7 +851,7 @@ window.createExtras = function (core) {
                 item.className = entry.active ? 'active' : '';
                 const text = document.createElement('span');
                 text.textContent = `${['🥇', '🥈', '🥉'][index] || index + 1 + '.'} ${entry.photo ? '' : entry.avatar + ' '}` +
-                    `${entry.name} – ${entry.total} richtig, ${entry.points} ⭐`;
+                    `${entry.name} – ${entry.total} correct, ${entry.points} ⭐`;
                 if (entry.photo) item.appendChild(photoImage(entry.photo));
                 item.appendChild(text);
                 if (entry.active) {
@@ -812,9 +864,9 @@ window.createExtras = function (core) {
                     const remove = document.createElement('button');
                     remove.type = 'button';
                     remove.textContent = '✕';
-                    remove.title = 'Profil löschen';
+                    remove.title = 'Delete profile';
                     remove.addEventListener('click', () => {
-                        if (!confirm(`Profil "${entry.name}" mit allen Punkten und Listen wirklich löschen?`)) return;
+                        if (!confirm(`Really delete profile "${entry.name}" with all points and lists?`)) return;
                         window.profiles.remove(entry.profile.id);
                         render();
                     });
@@ -825,7 +877,7 @@ window.createExtras = function (core) {
     }
 
     $('newProfileBtn').addEventListener('click', () => {
-        const name = (prompt('Name für das neue Profil:') || '').trim().slice(0, 20);
+        const name = (prompt('Name for the new profile:') || '').trim().slice(0, 20);
         if (name && isBadName(name)) { if (core.banForName) core.banForName(); }
         else if (name) window.profiles.create(name);
     });
@@ -848,30 +900,30 @@ window.createExtras = function (core) {
         const again = data.owned.includes(PHOTO_ITEM);
         const cost = buyPrice(photoPrice());
         if (core.getPoints() < cost) {
-            message.textContent = `Du brauchst ${cost} Punkte (du hast ${core.getPoints()}).`;
+            message.textContent = `You need ${cost} points (you have ${core.getPoints()}).`;
             return;
         }
-        if (!confirm(`Eigenes Profilbild ${again ? 'noch einmal ' : ''}für ${cost} Punkte kaufen? Du kannst es dann ${PHOTO_CHANGES} Mal ändern.`)) return;
+        if (!confirm(`Buy your own profile picture ${again ? 'again ' : ''}for ${cost} points? You can then change it ${PHOTO_CHANGES} times.`)) return;
         if (!core.spendPoints(cost)) return;
         if (!again) data.owned.push(PHOTO_ITEM);
         data.photoLeft = PHOTO_CHANGES;
         checkBadges();
         save();
         render();
-        message.textContent = `Gekauft! Du kannst dein Bild jetzt ${PHOTO_CHANGES} Mal ändern.`;
+        message.textContent = `Bought! You can now change your picture ${PHOTO_CHANGES} times.`;
     }
 
     // Die Flugzeug-Abteilung im Shop: Hintergründe mit Flugzeugen
     function renderHangar(shop) {
         const heading = document.createElement('h3');
-        heading.textContent = '✈️ Flugzeug-Abteilung';
+        heading.textContent = '✈️ Plane department';
         const grid = document.createElement('div');
         grid.className = 'shop-grid hangar';
         SHOP.background.items.filter(item => item.hangar)
             .forEach(item => grid.appendChild(shopTile('background', item, $('shopMsg'))));
         const credit = document.createElement('small');
         credit.className = 'photo-credit';
-        credit.textContent = 'Fotos: U.S. Air Force und U.S. Navy (gemeinfrei), Wikimedia Commons';
+        credit.textContent = 'Photos: U.S. Air Force and U.S. Navy (public domain), Wikimedia Commons';
         shop.append(heading, grid, credit);
     }
 
@@ -893,14 +945,14 @@ window.createExtras = function (core) {
         button.dataset.item = PHOTO_ITEM;
         const left = photoChangesLeft();
         const again = data.owned.includes(PHOTO_ITEM);
-        button.textContent = left > 0 ? `Bild wählen (noch ${left}×)` : `${again ? 'Nochmal kaufen' : 'Kaufen'} (${priceLabel(photoPrice())})`;
+        button.textContent = left > 0 ? `Choose picture (${left}× left)` : `${again ? 'Buy again' : 'Buy'} (${priceLabel(photoPrice())})`;
         button.addEventListener('click', () => {
             if (left > 0) $('photoInput').click();
             else buyPhoto();
         });
         if (again) {
             const hint = document.createElement('small');
-            hint.textContent = left > 0 ? `Noch ${left} Mal ändern, dann halber Preis zum Neukaufen.` : 'Aufgebraucht. Neukaufen kostet nur den halben Preis.';
+            hint.textContent = left > 0 ? `${left} more changes, then half price to buy again.` : 'Used up. Buying again costs only half the price.';
             tile.appendChild(hint);
         }
         tile.append(picture, name, button);
@@ -945,7 +997,7 @@ window.createExtras = function (core) {
             save();
             render();
         } catch (e) {
-            $('shopMsg').textContent = 'Dieses Bild konnte nicht geladen werden. Probiere ein JPG oder PNG.';
+            $('shopMsg').textContent = 'This picture could not be loaded. Try a JPG or PNG.';
         }
     });
 
@@ -956,7 +1008,7 @@ window.createExtras = function (core) {
         else avatar.textContent = selectedItem('avatar').value;
         if (document.activeElement !== $('profileName')) $('profileName').value = data.name;
         document.querySelectorAll('[data-best]').forEach(label => {
-            label.textContent = '🏆 Rekord: ' + (data[label.dataset.best + 'Best'] || 0);
+            label.textContent = '🏆 Record: ' + (data[label.dataset.best + 'Best'] || 0);
         });
     }
 
@@ -986,18 +1038,35 @@ window.createExtras = function (core) {
         save();
     });
 
+    // Wie viele Flüge noch übrig sind: freie des Tages und verdiente
+    function flightInfoNow() {
+        const used = data.flightDay === core.today() ? Math.floor(Number(data.flightRuns)) || 0 : 0;
+        const free = Math.max(0, FLIGHTS_FREE - used);
+        const bank = Math.max(0, Math.floor(Number(data.flightBank)) || 0);
+        const progress = Math.max(0, Math.floor(Number(data.flightProgress)) || 0);
+        return { free, bank, left: free + bank, toNext: ANSWERS_PER_FLIGHT - progress, perFlight: ANSWERS_PER_FLIGHT };
+    }
+
+    function renderFlights() {
+        const box = $('flightInfo');
+        if (!box) return;
+        const info = flightInfoNow();
+        box.textContent = `✈️ Flights: ${info.left} · ${info.toNext} more correct answers until +1 flight`;
+    }
+
     function render() {
         addOwnedAdventYears(data.owned);
         updateSeasons(data.owned);
         const days = currentStreak();
-        $('dayStreak').textContent = `🔥 ${days} Tag${days === 1 ? '' : 'e'} in Folge`;
-        $('statusPoints').textContent = `⭐ ${core.getPoints()} Punkte`;
-        $('soundBtn').textContent = data.sound ? '🔔 Töne an' : '🔕 Töne aus';
+        $('dayStreak').textContent = `🔥 ${days} day${days === 1 ? '' : 's'} in a row`;
+        $('statusPoints').textContent = `⭐ ${core.getPoints()} points`;
+        $('soundBtn').textContent = data.sound ? '🔔 Sound on' : '🔕 Sound off';
         applySkins();
         renderProfile();
         renderShop();
         renderSellHall();
         renderGifts();
+        renderFlights();
         renderSeasons();
         renderBadges();
         renderRanking();
@@ -1072,6 +1141,14 @@ window.createExtras = function (core) {
             playSound(true);
             confetti(40);
             const gotPoint = core.addPoints(1);
+            if (gotPoint) {
+                // alle 50 richtigen Antworten gibt es einen Flug extra
+                data.flightProgress = (Math.floor(Number(data.flightProgress)) || 0) + 1;
+                if (data.flightProgress >= ANSWERS_PER_FLIGHT) {
+                    data.flightProgress = 0;
+                    data.flightBank = (Math.floor(Number(data.flightBank)) || 0) + 1;
+                }
+            }
             checkBadges();
             save();
             render();
@@ -1105,6 +1182,58 @@ window.createExtras = function (core) {
         },
         getBest(game) {
             return data[game + 'Best'] || 0;
+        },
+        // Flüge: 2 freie pro Tag, dazu einer für je 50 richtige Antworten
+        getFlightInfo() {
+            return flightInfoNow();
+        },
+        // einen Flug verbrauchen: erst die freien des Tages, dann die verdienten; false, wenn keiner da ist
+        useFlight() {
+            if (core.isBlocked()) return false;
+            const info = this.getFlightInfo();
+            if (info.free > 0) {
+                data.flightDay = core.today();
+                data.flightRuns = FLIGHTS_FREE - info.free + 1;
+            } else if (info.bank > 0) {
+                data.flightBank = info.bank - 1;
+            } else {
+                return false;
+            }
+            save();
+            render();
+            return true;
+        },
+        // Geheimer Code: 2 zusätzliche Flüge
+        addFlights(count) {
+            if (core.isBlocked()) return false;
+            data.flightBank = (Math.max(0, Math.floor(Number(data.flightBank)) || 0)) + count;
+            save();
+            render();
+            return true;
+        },
+        // Flugspiel: freigeschaltete Stufen (nur eine Stufe nach der anderen)
+        getFlightLevel() {
+            return Math.max(1, Math.min(4, Math.floor(Number(data.flightUnlocked)) || 1));
+        },
+        unlockFlightLevel(level) {
+            if (core.isBlocked() || level !== this.getFlightLevel() + 1 || level > 4) return false;
+            data.flightUnlocked = level;
+            save();
+            return true;
+        },
+        // Flugspiel: gesammelte Sterne werden zu Punkten, aber höchstens FLIGHT_DAILY_MAX pro Tag
+        flightReward(stars) {
+            if (core.isBlocked() || !Number.isInteger(stars) || stars <= 0 || stars > 40) return 0;
+            const day = core.today();
+            if (data.flightDay !== day) { data.flightDay = day; data.flightToday = 0; }
+            const grant = Math.max(0, Math.min(stars, FLIGHT_DAILY_MAX - data.flightToday));
+            if (grant > 0 && core.addPoints(grant)) {
+                data.flightToday += grant;
+                save();
+                render();
+                return grant;
+            }
+            return 0;
         }
     };
 };

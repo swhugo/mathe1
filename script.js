@@ -150,9 +150,9 @@ function showBanScreen() {
         'display:flex;flex-direction:column;align-items:center;justify-content:center;' +
         'text-align:center;font-family:sans-serif;';
     overlay.innerHTML = '<div style="font-size:min(60vh,60vw);line-height:1">💀</div>' +
-        '<div style="font-size:28px;margin-top:20px">' + (isNameBan() ? 'That name is not allowed. You are banned for one day.' : 'Du hast geschummelt! (Verstoß Nr. ' + strikes + ')') + '</div>' +
-        '<div style="font-size:18px;margin-top:10px">Gesperrt bis ' +
-        new Date(banUntil).toLocaleString('de-DE') + ' (noch ' + days + ' Tag' + (days === 1 ? '' : 'e') + ')</div>';
+        '<div style="font-size:28px;margin-top:20px">' + (isNameBan() ? 'That name is not allowed. You are banned for one day.' : 'You cheated! (Violation no. ' + strikes + ')') + '</div>' +
+        '<div style="font-size:18px;margin-top:10px">Locked until ' +
+        new Date(banUntil).toLocaleString('en-GB') + ' (' + days + ' more day' + (days === 1 ? '' : 's') + ')</div>';
     document.body.appendChild(overlay);
     if (elements && elements.answerInput) elements.answerInput.disabled = true;
 }
@@ -182,10 +182,10 @@ document.addEventListener('keydown', e => {
     if (e.key !== 'r' && e.key !== 'R') return;
     if (!document.getElementById('banOverlay')) return;
     e.preventDefault();
-    const code = prompt('Reset-Code eingeben:');
+    const code = prompt('Enter reset code:');
     if (code === null) return;
     if (checksum(HS_SALT + 'reset:' + code.trim()) === RESET_HASH) clearBan();
-    else alert('Falscher Code.');
+    else alert('Wrong code.');
 });
 
 function triggerBan() {
@@ -274,45 +274,45 @@ function loadPoints() {
 
 const SUBJECTS = {
     mathe: {
-        title: 'Mathe-Trainer',
+        title: 'Math trainer',
         flag: 'math.svg',
-        subtitle: 'Übe Addition, Subtraktion, Multiplikation und Division',
+        subtitle: 'Practice addition, subtraction, multiplication and division',
         settingsId: 'mathSettings'
     },
     franzoesisch: {
-        title: 'Französisch-Trainer',
+        title: 'French trainer',
         flag: 'flag-fr.svg',
-        subtitle: 'Gib deine Wörter ein und übe sie (Nomen mit Artikel)',
+        subtitle: 'Enter your words and practice them (nouns with article)',
         settingsId: 'franzoesischSettings'
     },
     englisch: {
-        title: 'Englisch-Trainer',
+        title: 'English trainer',
         flag: 'flag-gb.svg',
-        subtitle: 'Gib deine Wörter ein und übe sie',
+        subtitle: 'Enter your words and practice them',
         settingsId: 'englischSettings'
     },
     deutsch: {
-        title: 'Deutsch-Trainer',
+        title: 'German trainer',
         flag: 'flag-de.svg',
-        subtitle: 'Gib deine Wörter ein und übe, sie richtig zu schreiben',
+        subtitle: 'Enter your words and practice spelling them correctly',
         settingsId: 'deutschSettings'
     },
     geografie: {
-        title: 'Geografie-Quiz',
+        title: 'Geography quiz',
         flag: 'globe.svg',
-        subtitle: 'Welches Land hat diese Flagge? (braucht Internet)',
+        subtitle: 'Which country has this flag? (needs internet)',
         settingsId: 'geografieSettings'
     },
     flugzeuge: {
-        title: 'Flugzeug-Quiz',
+        title: 'Plane quiz',
         flag: 'plane.svg',
-        subtitle: 'Welches Flugzeug ist das? (braucht Internet)',
+        subtitle: 'Which plane is this? (needs internet)',
         settingsId: 'flugzeugeSettings'
     },
     fluglinien: {
-        title: 'Fluglinien-Quiz',
+        title: 'Airline quiz',
         flag: 'tail.svg',
-        subtitle: 'Welcher Fluglinie gehört dieses Leitwerk? (braucht Internet)',
+        subtitle: 'Which airline does this tail fin belong to? (needs internet)',
         settingsId: 'fluglinienSettings'
     }
 };
@@ -422,8 +422,8 @@ try {
 
 const OPERATIONS = {
     addition: { symbol: '+', name: 'Addition' },
-    subtraction: { symbol: '-', name: 'Subtraktion' },
-    multiplication: { symbol: '×', name: 'Multiplikation' },
+    subtraction: { symbol: '-', name: 'Subtraction' },
+    multiplication: { symbol: '×', name: 'Multiplication' },
     division: { symbol: '÷', name: 'Division' }
 };
 
@@ -460,13 +460,13 @@ function addLevelControls(row, key, name, describe = level => `Stufe ${level}`) 
     const easier = document.createElement('button');
     easier.type = 'button';
     easier.textContent = '⬇';
-    easier.title = 'Wieder leichter';
-    easier.setAttribute('aria-label', `${name} leichter machen`);
+    easier.title = 'Easier again';
+    easier.setAttribute('aria-label', `Make ${name} easier`);
     const harder = document.createElement('button');
     harder.type = 'button';
-    harder.textContent = 'Zu leicht 💪';
-    harder.title = 'Schwerer machen';
-    harder.setAttribute('aria-label', `${name} war zu leicht`);
+    harder.textContent = 'Too easy 💪';
+    harder.title = 'Make harder';
+    harder.setAttribute('aria-label', `${name} was too easy`);
 
     const show = () => {
         const level = getLevel(key);
@@ -561,7 +561,7 @@ function saveLists(data) {
     try {
         localStorage.setItem(listsKey(), JSON.stringify(data));
     } catch (e) {
-        elements.startMsg.textContent = 'Die Lernliste konnte nicht gespeichert werden.';
+        elements.startMsg.textContent = 'The study list could not be saved.';
     }
 }
 
@@ -593,7 +593,7 @@ elements.listSelect.addEventListener('change', () => {
 
 elements.newListBtn.addEventListener('click', () => {
     const data = loadLists();
-    const name = (prompt('Name der neuen Liste:', 'Lektion ' + (data.lists.length + 1)) || '').trim();
+    const name = (prompt('Name of the new list:', 'Lektion ' + (data.lists.length + 1)) || '').trim();
     if (!name) return;
     data.lists.push({ name, words: [] });
     data.active = data.lists.length - 1;
@@ -603,7 +603,7 @@ elements.newListBtn.addEventListener('click', () => {
 elements.deleteListBtn.addEventListener('click', () => {
     const data = loadLists();
     const list = data.lists[data.active];
-    if (!confirm(`Liste "${list.name}" mit ${list.words.length} Wörtern wirklich löschen?`)) return;
+    if (!confirm(`Really delete the list "${list.name}" with ${list.words.length} words?`)) return;
     data.lists.splice(data.active, 1);
     if (data.lists.length === 0) data.lists.push({ name: 'Lektion 1', words: [] });
     data.active = 0;
@@ -638,7 +638,7 @@ function renderWords() {
         const remove = document.createElement('button');
         remove.type = 'button';
         remove.textContent = '✕';
-        remove.title = 'Wort löschen';
+        remove.title = 'Delete word';
         remove.addEventListener('click', () => {
             words.splice(index, 1);
             saveWords(words);
@@ -650,7 +650,7 @@ function renderWords() {
     });
     if (words.length === 0) {
         const item = document.createElement('li');
-        item.textContent = 'Noch keine Wörter. Gib oben dein erstes Wort ein.';
+        item.textContent = 'No words yet. Enter your first word above.';
         elements.wordList.appendChild(item);
     }
 }
@@ -669,13 +669,13 @@ function handleWordForm(form, toWord) {
         const key = keyOf(word);
         const twin = key && loadLists().lists.find(list => list.words.some(entry => keyOf(entry) === key));
         if (twin) {
-            elements.startMsg.textContent = `Dieses Wort hast du schon in der Liste "${twin.name}".`;
+            elements.startMsg.textContent = `You already have this word in the list "${twin.name}".`;
             return;
         }
         // das Wörterbuch braucht einen Moment; wechselt man inzwischen Fach oder Liste, wird nichts gespeichert
         const place = () => listsKey() + ':' + loadLists().active;
         const before = place();
-        elements.startMsg.textContent = 'Das Wort wird geprüft …';
+        elements.startMsg.textContent = 'Checking the word …';
         button.disabled = true;
         const status = await window.wordCheck.check(state.subject, targetWord(word));
         button.disabled = false;
@@ -713,10 +713,10 @@ function countedToday() {
 // Zählt eine richtige Antwort aus der Lernliste? '' = ja (und merken), sonst der Grund
 function whyNoPoint(answer) {
     const status = window.wordCheck.status(state.subject, answer);
-    if (status !== 'ok') return window.wordCheck.messages[status] + ' Es zählt nicht.';
+    if (status !== 'ok') return window.wordCheck.messages[status] + ' It does not count.';
     const key = state.subject + ':' + window.wordCheck.key(state.subject, answer);
     const words = countedToday();
-    if (words.includes(key)) return 'Dieses Wort hat heute schon gezählt.';
+    if (words.includes(key)) return 'This word has already counted today.';
     try { localStorage.setItem(COUNTED_KEY, sign(JSON.stringify({ day: today(), words: [...words, key] }))); } catch (e) {}
     return '';
 }
@@ -824,7 +824,7 @@ function speak(rate = 0.85) {
     const voice = bestVoice(voices);
     // lieber nichts sagen als mit der falschen Sprache vorlesen
     if (voices.length > 0 && !voice) {
-        elements.speakBtn.textContent = '🔇 Keine Stimme für diese Sprache';
+        elements.speakBtn.textContent = '🔇 No voice for this language';
         return;
     }
     // nur abbrechen, wenn noch gesprochen wird – sonst wird manchmal der Wortanfang verschluckt
@@ -864,9 +864,9 @@ elements.slowBtn.addEventListener('click', () => {
 
 // Nächste offene Aufgabe: Diktat, das Wort wird nur vorgelesen, nie gezeigt
 const TASK_TEXTS = {
-    franzoesisch: '👂 Schreib es auf Französisch!',
-    englisch: '👂 Schreib es auf Englisch!',
-    deutsch: '👂 Hör zu und schreib!'
+    franzoesisch: '👂 Write it in French!',
+    englisch: '👂 Write it in English!',
+    deutsch: '👂 Listen and write!'
 };
 
 // --- Geografie: Flaggen-Quiz ---
@@ -875,7 +875,7 @@ const FLAGS_PER_ROUND = 10;
 function flagImage(code, className) {
     const img = document.createElement('img');
     img.className = className;
-    img.alt = 'Flagge';
+    img.alt = 'Flag';
     img.referrerPolicy = 'no-referrer';
     img.src = window.flagUrl(code);
     return img;
@@ -895,7 +895,7 @@ function buildFlagTasks() {
 
 function showFlag(code) {
     const img = flagImage(code, 'flag-question');
-    img.addEventListener('error', () => showFeedback('Die Flagge konnte nicht geladen werden. Hast du Internet?', 'wrong'));
+    img.addEventListener('error', () => showFeedback('The flag could not be loaded. Do you have internet?', 'wrong'));
     elements.problemText.textContent = '';
     elements.problemText.appendChild(img);
 }
@@ -904,7 +904,7 @@ function showFlag(code) {
 function planeImage(id, className, url) {
     const img = document.createElement('img');
     img.className = className;
-    img.alt = 'Flugzeug';
+    img.alt = 'Plane';
     img.referrerPolicy = 'no-referrer';
     img.src = url || window.findPlane(id).url;
     return img;
@@ -939,10 +939,10 @@ function buildAirlineTasks() {
 
 // erklären, woran man das Flugzeug erkennt
 function showPlaneTip(task) {
-    const nose = task.answer === 'Airbus' ? 'runder' : 'spitzer';
-    const maker = task.mode === 'maker' ? `Das ist ${task.answer === 'Airbus' ? 'ein' : 'eine'} ${task.say}. Bei ${task.answer} ist die Nase ${nose}. ` : '';
+    const nose = task.answer === 'Airbus' ? 'rounder' : 'more pointed';
+    const maker = task.mode === 'maker' ? `That is ${task.answer === 'Airbus' ? 'an' : 'a'} ${task.say}. On a ${task.answer} the nose is ${nose}. ` : '';
     const meaning = window.airlineMeanings[task.code]; // gibt es nur bei Fluglinien
-    elements.planeTip.textContent = `💡 ${maker}So erkennst du es: ${window.planeTips[task.code]}` +
+    elements.planeTip.textContent = `💡 ${maker}How to recognise it: ${window.planeTips[task.code]}` +
         (meaning ? `
 ${meaning}` : '');
     elements.planeTip.style.display = '';
@@ -985,13 +985,13 @@ function nextPhoto(plane) {
 function showPlane(task) {
     const photo = nextPhoto(window.findPlane(task.code));
     const img = planeImage(task.code, 'plane-question', photo.url);
-    img.addEventListener('error', () => showFeedback('Das Foto konnte nicht geladen werden. Hast du Internet?', 'wrong'));
+    img.addEventListener('error', () => showFeedback('The photo could not be loaded. Do you have internet?', 'wrong'));
     const credit = document.createElement('div');
     credit.className = 'photo-credit';
-    credit.textContent = `Foto: ${photo.credit}, Wikimedia Commons`;
+    credit.textContent = `Photo: ${photo.credit}, Wikimedia Commons`;
     elements.problemText.textContent = '';
     elements.problemText.append(img, credit);
-    elements.answerInput.placeholder = { maker: 'Airbus oder Boeing?', tail: 'Name der Fluglinie' }[task.mode] || 'Name des Flugzeugs';
+    elements.answerInput.placeholder = { maker: 'Airbus or Boeing?', tail: 'Name of the airline' }[task.mode] || 'Name of the plane';
     showChoices(task);
 }
 
@@ -1039,8 +1039,8 @@ function showProgress() {
     const done = state.total - state.queue.length;
     elements.progress.style.display = '';
     elements.progressText.textContent = state.queue.length
-        ? `${{ geografie: 'Flagge', flugzeuge: 'Flugzeug', fluglinien: 'Fluglinie' }[state.subject] || 'Wort'} ${done + 1} von ${state.total}`
-        : `${done} von ${state.total} geschafft`;
+        ? `${{ geografie: 'Flag', flugzeuge: 'Plane', fluglinien: 'Airline' }[state.subject] || 'Word'} ${done + 1} of ${state.total}`
+        : `${done} of ${state.total} done`;
     elements.progressBar.style.width = (100 * done / state.total) + '%';
 }
 
@@ -1048,7 +1048,7 @@ function showMistakes() {
     if (state.mistakes.size === 0) return;
     elements.mistakes.textContent = '';
     const title = document.createElement('strong');
-    title.textContent = '📋 Diese Wörter nochmal üben:';
+    title.textContent = '📋 Practice these words again:';
     const list = document.createElement('ul');
     state.mistakes.forEach(({ say, answer, code, mode }) => {
         const item = document.createElement('li');
@@ -1059,7 +1059,7 @@ function showMistakes() {
     const retry = document.createElement('button');
     retry.type = 'button';
     retry.className = 'btn-primary';
-    retry.textContent = '🔁 Fehler üben';
+    retry.textContent = '🔁 Practice mistakes';
     // eine neue Runde nur mit den Wörtern, die gerade falsch waren
     const tasks = Array.from(state.mistakes.values());
     retry.addEventListener('click', () => startPractice(tasks));
@@ -1080,11 +1080,11 @@ function generateWordProblem() {
     if (state.subject === 'geografie') {
         showFlag(task.code);
         // in der Übungsliste können Flaggen und Hauptstädte gemischt sein
-        elements.answerInput.placeholder = task.mode === 'capitals' ? 'Name der Hauptstadt' : 'Name des Landes';
+        elements.answerInput.placeholder = task.mode === 'capitals' ? 'Name of the capital' : 'Name of the country';
         if (task.mode === 'capitals') {
             const question = document.createElement('div');
             question.className = 'capital-question';
-            question.textContent = `Hauptstadt von ${task.say}?`;
+            question.textContent = `Capital of ${task.say}?`;
             elements.problemText.appendChild(question);
         }
         state.currentAnswer = task.accept;
@@ -1117,7 +1117,7 @@ function generateProblem() {
 
     const ops = getSelectedOperations();
     if (ops.length === 0) {
-        showFeedback('Wähle mindestens eine Rechenart aus.', 'wrong');
+        showFeedback('Choose at least one type of calculation.', 'wrong');
         return;
     }
 
@@ -1225,7 +1225,7 @@ function checkAnswer(event) {
     const isMath = state.subject === 'mathe';
     const input = elements.answerInput.value.trim();
     if (isMath ? Number.isNaN(parseInt(input, 10)) : input === '') {
-        showFeedback(isMath ? 'Gib eine Zahl ein.' : 'Gib eine Antwort ein.', 'wrong');
+        showFeedback(isMath ? 'Enter a number.' : 'Enter an answer.', 'wrong');
         return;
     }
 
@@ -1240,7 +1240,7 @@ function checkAnswer(event) {
     if (isExact || hasTypo) {
         // richtige Schreibweise zeigen (z. B. wenn ein Akzent gefehlt hat)
         let spelling = ['franzoesisch', 'geografie', 'flugzeuge', 'fluglinien'].includes(state.subject) ? ` (${state.currentAnswer[0]})` : '';
-        if (hasTypo) spelling = ` So schreibt man es: ${state.currentAnswer[0]}`;
+        if (hasTypo) spelling = ` This is how you spell it: ${state.currentAnswer[0]}`;
         // Aufgabe sofort sperren, damit Enter mehrfach nicht mehrfach zählt
         state.currentAnswer = null;
         state.answered = true;
@@ -1249,7 +1249,7 @@ function checkAnswer(event) {
         if (noPoint) {
             // geübt ist geübt, aber ohne Richtig, Highscore und Punkte
             showProgress();
-            showFeedback(`Richtig! ${noPoint}${spelling}`, 'correct');
+            showFeedback(`Correct! ${noPoint}${spelling}`, 'correct');
             state.nextTimeoutId = setTimeout(generateProblem, 2500);
             return;
         }
@@ -1271,9 +1271,9 @@ function checkAnswer(event) {
                 recordBroken = true;
             }
         }
-        const point = extras.correctAnswer(state.subject) ? ' +1 Punkt ⭐' : '';
+        const point = extras.correctAnswer(state.subject) ? ' +1 point ⭐' : '';
         if (!isMath) showProgress();
-        showFeedback((recordBroken ? `Neuer Highscore! +${RECORD_BONUS} Punkte 🏆` : 'Richtig! Gut gemacht. 🎉') + point + spelling, 'correct');
+        showFeedback((recordBroken ? `New high score! +${RECORD_BONUS} points 🏆` : 'Correct! Well done. 🎉') + point + spelling, 'correct');
         // nach einem Tippfehler etwas länger warten, damit man die Schreibweise lesen kann
         if (state.race) {
             state.race.player++;
@@ -1288,13 +1288,13 @@ function checkAnswer(event) {
         state.streak = 0;
         extras.wrongAnswer(state.subject);
         if (isMath) {
-            showFeedback('Falsch.', 'wrong');
+            showFeedback('Wrong.', 'wrong');
             // keep the current problem active so a later correct retry is still accepted
             elements.answerInput.value = '';
             elements.answerInput.focus();
         } else {
             // bei Wörtern die Lösung zeigen und zur nächsten Aufgabe gehen
-            showFeedback(`Falsch. Richtig ist: ${state.currentAnswer[0]}`, 'wrong');
+            showFeedback(`Wrong. The correct answer is: ${state.currentAnswer[0]}`, 'wrong');
             state.mistakes.set(state.queue[0].code || state.queue[0].answer, state.queue[0]);
             state.currentAnswer = null;
             state.answered = true;
@@ -1309,7 +1309,7 @@ function checkAnswer(event) {
 
 elements.startBtn.addEventListener('click', () => {
     if (state.subject === 'mathe' && getSelectedOperations().length === 0) {
-        elements.startMsg.textContent = 'Wähle mindestens eine Rechenart aus.';
+        elements.startMsg.textContent = 'Choose at least one type of calculation.';
         return;
     }
     elements.startMsg.textContent = '';
@@ -1365,16 +1365,16 @@ function finishRace(won) {
     elements.raceTrack.style.display = '';
     showRace();
     state.race = null;
-    elements.problemText.textContent = won ? '🏆 Gewonnen!' : '🤖 Der Computer war schneller';
+    elements.problemText.textContent = won ? '🏆 You won!' : '🤖 The computer was faster';
     elements.answerInput.value = '';
     elements.answerInput.disabled = true;
     if (won && !hacked) {
         state.points += level.bonus;
         savePoints(state.points);
         extras.celebrate();
-        showFeedback(`Du bist zuerst im Ziel! +${level.bonus} Bonuspunkte ⭐`, 'correct');
+        showFeedback(`You reached the finish first! +${level.bonus} bonus points ⭐`, 'correct');
     } else {
-        showFeedback(`Du hast ${Math.floor(player)} von ${RACE_STEPS} geschafft. Versuch es nochmal!`, 'wrong');
+        showFeedback(`You made it ${Math.floor(player)} of ${RACE_STEPS}. Try again!`, 'wrong');
     }
     updateScoreboard();
 }
@@ -1429,7 +1429,7 @@ let addTask = null; // die gerade beantwortete Aufgabe
 function showAddButton(task) {
     addTask = task;
     const added = loadPracticeList().some(entry => sameTask(entry, task));
-    elements.addBtn.textContent = added ? '✓ In der Übungsliste' : '➕ Zur Übungsliste hinzufügen';
+    elements.addBtn.textContent = added ? '✓ In the practice list' : '➕ Add to practice list';
     elements.addBtn.disabled = added;
     elements.addBtn.style.display = '';
 }
@@ -1449,12 +1449,12 @@ function renderPracticeList() {
     if (!hasPracticeList()) return;
     const tasks = loadPracticeList();
     const title = document.createElement('summary');
-    title.textContent = `📌 Meine Übungsliste (${tasks.length})`;
+    title.textContent = `📌 My practice list (${tasks.length})`;
     box.appendChild(title);
     if (tasks.length === 0) {
         const hint = document.createElement('p');
         hint.className = 'backup-text';
-        hint.textContent = 'Noch leer. Klicke nach einer Antwort auf „Zur Übungsliste hinzufügen“.';
+        hint.textContent = 'Still empty. After an answer, click “Add to practice list”.';
         box.appendChild(hint);
         return;
     }
@@ -1468,7 +1468,7 @@ function renderPracticeList() {
         const remove = document.createElement('button');
         remove.type = 'button';
         remove.textContent = '✕';
-        remove.title = 'Aus der Liste entfernen';
+        remove.title = 'Remove from the list';
         remove.addEventListener('click', () => {
             savePracticeList(loadPracticeList().filter(entry => !sameTask(entry, task)));
             renderPracticeList();
@@ -1479,7 +1479,7 @@ function renderPracticeList() {
     const practise = document.createElement('button');
     practise.type = 'button';
     practise.className = 'btn-primary';
-    practise.textContent = 'Übungsliste üben';
+    practise.textContent = 'Practice the list';
     practise.addEventListener('click', () => startPractice(loadPracticeList()));
     box.append(list, practise);
 }
@@ -1487,7 +1487,7 @@ function renderPracticeList() {
 elements.geoMode.addEventListener('change', () => {
     closeRound();
     elements.gameArea.style.display = 'none';
-    elements.answerInput.placeholder = elements.geoMode.value === 'capitals' ? 'Name der Hauptstadt' : 'Name des Landes';
+    elements.answerInput.placeholder = elements.geoMode.value === 'capitals' ? 'Name of the capital' : 'Name of the country';
 });
 
 elements.planeChoice.addEventListener('change', () => {
@@ -1500,11 +1500,11 @@ async function startPractice(words = state.subject === 'geografie' ? buildFlagTa
     : state.subject === 'flugzeuge' ? buildPlaneTasks()
     : state.subject === 'fluglinien' ? buildAirlineTasks() : loadWords().map(buildTask)) {
     if (words.length === 0) {
-        elements.startMsg.textContent = 'Gib zuerst Wörter in deine Lernliste ein.';
+        elements.startMsg.textContent = 'Enter words into your study list first.';
         return;
     }
     if (hasLists() && !window.speechSynthesis) {
-        elements.startMsg.textContent = 'Dein Browser kann nicht vorlesen. Probiere einen anderen Browser.';
+        elements.startMsg.textContent = 'Your browser cannot read aloud. Try another browser.';
         return;
     }
     closeRound();
@@ -1512,12 +1512,12 @@ async function startPractice(words = state.subject === 'geografie' ? buildFlagTa
         // auch alte und geladene Listen prüfen: erfundene Wörter werden nicht geübt
         const round = state.round;
         elements.gameArea.style.display = 'none';
-        elements.startMsg.textContent = 'Die Wörter werden geprüft …';
+        elements.startMsg.textContent = 'Checking the words …';
         const results = await Promise.all(words.map(task => window.wordCheck.check(state.subject, task.answer)));
         if (round !== state.round) return; // inzwischen wurde etwas anderes gestartet
         words = words.filter((_, i) => results[i] !== 'fake');
         if (words.length === 0) {
-            elements.startMsg.textContent = 'In deiner Liste ist kein echtes Wort.';
+            elements.startMsg.textContent = 'There is no real word in your list.';
             return;
         }
         elements.startMsg.textContent = '';
@@ -1536,10 +1536,10 @@ async function startPractice(words = state.subject === 'geografie' ? buildFlagTa
 
 function finishPractice() {
     closeRound();
-    elements.problemText.textContent = 'Fertig! 🎉';
+    elements.problemText.textContent = 'Done! 🎉';
     elements.answerInput.value = '';
     elements.answerInput.disabled = true;
-    showFeedback(`Alles geschafft! Richtig: ${state.correct}, Fehler: ${state.wrong}`, 'correct');
+    showFeedback(`All done! Correct: ${state.correct}, mistakes: ${state.wrong}`, 'correct');
     showProgress();
     showMistakes();
     extras.listFinished(state.total, state.wrong);
@@ -1579,10 +1579,10 @@ function chooseSubject(subject) {
     elements.settingsArea.style.display = '';
     elements.gameArea.style.display = 'none';
     elements.lernliste.style.display = hasLists() ? '' : 'none';
-    elements.answerInput.placeholder = subject === 'flugzeuge' ? 'Name des Flugzeugs'
-        : subject === 'fluglinien' ? 'Name der Fluglinie'
-        : subject !== 'geografie' ? 'Antwort'
-        : elements.geoMode.value === 'capitals' ? 'Name der Hauptstadt' : 'Name des Landes';
+    elements.answerInput.placeholder = subject === 'flugzeuge' ? 'Name of the plane'
+        : subject === 'fluglinien' ? 'Name of the airline'
+        : subject !== 'geografie' ? 'Answer'
+        : elements.geoMode.value === 'capitals' ? 'Name of the capital' : 'Name of the country';
     elements.frenchForm.style.display = subject === 'franzoesisch' ? '' : 'none';
     elements.englishForm.style.display = subject === 'englisch' ? '' : 'none';
     elements.germanForm.style.display = subject === 'deutsch' ? '' : 'none';
@@ -1598,7 +1598,7 @@ document.addEventListener('listsChanged', () => {
 function showSubjectChooser() {
     closeRound();
     elements.pageTitle.textContent = window.appTitle;
-    elements.pageSubtitle.textContent = 'Was möchtest du üben?';
+    elements.pageSubtitle.textContent = 'What do you want to practice?';
     elements.subjectChooser.style.display = '';
     elements.settingsArea.style.display = 'none';
     elements.gameArea.style.display = 'none';
@@ -1696,7 +1696,7 @@ function end60Mode() {
     }
     // disable answering until user starts again
     elements.answerInput.disabled = true;
-    showFeedback(`Zeit abgelaufen! Du hast ${state.correct} richtig. Dein Highscore wird angezeigt.`, 'info');
+    showFeedback(`Time is up! You got ${state.correct} correct. Your high score is shown.`, 'info');
 }
 
 setupLevelButtons();
@@ -1716,7 +1716,7 @@ if (elements.gradeSelect) {
         // ignore if DOM structure differs
     }
     applyGradeSettings();
-    showFeedback('Wähle deine Übungen und starte.', 'info');
+    showFeedback('Choose your exercises and start.', 'info');
 }
 
 // Geheimcode: großes R drücken, Code eingeben -> 100 Punkte
@@ -1727,15 +1727,31 @@ document.addEventListener('keydown', e => {
     const t = e.target;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return;
     if (hacked) return;
-    const code = prompt('Code eingeben:');
+    const code = prompt('Enter code:');
     if (code === null) return;
     if (checksum(HS_SALT + 'punkte:' + code.trim()) === POINTS_HASH) {
         state.points += 100;
         savePoints(state.points);
         updateScoreboard();
-        showFeedback('Code akzeptiert! +100 Punkte 🎁', 'correct');
+        showFeedback('Code accepted! +100 points 🎁', 'correct');
     } else {
-        showFeedback('Falscher Code.', 'wrong');
+        showFeedback('Wrong code.', 'wrong');
+    }
+});
+
+// Geheimcode: großes F drücken, Code eingeben -> 2 Flüge
+const FLIGHT_CODE_HASH = '1ftf733gp1o';
+document.addEventListener('keydown', e => {
+    if (e.key !== 'F' || e.ctrlKey || e.metaKey || e.altKey) return;
+    const t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return;
+    if (hacked || document.querySelector('.flight')) return;
+    const code = prompt('Enter code:');
+    if (code === null) return;
+    if (window.matheGames.redeemFlightCode(code)) {
+        showFeedback('Code accepted! +2 flights ✈️', 'correct');
+    } else {
+        showFeedback('Wrong code.', 'wrong');
     }
 });
 
@@ -1778,6 +1794,13 @@ window.matheGames = {
     getSkin(type) { return extras.getSkin(type); },
     reportScore(game, score) { extras.gameScore(game, score); },
     getBest(game) { return extras.getBest(game); },
+    getFlightLevel() { return extras.getFlightLevel(); },
+    getFlightInfo() { return extras.getFlightInfo(); },
+    useFlight() { return extras.useFlight(); },
+    // Geheimcode für 2 Flüge (nur die Prüfsumme steht hier)
+    redeemFlightCode(code) { return checksum(HS_SALT + 'flug:' + String(code)) === FLIGHT_CODE_HASH && extras.addFlights(2); },
+    unlockFlightLevel(level) { return extras.unlockFlightLevel(level); },
+    flightReward(stars) { return extras.flightReward(stars); },
     spendPoints(n) {
         // nur positive ganze Zahlen, sonst bekäme man mit spendPoints(-1000) Punkte geschenkt
         if (hacked || !Number.isInteger(n) || n <= 0 || state.points < n) return false;

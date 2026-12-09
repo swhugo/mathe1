@@ -2,7 +2,7 @@
 // Steuerung: Leertaste, Pfeil hoch, Klick oder Tippen = springen.
 (function () {
     const COST = 50;
-    const LIMIT_MSG = 'Du hast heute schon 3 Mal gespielt. Komm morgen wieder!';
+    const LIMIT_MSG = 'You already played 3 times today. Come back tomorrow!';
     const canvas = document.getElementById('dinoCanvas');
     const playBtn = document.getElementById('dinoPlayBtn');
     const info = document.getElementById('dinoInfo');
@@ -43,7 +43,7 @@
         const left = window.matheGames.getPlaysLeft('dino');
         playBtn.style.display = left > 0 ? '' : 'none';
         info.textContent = `Game Over! Score: ${score()} (Rekord: ${window.matheGames.getBest('dino')}). ` + (left > 0
-            ? `Nochmal spielen kostet ${COST} Punkte (heute noch ${left} Mal).`
+            ? `Playing again costs ${COST} points (${left} more times today).`
             : LIMIT_MSG);
     }
 
@@ -99,7 +99,7 @@
         ctx.fillText(String(score()), W - 12, 28);
         if (running && !started) {
             ctx.textAlign = 'center';
-            ctx.fillText('Drücken zum Springen', W / 2, 70);
+            ctx.fillText('Press to jump', W / 2, 70);
         }
     }
 
@@ -126,7 +126,7 @@
         reset();
         running = true;
         playBtn.style.display = 'none';
-        info.textContent = 'Leertaste / Klick = springen';
+        info.textContent = 'Space / click = jump';
         waiting = 0;
         lastTime = performance.now();
         draw();
@@ -149,7 +149,7 @@
             return;
         }
         if (!api || api.getPoints() < COST) {
-            msg.textContent = `Du brauchst ${COST} Punkte (du hast ${api ? api.getPoints() : 0}). Löse Aufgaben, um Punkte zu sammeln!`;
+            msg.textContent = `You need ${COST} points (you have ${api ? api.getPoints() : 0}). Solve tasks to collect points!`;
             return;
         }
         msg.textContent = '';
@@ -162,7 +162,7 @@
         if (!startRound()) {
             info.textContent = window.matheGames.getPlaysLeft('dino') <= 0
                 ? LIMIT_MSG
-                : `Du brauchst ${COST} Punkte für eine neue Runde.`;
+                : `You need ${COST} points for a new round.`;
         }
     });
 

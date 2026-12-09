@@ -72,9 +72,9 @@
         // gleiches Wort = gleicher Schlüssel, egal ob mit Artikel, Satzzeichen oder doppelt
         key: (subject, text) => [...new Set(parts(subject, text).map(word => word.toLowerCase()))].sort().join(' '),
         messages: {
-            short: 'Das Wort braucht mindestens 3 Buchstaben.',
-            fake: 'Das ist kein echtes Wort (oder falsch geschrieben).',
-            unknown: 'Das Wort konnte nicht geprüft werden. Hast du Internet?'
+            short: 'The word needs at least 3 letters.',
+            fake: 'That is not a real word (or it is misspelled).',
+            unknown: 'The word could not be checked. Do you have internet?'
         }
     };
 })();

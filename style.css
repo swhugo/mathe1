@@ -534,3 +534,61 @@ body.expanded .guide > .guide-back { display: block; }
 
 .gift-remove { margin-left: 8px; padding: 0 9px; line-height: 1.5; font-weight: 700; color: #fff; background: #e53e3e; border: none; border-radius: 50%; cursor: pointer; }
 .gift-remove:hover { background: #c53030; }
+
+.flight .view-btn { top: 58px; }
+.flight-plan { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(480px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; background: rgba(10, 25, 50, .88); color: #fff; border: 3px solid #ffd43b; border-radius: 20px; padding: 18px 16px; text-align: center; }
+.flight-plan[hidden] { display: none; }
+.flight-plan h2 { margin: 0 0 6px; font-size: 1.5rem; }
+.flight-plan p { margin: 4px 0; }
+.flight-plan .plan-line { font-weight: 700; font-size: 1.05rem; }
+.flight-plan .plan-text { margin-top: 10px; font-size: 1.05rem; color: #ffd43b; }
+.flight-plan .plan-tip { font-size: .9rem; opacity: .85; }
+.flight .plan-levels { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; }
+.flight .plan-levels button, .flight .plan-start { position: static; padding: 10px 14px; }
+.flight .plan-levels button.on { background: #5a67d8; border-color: #ffd43b; }
+.flight .plan-levels button:disabled { opacity: .55; }
+.flight .plan-start { margin-top: 12px; font-size: 1.2rem; padding: 12px 24px; background: #38a169; }
+
+.shop-item button { white-space: normal; }
+
+.flight .crash-buttons { bottom: auto; top: 190px; }
+
+.flight .steer { position: absolute; left: 0; right: 0; bottom: 76px; display: flex; justify-content: space-between; padding: 0 14px; pointer-events: none; }
+.flight .steer button { position: static; pointer-events: auto; width: 68px; height: 68px; padding: 0; border-radius: 50%; font-size: 1.8rem; touch-action: none; user-select: none; -webkit-user-select: none; }
+.flight .steer button:active { background: #5a67d8; }
+@media (hover: hover) and (pointer: fine) { .flight .steer { display: none; } }
+
+.flight-info { display: block; text-align: center; margin: 4px 0 8px; font-size: .85rem; opacity: .85; }
+.flight-locked { position: fixed; inset: 0; z-index: 3000; background: rgba(0,0,0,.65); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.flight-locked-box { background: #fff; color: #1a202c; border: 4px solid #5a67d8; border-radius: 20px; padding: 22px 20px; text-align: center; max-width: 420px; width: 100%; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+.flight-locked-box h2 { margin: 0 0 10px; }
+.flight-locked-box button { font-size: 1.05rem; padding: 10px 18px; margin: 4px; border-radius: 12px; border: 2px solid #5a67d8; background: #5a67d8; color: #fff; font-weight: 700; cursor: pointer; }
+.flight-locked-box button.secondary { background: #fff; color: #5a67d8; }
+
+/* Funk, Autopilot und Flugplan-Eingaben */
+.atc{position:absolute;left:8px;right:8px;bottom:8px;background:rgba(15,23,42,.85);color:#e2e8f0;padding:6px 10px;border-radius:10px;font-size:.85rem;display:flex;gap:6px;align-items:center;z-index:4}
+.atc[hidden]{display:none}
+.atc span{flex:1}
+.flight .atc-mute{position:static;border:0;padding:0 4px;background:none;border:0;font-size:1.1rem;cursor:pointer}
+.flight .ap-chip{position:absolute;right:auto;top:auto;left:8px;bottom:52px;z-index:4;background:#2d3748;color:#fff;border:2px solid #718096;border-radius:999px;padding:4px 10px;font-size:.8rem;cursor:pointer}
+.flight .ap-chip.on{background:#2f855a;border-color:#9ae6b4}
+.ap-chip[hidden]{display:none}
+.ap-chip:disabled{opacity:.5}
+.plan-ap{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0}
+.plan-ap label{display:flex;flex-direction:column;font-size:.8rem;gap:2px}
+.plan-ap input[type=number]{width:96px;padding:4px;font-size:1rem}
+.plan-auto{display:block;font-size:.85rem;margin:4px 0}
+.plan-note{font-size:.85rem;min-height:1.2em}
+.plan-start:disabled{opacity:.5;cursor:not-allowed}
+.flight .plan-repeat{position:static;margin:6px;padding:6px 12px}
+.radio{position:absolute;right:8px;bottom:52px;z-index:5;background:rgba(15,23,42,.9);color:#fff;padding:6px 8px;border-radius:10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:min(96%,460px);font-size:.85rem}
+.radio[hidden]{display:none}
+.radio input{width:84px;padding:4px;font-size:1rem;border-radius:6px;border:1px solid #718096}
+.radio input[hidden]{display:none}
+.flight .radio button{position:static;padding:4px 10px;font-size:.85rem;border-width:1px}
+.radio small{flex-basis:100%;color:#fbd38d}
+.flight-code{margin-top:12px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.flight-code input{padding:8px;border-radius:8px;border:1px solid #a0aec0;width:150px}
+.flight-code small{flex-basis:100%}
+.flight canvas { position: absolute; inset: 0; }
+.flight canvas.flight-gl { pointer-events: none; }

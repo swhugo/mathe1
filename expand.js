@@ -5,7 +5,7 @@
 
     function show(expanded) {
         document.body.classList.toggle('expanded', expanded);
-        button.textContent = expanded ? '✕ Verkleinern' : '⛶ Vollbild';
+        button.textContent = expanded ? '✕ Shrink' : '⛶ Fullscreen';
     }
 
     // Wie stark vergrößert wird, hängt von der Bildschirmgröße ab

@@ -38,7 +38,7 @@
         link.download = 'meine-lernlisten.json';
         link.click();
         setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-        msg.textContent = 'Die Datei "meine-lernlisten.json" wird heruntergeladen.';
+        msg.textContent = 'The file "meine-lernlisten.json" is being downloaded.';
     });
 
     // Geladene Listen kommen dazu; vorhandene Listen werden nie überschrieben
@@ -54,7 +54,7 @@
                 if (words.length === 0) return;
                 const same = JSON.stringify(words);
                 if (data.lists.some(l => JSON.stringify(l.words.map(w => cleanWord(subject, w)).filter(Boolean)) === same)) return;
-                const base = String(list.name || 'Geladene Liste');
+                const base = String(list.name || 'Loaded list');
                 let name = base;
                 for (let n = 2; data.lists.some(l => l.name === name); n++) name = `${base} (${n})`;
                 // eine leere Liste mit demselben Namen wird ersetzt statt verdoppelt
@@ -75,10 +75,10 @@
             const backup = JSON.parse(content);
             if (!backup || backup.app !== 'uebung-macht-den-meister' || !backup.subjects) throw new Error('falsche Datei');
             const added = addLists(backup);
-            msg.textContent = added ? `${added} Liste(n) geladen.` : 'Alle Listen aus der Datei hast du schon.';
+            msg.textContent = added ? `${added} list(s) loaded.` : 'You already have all lists from the file.';
             document.dispatchEvent(new Event('listsChanged'));
         }).catch(() => {
-            msg.textContent = 'Diese Datei konnte nicht geladen werden.';
+            msg.textContent = 'This file could not be loaded.';
         }).finally(() => { importInput.value = ''; });
     });
 })();

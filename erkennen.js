@@ -2,108 +2,108 @@
 (function () {
     const SECTIONS = [
         { id: 'airbus', title: 'Airbus', planes: {
-            a220: 'Der kleinste Airbus im Quiz. In jeder Reihe sitzen nur 5 Leute. Er wurde in Kanada als „CSeries“ von Bombardier entwickelt und später von Airbus übernommen.',
-            a320: 'Eines der häufigsten Flugzeuge der Welt. Es hat nur einen Gang in der Mitte und fliegt vor allem kurze und mittlere Strecken, zum Beispiel in den Urlaub ans Mittelmeer.',
-            a330: 'Ein großes Flugzeug mit zwei Gängen für lange Strecken. Rumpf und Flügel sehen fast genauso aus wie bei der A340, darum musst du die Triebwerke zählen.',
-            a340: 'Der Bruder der A330 mit vier Triebwerken. Weil vier Triebwerke viel Treibstoff brauchen, wird er heute nicht mehr gebaut.',
-            a350: 'Ein moderner Langstrecken-Airbus. Große Teile von Rumpf und Flügeln sind aus Carbon, das ist leicht und stabil. Die Flügelspitzen biegen sich elegant nach oben.',
-            a380: 'Das größte Passagierflugzeug der Welt. Es hat zwei komplette Stockwerke und Platz für mehr als 500 Menschen.'
+            a220: 'The smallest Airbus in the quiz. Only 5 people sit in each row. It was developed in Canada as the "CSeries" by Bombardier and later taken over by Airbus.',
+            a320: 'One of the most common planes in the world. It has only one aisle in the middle and flies mostly short and medium routes, for example on holiday to the Mediterranean.',
+            a330: 'A big plane with two aisles for long routes. Body and wings look almost the same as on the A340, so you have to count the engines.',
+            a340: 'The brother of the A330 with four engines. Because four engines use a lot of fuel, it is no longer built today.',
+            a350: 'A modern long-distance Airbus. Large parts of the body and wings are made of carbon, which is light and strong. The wing tips curve up elegantly.',
+            a380: 'The biggest passenger plane in the world. It has two complete floors and room for more than 500 people.'
         } },
         { id: 'boeing', title: 'Boeing', planes: {
-            b707: 'Eines der ersten erfolgreichen Passagierflugzeuge mit Düsentriebwerken. Es flog zum ersten Mal 1957 und machte Reisen über den Ozean viel schneller.',
-            b727: 'Leicht zu erkennen, weil die Flügel „leer“ sind: Alle drei Triebwerke sitzen hinten. Das Höhenleitwerk oben auf der Flosse sieht wie ein T aus.',
-            b737: 'Das meistgebaute Passagierflugzeug von Boeing. Es fliegt seit den 1960er-Jahren und wurde immer wieder verbessert.',
-            b747: 'Der berühmte „Jumbo Jet“. Im Buckel vorne ist ein zweites Stockwerk mit dem Cockpit. Er hat 18 Räder.',
-            b757: 'Wirkt wie ein langer, dünner Bleistift mit großen Triebwerken. Er wird seit 2004 nicht mehr gebaut.',
-            b767: 'Ein Langstreckenflugzeug mit zwei Gängen. Er ist breiter als die 757, auch wenn beide auf Fotos ähnlich aussehen.',
-            b777: 'Eines der größten Flugzeuge mit nur zwei Triebwerken. Die Triebwerke sind so dick, dass sie fast so breit sind wie der Rumpf einer 737.',
-            b787: 'Der „Dreamliner“. Er besteht zu einem großen Teil aus Carbon und hat besonders große Fenster für die Passagiere.'
+            b707: 'One of the first successful passenger planes with jet engines. It first flew in 1957 and made trips across the ocean much faster.',
+            b727: 'Easy to recognize because the wings are "empty": all three engines are at the back. The tailplane on top of the fin looks like a T.',
+            b737: 'The most-built passenger plane from Boeing. It has been flying since the 1960s and has been improved again and again.',
+            b747: 'The famous "Jumbo Jet". In the hump at the front is a second floor with the cockpit. It has 18 wheels.',
+            b757: 'Looks like a long, thin pencil with big engines. It has not been built since 2004.',
+            b767: 'A long-distance plane with two aisles. It is wider than the 757, even if both look similar in photos.',
+            b777: 'One of the biggest planes with only two engines. The engines are so thick that they are almost as wide as the body of a 737.',
+            b787: 'The "Dreamliner". A large part of it is made of carbon and it has especially big windows for the passengers.'
         } },
         { id: 'cessna', title: 'Cessna', planes: {
-            c152: 'Ein kleines Schulflugzeug mit zwei Sitzen nebeneinander. Viele Pilotinnen und Piloten haben darin fliegen gelernt.',
-            cessna: 'Das meistgebaute Flugzeug der Geschichte. Es hat vier Sitze und ist sehr gutmütig zu fliegen.',
-            c182: 'Die stärkere Schwester der 172. Sie kann mehr Gepäck mitnehmen und schneller fliegen. Auf Fotos sind die beiden schwer zu unterscheiden.',
-            c208: 'Die „Caravan“ hat einen Turboprop-Motor, also eine Turbine, die den Propeller dreht. Sie wird für Pakete, Fallschirmspringer und abgelegene Orte benutzt.',
-            c337: 'Ein ungewöhnliches Flugzeug: Ein Propeller zieht vorne, der andere schiebt hinten. Das Leitwerk sitzt auf zwei dünnen Armen.'
+            c152: 'A small training plane with two seats side by side. Many pilots learned to fly in it.',
+            cessna: 'The most-built plane in history. It has four seats and is very gentle to fly.',
+            c182: 'The stronger sister of the 172. It can carry more luggage and fly faster. In photos the two are hard to tell apart.',
+            c208: 'The "Caravan" has a turboprop engine, which is a turbine that turns the propeller. It is used for parcels, skydivers and remote places.',
+            c337: 'An unusual plane: one propeller pulls at the front, the other pushes at the back. The tail sits on two thin arms.'
         } },
-        { id: 'militaer', title: 'Militär', planes: {
-            eurofighter: 'Ein Kampfjet, den Deutschland, Großbritannien, Italien und Spanien zusammen bauen. Er hat zwei Triebwerke und nur eine Seitenflosse.',
-            f16: 'Ein kleiner, sehr wendiger Kampfjet aus den USA. Viele Länder benutzen ihn.',
-            f14: 'Ein Jet für Flugzeugträger. Beim langsamen Flug stehen die Flügel weit ab, beim schnellen Flug klappen sie nach hinten.',
-            f22: 'Ein Tarnkappenjet: Seine schrägen, kantigen Flächen sorgen dafür, dass das Radar ihn schlecht sieht.',
-            f35: 'Ein moderner Tarnkappenjet mit einem Triebwerk. Eine Version, die F-35B, kann senkrecht landen.',
-            a10: 'Er wurde gebaut, um Ziele am Boden anzugreifen. In der Nase sitzt eine sehr große Kanone.',
-            sr71: 'Ein Aufklärungsflugzeug, das mehr als dreimal so schnell wie der Schall flog.',
-            b2: 'Ein Tarnkappenbomber, der wie ein riesiger Bumerang aussieht. An Bord sind nur zwei Personen.',
-            b52: 'Ein riesiger Bomber, der schon 1952 zum ersten Mal flog und heute noch benutzt wird.',
-            v22: 'Halb Hubschrauber, halb Flugzeug: Er startet senkrecht und kippt dann die Propeller nach vorne.'
+        { id: 'militaer', title: 'Military', planes: {
+            eurofighter: 'A fighter jet that Germany, Great Britain, Italy and Spain build together. It has two engines and only one tail fin.',
+            f16: 'A small, very agile fighter jet from the USA. Many countries use it.',
+            f14: 'A jet for aircraft carriers. In slow flight the wings stick out wide, in fast flight they swing back.',
+            f22: 'A stealth jet: its slanted, angular surfaces make it hard for radar to see.',
+            f35: 'A modern stealth jet with one engine. One version, the F-35B, can land vertically.',
+            a10: 'It was built to attack targets on the ground. In the nose there is a very big cannon.',
+            sr71: 'A reconnaissance plane that flew more than three times as fast as sound.',
+            b2: 'A stealth bomber that looks like a giant boomerang. Only two people are on board.',
+            b52: 'A huge bomber that first flew in 1952 and is still used today.',
+            v22: 'Half helicopter, half plane: it takes off vertically and then tilts the propellers forward.'
         } },
-        { id: 'fracht', title: 'Fracht (Cargo)', planes: {
-            an225: 'Das schwerste Flugzeug, das je gebaut wurde. Es gab nur eines, und es wurde 2022 im Krieg in der Ukraine zerstört. Es hatte 32 Räder.',
-            an124: 'Ein riesiger Frachter. Seine Nase lässt sich nach oben klappen, damit große Ladung hineinfahren kann.',
-            c5: 'Einer der größten Transporter der US-Luftwaffe. Auch hier kann man die Nase hochklappen.',
-            c17: 'Ein Transporter, der auch auf kurzen Pisten landen kann. Hinten hat er eine große Laderampe.',
-            c130: 'Die „Hercules“ fliegt schon seit den 1950er-Jahren. Sie kann sogar auf Wiesen und Sandpisten landen.',
-            a400m: 'Der Militärtransporter von Airbus. Die Propeller an einem Flügel drehen sich gegeneinander.'
+        { id: 'fracht', title: 'Cargo planes', planes: {
+            an225: 'The heaviest plane ever built. There was only one, and it was destroyed in 2022 in the war in Ukraine. It had 32 wheels.',
+            an124: 'A huge freighter. Its nose can be lifted up so that big cargo can drive in.',
+            c5: 'One of the biggest transporters of the US Air Force. Here, too, the nose can be lifted up.',
+            c17: 'A transporter that can also land on short runways. At the back it has a big loading ramp.',
+            c130: 'The "Hercules" has been flying since the 1950s. It can even land on meadows and sand strips.',
+            a400m: 'The military transporter from Airbus. The propellers on one wing turn against each other.'
         } },
-        { id: 'besondere', title: 'Berühmte Flugzeuge', planes: {
-            wright: 'Mit diesem Flugzeug gelang den Brüdern Wright am 17. Dezember 1903 der erste Motorflug. Er dauerte nur 12 Sekunden.',
-            ju52: 'Die „Tante Ju“ aus den 1930er-Jahren. Das Wellblech macht die dünne Außenhaut stabiler.',
-            spitfire: 'Ein britisches Jagdflugzeug aus dem Zweiten Weltkrieg. Von unten erkennt man es sofort an den ovalen Flügeln.',
-            concorde: 'Ein Passagierflugzeug, das doppelt so schnell wie der Schall flog, von London nach New York in etwa 3,5 Stunden. Bei Start und Landung wurde die Nase nach unten geklappt. Seit 2003 fliegt sie nicht mehr.'
+        { id: 'besondere', title: 'Famous planes', planes: {
+            wright: 'With this plane the Wright brothers made the first powered flight on 17 December 1903. It lasted only 12 seconds.',
+            ju52: 'The "Tante Ju" from the 1930s. The corrugated metal makes the thin outer skin stronger.',
+            spitfire: 'A British fighter plane from the Second World War. From below you can recognize it right away by the oval wings.',
+            concorde: 'A passenger plane that flew twice as fast as sound, from London to New York in about 3.5 hours. For takeoff and landing the nose was tilted down. It has not flown since 2003.'
         } }
     ];
 
     // Viele Fakten zu jedem Flugzeug (Zahlen sind ungefähr)
     const FACTS = {
-        a220: ['Erstflug: 2013', 'Platz für etwa 100 bis 160 Menschen', 'Zwei Versionen: A220-100 (kürzer) und A220-300 (länger)', 'In einer Reihe sitzen 2 auf der einen und 3 auf der anderen Seite', 'Gebaut in Kanada und in den USA', 'Die Fluglinie Swiss hat ihn 2016 als erste eingesetzt', 'Seine Triebwerke haben ein Getriebe und sind besonders leise'],
-        a320: ['Erstflug: 1987', 'Platz für etwa 150 bis 190 Menschen', 'Zur Familie gehören A318, A319, A320 und A321: je höher die Zahl, desto länger', 'Eines der ersten Passagierflugzeuge, bei dem Computer die Steuerbefehle weitergeben („Fly-by-Wire“)', 'Wird unter anderem in Toulouse und Hamburg gebaut', '„neo“ bedeutet: neue, sparsamere Triebwerke', '2009 landete eine A320 nach Vogelschlag sicher auf dem Hudson River in New York', 'Reisetempo: etwa 830 km/h'],
-        a330: ['Erstflug: 1992', 'Etwa 60 Meter lang und 60 Meter Spannweite', 'Platz für etwa 250 bis 300 Menschen', 'Sitze meistens 2 – 4 – 2', 'Es gibt ihn auch als Tankflugzeug, das andere in der Luft betankt', 'Der riesige Transporter „Beluga XL“ wurde aus der A330 gebaut'],
-        a340: ['Erstflug: 1991', 'Die längste Version, die A340-600, ist etwa 75 Meter lang', 'Hat in der Mitte unter dem Bauch ein zusätzliches Fahrwerk', 'Die A340-500 konnte etwa 18 Stunden ohne Pause fliegen', 'Wurde bis 2011 gebaut'],
-        a350: ['Erstflug: 2013', 'Mehr als die Hälfte besteht aus Verbundstoffen wie Carbon', 'Triebwerke von Rolls-Royce', 'Zwei Versionen: A350-900 und die längere A350-1000', 'Platz für etwa 300 bis 400 Menschen', 'Eine Sonderversion fliegt von Singapur nach New York, rund 18 Stunden am Stück', 'Qatar Airways hat ihn 2015 als erste eingesetzt'],
-        a380: ['Erstflug: 2005', 'Spannweite etwa 80 Meter, Länge 73 Meter, Höhe 24 Meter (wie ein Haus mit 8 Stockwerken)', 'Beim Start bis zu 575 Tonnen schwer', '22 Räder', 'Zugelassen für bis zu 853 Menschen', 'Die meisten gehören der Fluglinie Emirates', 'Der letzte wurde 2021 ausgeliefert'],
-        b707: ['Erstflug: 1957', 'Die Fluglinie Pan Am setzte sie 1958 ein', 'Platz für etwa 140 bis 190 Menschen', 'Vier Triebwerke unter den schrägen Flügeln', 'Auch US-Präsidenten flogen damit', 'Mit ihr begann die berühmte Reihe der Boeing-Namen 707, 727, 737 …'],
-        b727: ['Erstflug: 1963', 'Drei Triebwerke am Heck', 'Hat hinten eine eigene Treppe zum Ausklappen', 'Mehr als 1800 Stück gebaut', 'Konnte auch auf kürzeren Pisten landen', 'Wurde bis 1984 gebaut'],
-        b737: ['Erstflug: 1967', 'Mehr als 11 000 Stück ausgeliefert', 'Die Lufthansa war 1968 eine der ersten Fluglinien mit der 737', 'Vier Generationen: Original, Classic, NG und MAX', 'Platz für etwa 100 bis 230 Menschen, je nach Version', 'Viele haben hochgebogene Flügelspitzen (Winglets), das spart Treibstoff'],
-        b747: ['Erstflug: 1969', 'Mehr als 1500 Stück gebaut, der letzte wurde 2023 ausgeliefert', 'Die längste Version, die 747-8, ist 76 Meter lang', 'Platz für etwa 400 bis 500 Menschen', 'Die „Air Force One“ des US-Präsidenten war jahrzehntelang eine 747', 'Eine umgebaute 747 trug das Space Shuttle huckepack', 'Beim Frachter kann man oft die Nase hochklappen'],
-        b757: ['Erstflug: 1982', 'Etwa 1050 Stück gebaut', 'Platz für etwa 200 bis 280 Menschen', 'Sehr hohe Fahrwerksbeine', 'Sehr kräftig: er steigt besonders schnell', 'Piloten der 757 dürfen mit derselben Ausbildung auch die 767 fliegen'],
-        b767: ['Erstflug: 1981', 'Sitze meistens 2 – 3 – 2', 'Eines der ersten Flugzeuge mit zwei Triebwerken, das regelmäßig über den Atlantik flog', '1983 ging einer 767 der Treibstoff aus, und die Piloten landeten sie im Segelflug („Gimli Glider“)', 'Aus ihm wurde das Tankflugzeug KC-46 entwickelt'],
-        b777: ['Erstflug: 1994', 'Die 777-300ER ist etwa 74 Meter lang', 'Ein Fan beim größten Triebwerk ist über 3 Meter breit', 'An jedem Hauptfahrwerk sitzen 6 Räder', 'Wurde komplett am Computer entworfen', 'Bei der neuen 777X kann man die Flügelspitzen am Boden hochklappen'],
-        b787: ['Erstflug: 2009', 'Etwa die Hälfte des Gewichts sind Verbundstoffe wie Carbon', 'Die Fenster werden auf Knopfdruck dunkel, es gibt keine Rollos', 'Die Zacken hinten an den Triebwerken machen sie leiser', 'Versionen: 787-8, 787-9 und 787-10', 'Die japanische Fluglinie ANA setzte sie 2011 als erste ein'],
-        c152: ['Erstflug: 1977', 'Etwa 7500 Stück gebaut', 'Nachfolgerin der Cessna 150', 'Reisetempo etwa 200 km/h', 'Zwei Sitze: Flugschüler und Fluglehrer', 'Flügel oben, darum sieht man gut nach unten'],
-        cessna: ['Erstflug: 1955', 'Mehr als 44 000 Stück gebaut', 'Reisetempo etwa 220 km/h', '1958/59 blieb eine 172 fast 65 Tage lang in der Luft, getankt wurde von einem fahrenden Lastwagen aus', '1987 landete der junge Pilot Mathias Rust mit einer 172 mitten in Moskau', 'Hat meistens ein festes Fahrwerk, das nicht einklappt'],
-        c182: ['Erstflug: 1956', 'Mehr als 23 000 Stück gebaut', 'Spitzname „Skylane“', 'Hat einen verstellbaren Propeller', 'Vier Sitze', 'Beliebt bei Fallschirmspringern'],
-        c208: ['Erstflug: 1982', 'Platz für etwa 9 bis 14 Menschen', 'Mit Schwimmern kann sie auf dem Wasser landen', 'Der Paketdienst FedEx hat sehr viele davon', 'Reisetempo etwa 340 km/h', 'Unter dem Bauch hängt oft ein großer Gepäckbehälter'],
-        c337: ['Spitzname „Skymaster“', 'Das erste Modell dieser Bauart flog 1961', 'Fällt ein Motor aus, zieht das Flugzeug nicht zur Seite', 'Das Militär nannte seine Version O-2 und nutzte sie zum Beobachten', 'Das Fahrwerk kann eingeklappt werden'],
-        eurofighter: ['Erstflug: 1994 in Manching (Bayern)', 'Mehr als doppelte Schallgeschwindigkeit', 'Dreiecksflügel und zwei kleine Flügel vorne („Canards“)', 'Es gibt ihn mit einem oder zwei Sitzen', 'Bei der Luftwaffe in Deutschland seit etwa 2003'],
-        f16: ['Erstflug: 1974', 'Mehr als 4600 Stück gebaut', 'Spitzname „Fighting Falcon“ (kämpfender Falke)', 'Die Kanzel ist aus einem Stück, so hat der Pilot eine super Sicht', 'Gesteuert wird mit einem Hebel an der Seite', 'Die Kunstflugstaffel „Thunderbirds“ fliegt damit'],
-        f14: ['Erstflug: 1970', 'Spitzname „Tomcat“ (Kater)', 'Zwei Personen an Bord', 'Berühmt durch den Film „Top Gun“ (1986)', 'Mehr als doppelte Schallgeschwindigkeit', 'Die US Navy hat sie 2006 ausgemustert'],
-        f22: ['Erstflug: 1997', 'Spitzname „Raptor“ (Raubvogel)', 'Nur die US-Luftwaffe hat ihn', 'Weniger als 200 Stück gebaut', 'Kann ohne Nachbrenner schneller als der Schall fliegen', 'Die Schubdüsen sind schwenkbar, dadurch ist er extrem wendig'],
-        f35: ['Erstflug: 2006', 'Spitzname „Lightning II“', 'F-35A: normale Piste, F-35B: kurzer Start und senkrechte Landung, F-35C: für Flugzeugträger', 'Der Helm zeigt dem Piloten Bilder von Kameras rund ums Flugzeug', 'Mehr als 1000 Stück gebaut'],
-        a10: ['Erstflug: 1972', 'Spitzname „Warzenschwein“', 'Die Triebwerke sitzen hoch hinten, geschützt vor Dreck', 'Der Pilot sitzt in einer schützenden Wanne aus Titan', 'Kann auch mit starken Schäden noch weiterfliegen'],
-        sr71: ['Erstflug: 1964', 'Über 3000 km/h schnell', 'Flog in etwa 25 Kilometern Höhe', 'Die Außenhaut wurde mehrere hundert Grad heiß, darum besteht er vor allem aus Titan', '1974 von New York nach London in knapp 2 Stunden', 'Die Besatzung trug Anzüge wie Astronauten', 'Nur 32 Stück gebaut'],
-        b2: ['Erstflug: 1989', 'Spannweite etwa 52 Meter', 'Kein Rumpf wie sonst und keine Seitenflosse: ein „Nurflügler“', 'Nur 21 Stück gebaut', 'Eines der teuersten Flugzeuge der Welt'],
-        b52: ['Erstflug: 1952', 'Acht Triebwerke in vier Paaren', 'Spannweite etwa 56 Meter', 'Der letzte wurde 1962 gebaut', 'Soll noch bis in die 2050er-Jahre fliegen, dann ist er rund 100 Jahre im Dienst'],
-        v22: ['Erstflug: 1989', 'Spitzname „Osprey“ (Fischadler)', 'Etwa 500 km/h schnell, viel schneller als ein Hubschrauber', 'Flügel und Rotoren lassen sich auf Schiffen zusammenfalten'],
-        an225: ['Erstflug: 1988', 'Name: „Mrija“, das heißt „Traum“', 'Sechs Triebwerke', 'Spannweite etwa 88 Meter, fast so lang wie ein Fußballfeld', 'Durfte beim Start bis zu 640 Tonnen wiegen', 'Gebaut, um die sowjetische Raumfähre „Buran“ zu tragen'],
-        an124: ['Erstflug: 1982', 'Spitzname „Ruslan“', 'Trägt weit über 100 Tonnen', 'Kann vorne „in die Knie gehen“, damit man leichter einladen kann', 'Rampe vorne und hinten', '24 Räder'],
-        c5: ['Erstflug: 1968', 'Spitzname „Galaxy“', 'Spannweite etwa 68 Meter', 'Trägt über 100 Tonnen, sogar große Panzer', '28 Räder', 'Oben gibt es ein eigenes Deck für Menschen'],
-        c17: ['Erstflug: 1991', 'Spitzname „Globemaster III“', 'Trägt etwa 77 Tonnen', 'Kann mit Schubumkehr sogar rückwärts rollen', 'Winglets an den Flügelspitzen'],
-        c130: ['Erstflug: 1954', 'Mehr als 2500 Stück gebaut', 'Vier Propellerturbinen', 'Mit Skiern landet sie in der Antarktis', '1963 landete eine sogar auf einem Flugzeugträger', 'Wird seit über 70 Jahren gebaut'],
-        a400m: ['Erstflug: 2009', 'Trägt etwa 37 Tonnen', 'Jede Propellerturbine hat etwa 11 000 PS', 'Jeder Propeller hat 8 Blätter', 'Endmontage in Sevilla (Spanien)', 'In Deutschland steht er in Wunstorf', 'Kann auch andere Flugzeuge in der Luft betanken'],
-        wright: ['Ort: Kitty Hawk in den USA', 'Der erste Flug war etwa 37 Meter weit, Orville flog', 'Am selben Tag schaffte Wilbur etwa 260 Meter in 59 Sekunden', 'Der Pilot lag auf dem Bauch', 'Motor mit nur etwa 12 PS', 'Ein Stückchen Holz und Stoff davon war 1969 mit Apollo 11 auf dem Mond', 'Heute steht das Original in einem Museum in Washington'],
-        ju52: ['Erstflug: 1930, zuerst mit nur einem Motor', 'Berühmt wurde die Version mit drei Motoren', 'Platz für etwa 17 Passagiere', 'Etwa 4800 Stück gebaut', 'Gebaut von der Firma Junkers in Dessau'],
-        spitfire: ['Erstflug: 1936', 'Entworfen von Reginald Mitchell', 'Etwa 20 000 Stück gebaut', 'Motor: meistens der „Merlin“ von Rolls-Royce', 'Etwa 600 km/h schnell'],
-        concorde: ['Erstflug: 1969', 'Gebaut von Großbritannien und Frankreich zusammen', 'Nur 20 Stück gebaut', 'Platz für etwa 100 Menschen', 'Flog in etwa 18 Kilometern Höhe: man sah die Krümmung der Erde', 'Durch die Hitze wurde sie im Flug bis zu etwa 25 Zentimeter länger', 'Schnellster Flug New York – London: unter 3 Stunden']
+        a220: ['First flight: 2013', 'Room for about 100 to 160 people', 'Two versions: A220-100 (shorter) and A220-300 (longer)', 'In one row 2 people sit on one side and 3 on the other', 'Built in Canada and in the USA', 'The airline Swiss was the first to use it, in 2016', 'Its engines have a gearbox and are especially quiet'],
+        a320: ['First flight: 1987', 'Room for about 150 to 190 people', 'The family includes A318, A319, A320 and A321: the higher the number, the longer', 'One of the first passenger planes where computers pass on the control commands ("fly-by-wire")', 'Built in Toulouse and Hamburg, among other places', '"neo" means: new, more economical engines', 'In 2009 an A320 landed safely on the Hudson River in New York after a bird strike', 'Cruising speed: about 830 km/h'],
+        a330: ['First flight: 1992', 'About 60 meters long and 60 meters wingspan', 'Room for about 250 to 300 people', 'Seats mostly 2 – 4 – 2', 'There is also a tanker version that refuels others in the air', 'The huge transporter "Beluga XL" was built from the A330'],
+        a340: ['First flight: 1991', 'The longest version, the A340-600, is about 75 meters long', 'Has an extra landing gear in the middle under the belly', 'The A340-500 could fly about 18 hours without a break', 'Was built until 2011'],
+        a350: ['First flight: 2013', 'More than half is made of composites like carbon', 'Engines from Rolls-Royce', 'Two versions: A350-900 and the longer A350-1000', 'Room for about 300 to 400 people', 'A special version flies from Singapore to New York, around 18 hours in one go', 'Qatar Airways was the first to use it, in 2015'],
+        a380: ['First flight: 2005', 'Wingspan about 80 meters, length 73 meters, height 24 meters (like a house with 8 floors)', 'Up to 575 tons at takeoff', '22 wheels', 'Approved for up to 853 people', 'Most belong to the airline Emirates', 'The last one was delivered in 2021'],
+        b707: ['First flight: 1957', 'The airline Pan Am put it into service in 1958', 'Room for about 140 to 190 people', 'Four engines under the swept wings', 'US presidents flew in it too', 'With it began the famous series of Boeing names 707, 727, 737 …'],
+        b727: ['First flight: 1963', 'Three engines at the tail', 'Has its own fold-out stairs at the back', 'More than 1800 built', 'Could also land on shorter runways', 'Was built until 1984'],
+        b737: ['First flight: 1967', 'More than 11,000 delivered', 'Lufthansa was one of the first airlines with the 737, in 1968', 'Four generations: Original, Classic, NG and MAX', 'Room for about 100 to 230 people, depending on the version', 'Many have upturned wing tips (winglets), which saves fuel'],
+        b747: ['First flight: 1969', 'More than 1500 built, the last one was delivered in 2023', 'The longest version, the 747-8, is 76 meters long', 'Room for about 400 to 500 people', 'The "Air Force One" of the US president was a 747 for decades', 'A converted 747 carried the Space Shuttle on its back', 'On the freighter the nose can often be lifted up'],
+        b757: ['First flight: 1982', 'About 1050 built', 'Room for about 200 to 280 people', 'Very tall landing gear legs', 'Very powerful: it climbs especially fast', 'Pilots of the 757 may fly the 767 with the same training'],
+        b767: ['First flight: 1981', 'Seats mostly 2 – 3 – 2', 'One of the first two-engine planes to fly regularly across the Atlantic', 'In 1983 a 767 ran out of fuel and the pilots landed it as a glider ("Gimli Glider")', 'The KC-46 tanker was developed from it'],
+        b777: ['First flight: 1994', 'The 777-300ER is about 74 meters long', 'A fan on the biggest engine is over 3 meters wide', 'Each main landing gear has 6 wheels', 'Was designed completely on the computer', 'On the new 777X the wing tips can be folded up on the ground'],
+        b787: ['First flight: 2009', 'About half of the weight is composites like carbon', 'The windows go dark at the push of a button, there are no blinds', 'The zigzags at the back of the engines make them quieter', 'Versions: 787-8, 787-9 and 787-10', 'The Japanese airline ANA was the first to use it, in 2011'],
+        c152: ['First flight: 1977', 'About 7500 built', 'Successor of the Cessna 150', 'Cruising speed about 200 km/h', 'Two seats: student and instructor', 'Wings on top, so you can see down well'],
+        cessna: ['First flight: 1955', 'More than 44,000 built', 'Cruising speed about 220 km/h', 'In 1958/59 a 172 stayed in the air for almost 65 days, refueled from a moving truck', 'In 1987 the young pilot Mathias Rust landed a 172 in the middle of Moscow', 'Mostly has fixed landing gear that does not fold up'],
+        c182: ['First flight: 1956', 'More than 23,000 built', 'Nickname "Skylane"', 'Has an adjustable propeller', 'Four seats', 'Popular with skydivers'],
+        c208: ['First flight: 1982', 'Room for about 9 to 14 people', 'With floats it can land on water', 'The parcel service FedEx has a great many of them', 'Cruising speed about 340 km/h', 'Under the belly there often hangs a big luggage pod'],
+        c337: ['Nickname "Skymaster"', 'The first model of this design flew in 1961', 'If one engine fails, the plane does not pull to the side', 'The military called its version O-2 and used it for observing', 'The landing gear can be folded up'],
+        eurofighter: ['First flight: 1994 in Manching (Bavaria)', 'More than twice the speed of sound', 'Delta wings and two small wings at the front ("canards")', 'There is a one-seat and a two-seat version', 'With the air force in Germany since about 2003'],
+        f16: ['First flight: 1974', 'More than 4600 built', 'Nickname "Fighting Falcon"', 'The canopy is one piece, so the pilot has a great view', 'It is flown with a stick on the side', 'The aerobatic team "Thunderbirds" flies it'],
+        f14: ['First flight: 1970', 'Nickname "Tomcat"', 'Two people on board', 'Famous from the film "Top Gun" (1986)', 'More than twice the speed of sound', 'The US Navy retired it in 2006'],
+        f22: ['First flight: 1997', 'Nickname "Raptor" (bird of prey)', 'Only the US Air Force has it', 'Fewer than 200 built', 'Can fly faster than sound without afterburner', 'The nozzles can swivel, which makes it extremely agile'],
+        f35: ['First flight: 2006', 'Nickname "Lightning II"', 'F-35A: normal runway, F-35B: short takeoff and vertical landing, F-35C: for aircraft carriers', 'The helmet shows the pilot images from cameras all around the plane', 'More than 1000 built'],
+        a10: ['First flight: 1972', 'Nickname "Warthog"', 'The engines sit high at the back, protected from dirt', 'The pilot sits in a protective titanium tub', 'Can keep flying even with heavy damage'],
+        sr71: ['First flight: 1964', 'Over 3000 km/h fast', 'Flew at about 25 kilometers altitude', 'The outer skin got several hundred degrees hot, so it is made mostly of titanium', 'In 1974 from New York to London in just under 2 hours', 'The crew wore suits like astronauts', 'Only 32 built'],
+        b2: ['First flight: 1989', 'Wingspan about 52 meters', 'No body like other planes and no tail fin: a "flying wing"', 'Only 21 built', 'One of the most expensive planes in the world'],
+        b52: ['First flight: 1952', 'Eight engines in four pairs', 'Wingspan about 56 meters', 'The last one was built in 1962', 'Is meant to fly until the 2050s, then it will have been in service for about 100 years'],
+        v22: ['First flight: 1989', 'Nickname "Osprey"', 'About 500 km/h fast, much faster than a helicopter', 'Wings and rotors can be folded together on ships'],
+        an225: ['First flight: 1988', 'Name: "Mriya", which means "dream"', 'Six engines', 'Wingspan about 88 meters, almost as long as a football field', 'Was allowed to weigh up to 640 tons at takeoff', 'Built to carry the Soviet space shuttle "Buran"'],
+        an124: ['First flight: 1982', 'Nickname "Ruslan"', 'Carries well over 100 tons', 'Can "kneel down" at the front to make loading easier', 'Ramp at the front and at the back', '24 wheels'],
+        c5: ['First flight: 1968', 'Nickname "Galaxy"', 'Wingspan about 68 meters', 'Carries over 100 tons, even big tanks', '28 wheels', 'Up top there is a separate deck for people'],
+        c17: ['First flight: 1991', 'Nickname "Globemaster III"', 'Carries about 77 tons', 'With reverse thrust it can even taxi backwards', 'Winglets at the wing tips'],
+        c130: ['First flight: 1954', 'More than 2500 built', 'Four turboprop engines', 'With skis it lands in Antarctica', 'In 1963 one even landed on an aircraft carrier', 'Has been built for over 70 years'],
+        a400m: ['First flight: 2009', 'Carries about 37 tons', 'Each turboprop has about 11,000 horsepower', 'Each propeller has 8 blades', 'Final assembly in Seville (Spain)', 'In Germany it is based in Wunstorf', 'Can also refuel other planes in the air'],
+        wright: ['Place: Kitty Hawk in the USA', 'The first flight was about 37 meters long, Orville flew', 'On the same day Wilbur managed about 260 meters in 59 seconds', 'The pilot lay on his stomach', 'Engine with only about 12 horsepower', 'A small piece of its wood and cloth was on the Moon with Apollo 11 in 1969', 'Today the original is in a museum in Washington'],
+        ju52: ['First flight: 1930, at first with only one engine', 'The version with three engines became famous', 'Room for about 17 passengers', 'About 4800 built', 'Built by the company Junkers in Dessau'],
+        spitfire: ['First flight: 1936', 'Designed by Reginald Mitchell', 'About 20,000 built', 'Engine: mostly the "Merlin" from Rolls-Royce', 'About 600 km/h fast'],
+        concorde: ['First flight: 1969', 'Built by Great Britain and France together', 'Only 20 built', 'Room for about 100 people', 'Flew at about 18 kilometers altitude: you could see the curve of the Earth', 'Because of the heat it became up to about 25 centimeters longer in flight', 'Fastest flight New York – London: under 3 hours']
     };
 
     // Allgemeines Wissen rund ums Fliegen
     const KNOWLEDGE = [
-        ['Warum fliegt ein Flugzeug?', ['Vier Kräfte wirken: Auftrieb (nach oben), Gewicht (nach unten), Schub (nach vorne) und Luftwiderstand (nach hinten)', 'Die Flügel lenken die Luft nach unten, dadurch wird das Flugzeug nach oben gedrückt', 'Oben auf dem Flügel ist der Luftdruck niedriger als unten', 'Gestartet und gelandet wird am liebsten gegen den Wind']],
-        ['Die Teile eines Flugzeugs', ['Rumpf: der „Körper“, in dem Menschen und Fracht sind', 'Querruder (außen am Flügel): das Flugzeug neigt sich zur Seite', 'Höhenruder (hinten, waagerecht): Nase hoch oder runter', 'Seitenruder (hinten, senkrecht): Nase nach links oder rechts', 'Landeklappen: mehr Auftrieb, damit man langsam landen kann', 'Spoiler: Klappen oben auf dem Flügel, die nach der Landung bremsen', 'Winglets: hochgebogene Flügelspitzen, sie sparen Treibstoff']],
-        ['Kennzeichen: Woher kommt das Flugzeug?', ['D- = Deutschland', 'OE- = Österreich', 'HB- = Schweiz (und Liechtenstein)', 'F- = Frankreich', 'G- = Großbritannien', 'I- = Italien', 'EC- = Spanien', 'N = USA', 'C- = Kanada', 'JA = Japan', 'VH- = Australien']],
-        ['Kurze Namen verstehen', ['Bei Airbus beginnen die Namen mit A3.. oder A2..', 'Bei Boeing heißen die Verkehrsflugzeuge 7?7', 'US-Militär: F = Kampfflugzeug (Fighter), B = Bomber, C = Transport (Cargo), A = Erdkampf (Attack), V = senkrecht startend']],
-        ['Erstaunliches', ['Die „Black Box“ ist in Wirklichkeit orange, damit man sie besser findet', 'Verkehrsflugzeuge werden ab und zu vom Blitz getroffen und halten das aus', 'Fenster sind rund, weil sich an Ecken leichter Risse bilden', 'Das kleine Loch im Fenster gleicht den Luftdruck zwischen den Scheiben aus', 'Pilot und Copilot bekommen oft verschiedene Essen, damit nicht beide krank werden', 'In 10 Kilometern Höhe ist es draußen etwa −50 °C kalt', 'Kondensstreifen sind vor allem Eiskristalle aus dem Wasserdampf der Triebwerke', 'Funkalphabet: Alfa, Bravo, Charlie, Delta, Echo, Foxtrot …']]
+        ['Why does a plane fly?', ['Four forces act: lift (up), weight (down), thrust (forward) and drag (backward)', 'The wings push the air down, which pushes the plane up', 'On top of the wing the air pressure is lower than below', 'Takeoff and landing are best done into the wind']],
+        ['The parts of a plane', ['Fuselage: the "body" with the people and cargo inside', 'Ailerons (on the outside of the wing): the plane tilts to the side', 'Elevator (at the back, horizontal): nose up or down', 'Rudder (at the back, vertical): nose to the left or right', 'Flaps: more lift, so you can land slowly', 'Spoilers: panels on top of the wing that brake after landing', 'Winglets: upturned wing tips, they save fuel']],
+        ['Registration: where does the plane come from?', ['D- = Germany', 'OE- = Austria', 'HB- = Switzerland (and Liechtenstein)', 'F- = France', 'G- = Great Britain', 'I- = Italy', 'EC- = Spain', 'N = USA', 'C- = Canada', 'JA = Japan', 'VH- = Australia']],
+        ['Understanding the short names', ['Airbus names start with A3.. or A2..', 'Boeing airliners are called 7?7', 'US military: F = fighter, B = bomber, C = transport (cargo), A = attack, V = vertical takeoff']],
+        ['Amazing facts', ['The "black box" is actually orange so that it is easier to find', 'Airliners are struck by lightning every now and then and can take it', 'Windows are round because cracks form more easily at corners', 'The small hole in the window balances the air pressure between the panes', 'Pilot and co-pilot often get different meals so that they do not both get sick', 'At 10 kilometers altitude it is about −50 °C outside', 'Contrails are mostly ice crystals from the water vapor of the engines', 'Radio alphabet: Alfa, Bravo, Charlie, Delta, Echo, Foxtrot …']]
     ];
 
     function list(items) {
@@ -129,15 +129,15 @@
         img.referrerPolicy = 'no-referrer';
         img.alt = plane.answers[0];
         img.src = plane.url;
-        return [img, element('small', 'photo-credit', `Foto: ${plane.credit}, Wikimedia Commons`)];
+        return [img, element('small', 'photo-credit', `Photo: ${plane.credit}, Wikimedia Commons`)];
     }
 
     document.querySelectorAll('[data-plane]').forEach(figure => figure.prepend(...photo(figure.dataset.plane)));
 
     const nav = document.getElementById('guideNav');
     const content = document.getElementById('guidePlanes');
-    [{ id: 'duell', title: 'Airbus oder Boeing?' }, ...SECTIONS,
-        { id: 'leitwerke', title: 'Leitwerke' }, { id: 'wissen', title: 'Flug-Wissen' }].forEach(({ id, title }) => {
+    [{ id: 'duell', title: 'Airbus or Boeing?' }, ...SECTIONS,
+        { id: 'leitwerke', title: 'Tails' }, { id: 'wissen', title: 'Flight knowledge' }].forEach(({ id, title }) => {
         const link = element('a', '', title);
         link.href = '#' + id;
         nav.appendChild(link);
@@ -149,9 +149,9 @@
         section.appendChild(element('h2', '', title));
         Object.entries(planes).forEach(([planeId, text]) => {
             const card = element('article', 'guide-card');
-            const tip = element('p', 'plane-tip', `💡 So erkennst du es: ${window.planeTips[planeId]}`);
+            const tip = element('p', 'plane-tip', `💡 How to recognize it: ${window.planeTips[planeId]}`);
             card.append(element('h3', '', planeById(planeId).answers[0]), ...photo(planeId), tip, element('p', '', text),
-                element('h4', '', '📋 Fakten'), list(FACTS[planeId]));
+                element('h4', '', '📋 Facts'), list(FACTS[planeId]));
             section.appendChild(card);
         });
         content.appendChild(section);
@@ -160,7 +160,7 @@
     // Die Leitwerke aus dem Quiz "Welche Fluglinie?"
     const tails = element('section');
     tails.id = 'leitwerke';
-    tails.appendChild(element('h2', '', '🛫 Leitwerke der Fluglinien'));
+    tails.appendChild(element('h2', '', '🛫 Airline tails'));
     window.airlines.forEach(({ id, answers }) => {
         const card = element('article', 'guide-card');
         card.append(element('h3', '', answers[0]), ...photo(id), element('p', 'plane-tip', `💡 ${window.planeTips[id]}`),
@@ -170,13 +170,13 @@
 
     const knowledge = element('section');
     knowledge.id = 'wissen';
-    knowledge.appendChild(element('h2', '', '🧠 Flug-Wissen'));
+    knowledge.appendChild(element('h2', '', '🧠 Flight knowledge'));
     KNOWLEDGE.forEach(([title, items]) => {
         const card = element('article', 'guide-card');
         card.append(element('h3', '', title), list(items));
         knowledge.appendChild(card);
     });
-    const quiz = element('a', 'guide-back', '→ Zum Fluglinien-Quiz');
+    const quiz = element('a', 'guide-back', '→ To the airline quiz');
     quiz.href = 'index.html?app=flugzeug#fluglinien';
     tails.appendChild(quiz);
     content.append(tails, knowledge);

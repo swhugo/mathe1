@@ -43,42 +43,42 @@
         } else {
             lastMarker = L.marker(e.latlng, {riseOnHover:true}).addTo(map);
         }
-        lastMarker.bindPopup('Ausgewählter Punkt').openPopup();
+        lastMarker.bindPopup('Selected point').openPopup();
 
         const lat = e.latlng.lat, lon = e.latlng.lng;
         try{
             const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}`;
             const res = await fetch(url);
-            if(!res.ok) throw new Error('Fehler beim Geocoding');
+            if(!res.ok) throw new Error('Geocoding error');
             const data = await res.json();
             const country = data && data.address && (data.address.country || data.address.country_code);
             if(country){
                 currentCountry = country;
-                setFeedback('Klicke den Namen und gib ihn ein.', true);
+                setFeedback('Click the name and type it in.', true);
             } else {
-                setFeedback('Kein Land gefunden, bitte einen anderen Punkt klicken.', false);
+                setFeedback('No country found, please click another point.', false);
             }
         }catch(err){
-            setFeedback('Fehler beim Bestimmen des Landes.', false);
+            setFeedback('Error finding the country.', false);
             console.error(err);
         }
     }
 
     checkBtn.addEventListener('click', ()=>{
         const user = input.value || '';
-        if(!currentCountry){ setFeedback('Bitte zuerst auf die Karte klicken.', false); return; }
+        if(!currentCountry){ setFeedback('Please click on the map first.', false); return; }
         const a = normalizeText(user);
         const b = normalizeText(currentCountry);
         if(a === b || (b && b.includes(a) && a.length>2)){
             correct++;
             correctEl.textContent = correct;
-            setFeedback('Richtig! ✅ ' + currentCountry, true);
-            if(lastMarker) lastMarker.bindPopup('Richtig: ' + currentCountry).openPopup();
+            setFeedback('Correct! ✅ ' + currentCountry, true);
+            if(lastMarker) lastMarker.bindPopup('Correct: ' + currentCountry).openPopup();
         } else {
             wrong++;
             wrongEl.textContent = wrong;
-            setFeedback('Falsch ❌ — richtig: ' + currentCountry, false);
-            if(lastMarker) lastMarker.bindPopup('Richtig: ' + currentCountry).openPopup();
+            setFeedback('Wrong ❌ — correct: ' + currentCountry, false);
+            if(lastMarker) lastMarker.bindPopup('Correct: ' + currentCountry).openPopup();
         }
         // after answer, clear current country so user must click again
         currentCountry = null;
@@ -88,9 +88,9 @@
         if(currentCountry){
             wrong++;
             wrongEl.textContent = wrong;
-            setFeedback('Übersprungen — richtig: ' + currentCountry, false);
+            setFeedback('Skipped — correct: ' + currentCountry, false);
             currentCountry = null;
-        } else setFeedback('Kein aktives Land zum Überspringen.', false);
+        } else setFeedback('No active country to skip.', false);
     });
 
     // listen for Enter in input
@@ -104,6 +104,6 @@
     map.on('click', onMapClick);
 
     // initial hint
-    setFeedback('Klicke irgendwo auf die Karte, um zu starten.', true);
+    setFeedback('Click anywhere on the map to start.', true);
     showHUD();
 })();

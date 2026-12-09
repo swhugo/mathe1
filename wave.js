@@ -2,7 +2,7 @@
 // Steuerung: Leertaste, Pfeil hoch, Maus oder Finger gedrückt halten = hoch, loslassen = runter.
 (function () {
     const COST = 50;
-    const LIMIT_MSG = 'Du hast heute schon 3 Mal gespielt. Komm morgen wieder!';
+    const LIMIT_MSG = 'You already played 3 times today. Come back tomorrow!';
     const canvas = document.getElementById('waveCanvas');
     const playBtn = document.getElementById('wavePlayBtn');
     const info = document.getElementById('waveInfo');
@@ -69,7 +69,7 @@
         const left = window.matheGames.getPlaysLeft('wave');
         playBtn.style.display = left > 0 ? '' : 'none';
         info.textContent = `Game Over! Score: ${score()} (Rekord: ${window.matheGames.getBest('wave')}). ` + (left > 0
-            ? `Nochmal spielen kostet ${COST} Punkte (heute noch ${left} Mal).`
+            ? `Playing again costs ${COST} points (${left} more times today).`
             : LIMIT_MSG);
     }
 
@@ -144,7 +144,7 @@
         ctx.fillText(String(score()), W / 2, 34);
         if (running && !started) {
             ctx.font = 'bold 18px sans-serif';
-            ctx.fillText('Drücken zum Starten', W / 2, H / 2 - 40);
+            ctx.fillText('Press to start', W / 2, H / 2 - 40);
         }
     }
 
@@ -170,7 +170,7 @@
         reset();
         running = true;
         playBtn.style.display = 'none';
-        info.textContent = 'Gedrückt halten = hoch, loslassen = runter';
+        info.textContent = 'Hold = up, release = down';
         waiting = 0;
         lastTime = performance.now();
         draw();
@@ -195,7 +195,7 @@
             return;
         }
         if (!api || api.getPoints() < COST) {
-            msg.textContent = `Du brauchst ${COST} Punkte (du hast ${api ? api.getPoints() : 0}). Löse Aufgaben, um Punkte zu sammeln!`;
+            msg.textContent = `You need ${COST} points (you have ${api ? api.getPoints() : 0}). Solve tasks to collect points!`;
             return;
         }
         msg.textContent = '';
@@ -208,7 +208,7 @@
         if (!startRound()) {
             info.textContent = window.matheGames.getPlaysLeft('wave') <= 0
                 ? LIMIT_MSG
-                : `Du brauchst ${COST} Punkte für eine neue Runde.`;
+                : `You need ${COST} points for a new round.`;
         }
     });
 

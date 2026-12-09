@@ -2,7 +2,7 @@
 // Steuerung: Leertaste, Klick oder Tippen.
 (function () {
     const COST = 50;
-    const LIMIT_MSG = 'Du hast heute schon 3 Mal gespielt. Komm morgen wieder!';
+    const LIMIT_MSG = 'You already played 3 times today. Come back tomorrow!';
     const canvas = document.getElementById('flappyCanvas');
     const playBtn = document.getElementById('flappyPlayBtn');
     const info = document.getElementById('flappyInfo');
@@ -37,7 +37,7 @@
         const left = window.matheGames.getPlaysLeft('flappy');
         playBtn.style.display = left > 0 ? '' : 'none';
         info.textContent = `Game Over! Score: ${score} (Rekord: ${window.matheGames.getBest('flappy')}). ` + (left > 0
-            ? `Nochmal spielen kostet ${COST} Punkte (heute noch ${left} Mal).`
+            ? `Playing again costs ${COST} points (${left} more times today).`
             : LIMIT_MSG);
         draw();
     }
@@ -119,7 +119,7 @@
         reset();
         running = true;
         playBtn.style.display = 'none';
-        info.textContent = 'Leertaste / Klick = flattern';
+        info.textContent = 'Space / click = flap';
         loop();
         return true;
     }
@@ -133,7 +133,7 @@
             return;
         }
         if (!api || api.getPoints() < COST) {
-            msg.textContent = `Du brauchst ${COST} Punkte (du hast ${api ? api.getPoints() : 0}). Löse Aufgaben, um Punkte zu sammeln!`;
+            msg.textContent = `You need ${COST} points (you have ${api ? api.getPoints() : 0}). Solve tasks to collect points!`;
             return;
         }
         msg.textContent = '';
@@ -146,7 +146,7 @@
         if (!startRound()) {
             info.textContent = window.matheGames.getPlaysLeft('flappy') <= 0
                 ? LIMIT_MSG
-                : `Du brauchst ${COST} Punkte für eine neue Runde.`;
+                : `You need ${COST} points for a new round.`;
         }
     });
 

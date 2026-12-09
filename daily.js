@@ -8,25 +8,25 @@ window.createDaily = function (core) {
     const WHEEL = [50, 100, 75, 50, 150, 100, 250, 75]; // mindestens 50, höchstens 250
 
     const LEVELS = [
-        { from: 0, name: '🐣 Anfänger' }, { from: 25, name: '📘 Lehrling' }, { from: 100, name: '⚡ Profi' },
-        { from: 250, name: '🎓 Experte' }, { from: 500, name: '🏆 Meister' }, { from: 1000, name: '🌟 Legende' }
+        { from: 0, name: '🐣 Beginner' }, { from: 25, name: '📘 Apprentice' }, { from: 100, name: '⚡ Pro' },
+        { from: 250, name: '🎓 Expert' }, { from: 500, name: '🏆 Master' }, { from: 1000, name: '🌟 Legend' }
     ];
 
     const MISSIONS = [
-        { id: 'math', text: '10 richtige in Mathe', need: 10, have: d => d.subjects.mathe || 0 },
-        { id: 'french', text: '5 richtige in Französisch', need: 5, have: d => d.subjects.franzoesisch || 0 },
-        { id: 'english', text: '5 richtige in Englisch', need: 5, have: d => d.subjects.englisch || 0 },
-        { id: 'german', text: '5 richtige in Deutsch', need: 5, have: d => d.subjects.deutsch || 0 },
-        { id: 'geo', text: '5 richtige in Geografie', need: 5, have: d => d.subjects.geografie || 0 },
-        { id: 'planes', text: '5 richtige bei Flugzeugen', need: 5, have: d => d.subjects.flugzeuge || 0 },
-        { id: 'airlines', text: '5 richtige bei Fluglinien', need: 5, have: d => d.subjects.fluglinien || 0 },
-        { id: 'row', text: '8 richtige Antworten hintereinander', need: 8, have: d => d.bestRow }
+        { id: 'math', text: '10 correct in math', need: 10, have: d => d.subjects.mathe || 0 },
+        { id: 'french', text: '5 correct in French', need: 5, have: d => d.subjects.franzoesisch || 0 },
+        { id: 'english', text: '5 correct in English', need: 5, have: d => d.subjects.englisch || 0 },
+        { id: 'german', text: '5 correct in German', need: 5, have: d => d.subjects.deutsch || 0 },
+        { id: 'geo', text: '5 correct in geography', need: 5, have: d => d.subjects.geografie || 0 },
+        { id: 'planes', text: '5 correct about planes', need: 5, have: d => d.subjects.flugzeuge || 0 },
+        { id: 'airlines', text: '5 correct about airlines', need: 5, have: d => d.subjects.fluglinien || 0 },
+        { id: 'row', text: '8 correct answers in a row', need: 8, have: d => d.bestRow }
     ];
 
     // jede App hat ihre eigenen Tagesaufgaben
     const appMissions = MISSIONS.filter(mission => ['planes', 'airlines'].includes(mission.id) === window.planeApp);
 
-    const SUBJECT_NAMES = { mathe: 'Mathe', franzoesisch: 'Französisch', englisch: 'Englisch', deutsch: 'Deutsch', geografie: 'Geografie', flugzeuge: 'Flugzeuge', fluglinien: 'Fluglinien' };
+    const SUBJECT_NAMES = { mathe: 'Math', franzoesisch: 'French', englisch: 'English', deutsch: 'German', geografie: 'Geography', flugzeuge: 'Planes', fluglinien: 'Airlines' };
 
     const $ = id => document.getElementById(id);
     const data = core.data;
@@ -77,13 +77,13 @@ window.createDaily = function (core) {
         day.bestRow = Math.max(day.bestRow, day.row);
         if (!day.goalPaid && day.correct >= GOAL && core.addPoints(GOAL_POINTS)) {
             day.goalPaid = true;
-            core.announce('🎯', 'Tagesziel geschafft!', `+${GOAL_POINTS} Punkte`);
+            core.announce('🎯', 'Daily goal reached!', `+${GOAL_POINTS} points`);
         }
         todaysMissions().forEach(mission => {
             if (day.paid.includes(mission.id) || mission.have(day) < mission.need) return;
             if (!core.addPoints(MISSION_POINTS)) return;
             day.paid.push(mission.id);
-            core.announce('✅', 'Aufgabe geschafft!', `${mission.text}: +${MISSION_POINTS} Punkte`);
+            core.announce('✅', 'Task done!', `${mission.text}: +${MISSION_POINTS} points`);
         });
     }
 
@@ -100,12 +100,12 @@ window.createDaily = function (core) {
         const slice = 360 / WHEEL.length;
         const wheel = $('wheel');
         wheel.style.transform = `rotate(${360 * 5 - (index * slice + slice / 2)}deg)`;
-        $('wheelMsg').textContent = 'Das Rad dreht sich …';
+        $('wheelMsg').textContent = 'The wheel is spinning …';
         $('wheelBtn').disabled = true;
         setTimeout(() => {
             spinning = false;
             core.addPoints(WHEEL[index]);
-            $('wheelMsg').textContent = `🎉 Du hast ${WHEEL[index]} Punkte gewonnen!`;
+            $('wheelMsg').textContent = `🎉 You won ${WHEEL[index]} points!`;
             core.finish();
         }, 3200);
     }
@@ -124,15 +124,15 @@ window.createDaily = function (core) {
         while (index + 1 < LEVELS.length && data.total >= LEVELS[index + 1].from) index++;
         const next = LEVELS[index + 1];
         $('levelText').textContent = LEVELS[index].name +
-            (next ? ` · noch ${next.from - data.total} bis ${next.name}` : ' · höchstes Level!');
+            (next ? ` · ${next.from - data.total} more until ${next.name}` : ' · top level!');
     }
 
     function renderDaily() {
         const day = todayData();
         const done = Math.min(day.correct, GOAL);
         $('goalText').textContent = day.goalPaid
-            ? '🎯 Tagesziel geschafft! ✅'
-            : `🎯 Tagesziel: ${done} von ${GOAL} richtigen (+${GOAL_POINTS} Punkte)`;
+            ? '🎯 Daily goal reached! ✅'
+            : `🎯 Daily goal: ${done} of ${GOAL} correct (+${GOAL_POINTS} points)`;
         $('goalBar').style.width = (100 * done / GOAL) + '%';
         const list = $('missionList');
         list.textContent = '';
@@ -144,7 +144,7 @@ window.createDaily = function (core) {
                 : `⬜ ${mission.text} (${progress}/${mission.need}) +${MISSION_POINTS} ⭐`));
         });
         $('wheelBtn').disabled = day.wheel || spinning;
-        $('wheelBtn').textContent = day.wheel ? 'Morgen wieder drehen' : '🎡 Glücksrad drehen';
+        $('wheelBtn').textContent = day.wheel ? 'Spin again tomorrow' : '🎡 Spin the wheel';
     }
 
     function renderStats() {
@@ -163,7 +163,7 @@ window.createDaily = function (core) {
             const column = element('div', 'stat-column');
             const bar = element('div', 'stat-bar');
             bar.style.height = (80 * entry.right / max) + 'px';
-            column.title = `${entry.right} richtig, ${entry.wrong} falsch`;
+            column.title = `${entry.right} correct, ${entry.wrong} wrong`;
             column.append(element('span', '', String(entry.right)), bar,
                 element('small', '', date.toLocaleDateString('de-DE', { weekday: 'short' })));
             bars.appendChild(column);
@@ -171,12 +171,12 @@ window.createDaily = function (core) {
         const wrong = recent.reduce((total, d) => total + d.entry.wrong, 0);
         const right = sum(recent);
         const quote = right + wrong ? Math.round(100 * right / (right + wrong)) : 0;
-        $('statText').textContent = `Letzte 7 Tage: ${right} richtig, ${wrong} falsch (${quote} % richtig). ` +
-            `Die 7 Tage davor: ${sum(week.slice(0, 7))} richtig.`;
+        $('statText').textContent = `Last 7 days: ${right} correct, ${wrong} wrong (${quote}% correct). ` +
+            `The 7 days before: ${sum(week.slice(0, 7))} correct.`;
         const totals = $('statSubjects');
         totals.textContent = '';
         Object.entries(SUBJECT_NAMES).filter(([id]) => window.inThisApp(id)).forEach(([id, name]) => {
-            totals.appendChild(element('li', '', `${name}: ${data.subjects[id] || 0} richtig`));
+            totals.appendChild(element('li', '', `${name}: ${data.subjects[id] || 0} correct`));
         });
     }
 

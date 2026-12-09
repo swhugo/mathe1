@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Draw the airport</title>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; background: #e2e8f0; }
+  .bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px; background: #1a202c; position: sticky; top: 0; z-index: 2; }
+  .bar button, .bar label { background: #edf2f7; border: 2px solid transparent; border-radius: 8px; padding: 6px 10px; font-size: 15px; cursor: pointer; }
+  .bar button.on { border-color: #f6ad55; background: #feebc8; }
+  .sw { width: 30px; height: 30px; border-radius: 50%; padding: 0 !important; border: 3px solid #fff !important; }
+  .sw.on { border-color: #f6ad55 !important; }
+  .save { background: #48bb78 !important; color: #fff; font-weight: 700; }
+  canvas { display: block; margin: 8px auto; background: #fff; border: 2px solid #4a5568; touch-action: none; max-width: 100%; }
+  p { text-align: center; margin: 4px; color: #2d3748; }
+</style>
+</head>
+<body>
+<div class="bar" id="bar"></div>
+<p>Draw how the airport should look (from above). Then press <b>Save picture</b> and tell Claude where the file is.</p>
+<canvas id="c" width="1100" height="700"></canvas>
+<script>
+const c = document.getElementById('c'), g = c.getContext('2d');
+g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+g.lineCap = 'round'; g.lineJoin = 'round';
+let color = '#2d3748', size = 6, tool = 'pen', drawing = false, last = null, start = null, snap = null;
+const colors = ['#2d3748', '#718096', '#e53e3e', '#dd6b20', '#ecc94b', '#38a169', '#3182ce', '#805ad5', '#8b5a2b', '#ffffff'];
+const bar = document.getElementById('bar');
+const btn = (label, fn, cls) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (cls) b.className = cls; b.onclick = () => fn(b); bar.appendChild(b); return b; };
+const tools = {};
+[['pen', '✏️ Pen'], ['line', '📏 Line'], ['rect', '⬜ Box'], ['circle', '⭕ Circle'], ['text', '🔤 Text'], ['erase', '🧽 Eraser']].forEach(([t, l]) => {
+  tools[t] = btn(l, () => { tool = t; Object.values(tools).forEach(x => x.classList.remove('on')); tools[t].classList.add('on'); });
+});
+tools.pen.classList.add('on');
+const sws = colors.map(col => { const b = btn('', () => { color = col; sws.forEach(x => x.classList.remove('on')); b.classList.add('on'); }, 'sw'); b.style.background = col; return b; });
+sws[0].classList.add('on');
+const range = document.createElement('label'); range.textContent = 'Size '; const r = document.createElement('input'); r.type = 'range'; r.min = 2; r.max = 40; r.value = size; r.oninput = () => size = +r.value; range.appendChild(r); bar.appendChild(range);
+const undoStack = [];
+const push = () => { undoStack.push(g.getImageData(0, 0, c.width, c.height)); if (undoStack.length > 40) undoStack.shift(); };
+btn('↩️ Undo', () => { const s = undoStack.pop(); if (s) g.putImageData(s, 0, 0); });
+btn('🗑️ Clear', () => { push(); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); });
+btn('💾 Save picture', () => { const a = document.createElement('a'); a.download = 'airport-drawing.png'; a.href = c.toDataURL('image/png'); a.click(); }, 'save');
+const pos = e => { const b = c.getBoundingClientRect(); return [(e.clientX - b.left) * c.width / b.width, (e.clientY - b.top) * c.height / b.height]; };
+function shape(a, b) {
+  g.strokeStyle = color; g.lineWidth = size; g.beginPath();
+  if (tool === 'line') { g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); }
+  if (tool === 'rect') g.rect(a[0], a[1], b[0] - a[0], b[1] - a[1]);
+  if (tool === 'circle') g.ellipse((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.abs(b[0] - a[0]) / 2, Math.abs(b[1] - a[1]) / 2, 0, 0, 7);
+  g.stroke();
+}
+c.addEventListener('pointerdown', e => {
+  const p = pos(e);
+  if (tool === 'text') { const t = prompt('Text:'); if (t) { push(); g.fillStyle = color; g.font = 'bold ' + (size * 3 + 10) + 'px sans-serif'; g.fillText(t, p[0], p[1]); } return; }
+  c.setPointerCapture(e.pointerId); push(); drawing = true; last = p; start = p; snap = g.getImageData(0, 0, c.width, c.height);
+  if (tool === 'pen' || tool === 'erase') { g.strokeStyle = tool === 'erase' ? '#fff' : color; g.lineWidth = tool === 'erase' ? size * 3 : size; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(p[0] + 0.1, p[1]); g.stroke(); }
+});
+c.addEventListener('pointermove', e => {
+  if (!drawing) return; const p = pos(e);
+  if (tool === 'pen' || tool === 'erase') { g.strokeStyle = tool === 'erase' ? '#fff' : color; g.lineWidth = tool === 'erase' ? size * 3 : size; g.beginPath(); g.moveTo(last[0], last[1]); g.lineTo(p[0], p[1]); g.stroke(); last = p; }
+  else { g.putImageData(snap, 0, 0); shape(start, p); }
+});
+const up = () => { drawing = false; };
+c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+</script>
+</body>
+</html>
