@@ -731,9 +731,11 @@ window.createExtras = function (core) {
         list.textContent = '';
         readSigned(SENT_KEY).forEach(({ name, points, code }) => {
             const item = textElement('li', `${points} ⭐ für ${name}: ${code} `);
-            const remove = textElement('button', '🗑️ Löschen');
+            const remove = textElement('button', '✕');
             remove.type = 'button';
             remove.title = 'Code aus der Liste löschen';
+            remove.setAttribute('aria-label', 'Code löschen');
+            remove.className = 'gift-remove';
             remove.addEventListener('click', () => {
                 if (!confirm(`Den Code für ${name} aus der Liste löschen? Du bekommst keine Punkte zurück. Hat dein Freund den Code schon, kann er ihn trotzdem einlösen.`)) return;
                 try { writeSigned(SENT_KEY, readSigned(SENT_KEY).filter(entry => entry.code !== code)); } catch (e) { return; }

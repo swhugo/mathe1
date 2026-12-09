@@ -531,3 +531,6 @@ body.expanded .guide > .guide-back { display: block; }
 .sale-splash-box button.secondary { background: transparent; color: #fff; }
 @keyframes salePop { from { transform: scale(.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .sale-splash-box { animation: none; } }
+
+.gift-remove { margin-left: 8px; padding: 0 9px; line-height: 1.5; font-weight: 700; color: #fff; background: #e53e3e; border: none; border-radius: 50%; cursor: pointer; }
+.gift-remove:hover { background: #c53030; }
