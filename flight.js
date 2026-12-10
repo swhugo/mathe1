@@ -254,7 +254,11 @@ window.playFlight = function ({ pilot, from, to, calm, done, plane = 'jet', colo
     const onward = document.createElement('button');
     onward.type = 'button';
     onward.textContent = 'Continue ⏩';
-    crashBar.append(retry, onward);
+    const retryLanding = document.createElement('button');
+    retryLanding.type = 'button';
+    retryLanding.textContent = '🛬 Retry landing';
+    retryLanding.hidden = true;
+    crashBar.append(retryLanding, retry, onward);
     // Ansicht wechseln: von außen oder aus dem Cockpit
     const viewBtn = document.createElement('button');
     viewBtn.type = 'button';
@@ -394,6 +398,21 @@ window.playFlight = function ({ pilot, from, to, calm, done, plane = 'jet', colo
     updateView();
     onward.addEventListener('click', finish);
     retry.addEventListener('click', () => reset()); // start again at the gate, where you first started
+    // after a crash on landing: fly the approach again, a little before the runway
+    retryLanding.addEventListener('click', () => {
+        if (!flight.crashLanding) return;
+        Object.assign(flight, {
+            crashed: false, crashTime: 0, crashText: '', crashLanding: false,
+            way: LANDING_FROM - 40, alt: 0.35, climb: 0, speed: 1, lat: 0, latVel: 0, roll: 0,
+            airborne: true, landed: false, rolledOut: false, rest: 0, ap: false,
+            fire: false, dry: false, fuel: Math.max(flight.fuel, 0.4), emergency: '',
+            traffic: false, trafficPlan: false, trafficCalled: true, shake: 0, warn: false,
+            mood: Math.max(flight.mood, 50)
+        });
+        crashBar.hidden = true;
+        hint('🛬 Try the landing again: slow and gentle!', 3);
+        atc(`${airline}, runway 2 7, cleared to land.`);
+    });
 
     // Zufall, der bei jedem Bild gleich bleibt
     const random = n => {
@@ -653,6 +672,7 @@ window.playFlight = function ({ pilot, from, to, calm, done, plane = 'jet', colo
         });
         fireAt = Math.random() < settings.fire ? LENGTH * (0.3 + Math.random() * 0.3) : Infinity;
         crashBar.hidden = true;
+        retryLanding.hidden = true;
         if (s3) { s3.setCollectibles(stars, tanks, storms); s3.resetWorld(); s3.setWorldScale(model.scale * 1.6); }
     }
     reset();
@@ -672,6 +692,7 @@ window.playFlight = function ({ pilot, from, to, calm, done, plane = 'jet', colo
     }
 
     function crash(text) {
+        flight.crashLanding = flight.airborne && !flight.landed && flight.way >= LANDING_FROM - 60; // crashed while landing
         flight.crashed = true;
         flight.crashText = text;
         flight.crashTime = 0;
@@ -706,8 +727,8 @@ window.playFlight = function ({ pilot, from, to, calm, done, plane = 'jet', colo
     function payOut() {
         if (!reward || flight.stars <= 0) return;
         try {
-            flight.earned = Math.max(0, Number(reward(rank === 'captain' ? Math.min(40, Math.ceil(flight.stars * 1.25)) : flight.stars)) || 0); // captains earn a bonus
-            flight.capped = flight.earned < flight.stars;
+            flight.earned = !reward ? 0 : Math.max(0, Number(reward(rank === 'captain' ? Math.min(40, Math.ceil(flight.stars * 1.25)) : flight.stars)) || 0); // captains earn a bonus
+            flight.capped = !!reward && flight.earned < flight.stars;
         } catch (e) { /* ohne Speicher gibt es eben keine Punkte */ }
     }
 
@@ -778,7 +799,7 @@ window.playFlight = function ({ pilot, from, to, calm, done, plane = 'jet', colo
 
         if (flight.kicked) {
             flight.kickTime += dt;
-            if (flight.kickTime > 1.5) crashBar.hidden = false;
+            if (flight.kickTime > 1.5) { retryLanding.hidden = true; crashBar.hidden = false; }
             return;
         }
 
@@ -794,7 +815,7 @@ window.playFlight = function ({ pilot, from, to, calm, done, plane = 'jet', colo
             } else {
                 flight.climb = -0.25;
             }
-            if (flight.crashTime > 1.6) crashBar.hidden = false;
+            if (flight.crashTime > 1.6) { retryLanding.hidden = !flight.crashLanding; crashBar.hidden = false; }
             return;
         }
 

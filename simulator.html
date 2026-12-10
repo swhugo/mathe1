@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flight Simulator</title>
+    <link rel="stylesheet" href="style.css?v=sim2">
+    <style>
+        body.sim { margin: 0; min-height: 100vh; background: linear-gradient(180deg, #1e63b0 0%, #63b3ed 60%, #c6f6d5 100%) fixed; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #1a202c; }
+        .sim-box { max-width: 560px; margin: 30px auto; padding: 24px 20px 28px; background: rgba(255, 255, 255, .94); border-radius: 24px; box-shadow: 0 12px 40px rgba(0, 0, 0, .3); text-align: center; }
+        .sim-box h1 { margin: 0 0 4px; font-size: 2.2rem; }
+        .sim-box .sub { margin: 0 0 18px; opacity: .8; }
+        .sim-box label { display: block; font-weight: 700; margin: 16px 0 6px; }
+        .sim-box input { font: inherit; font-size: 1.1rem; padding: 10px 14px; border-radius: 12px; border: 2px solid #a0aec0; width: min(300px, 90%); text-align: center; }
+        .sim-choices { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+        .sim-choices button { font: inherit; font-weight: 700; padding: 8px 12px; border-radius: 12px; border: 2px solid #2b6cb0; background: #fff; color: #2b6cb0; cursor: pointer; }
+        .sim-choices button.on { background: #2b6cb0; color: #fff; }
+        .sim-preview { display: block; margin: 16px auto 0; width: 320px; max-width: 100%; height: 120px; }
+        .sim-go { margin-top: 22px; font-size: 1.6rem; font-weight: 800; padding: 20px 44px; border: none; border-radius: 20px; background: linear-gradient(135deg, #2b6cb0, #38a169); color: #fff; cursor: pointer; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); }
+        .sim-go:hover { filter: brightness(1.1); }
+        .sim-note { margin-top: 14px; font-size: .9rem; opacity: .75; }
+    </style>
+</head>
+<body class="sim">
+    <main class="sim-box">
+        <h1>🛫 Flight Simulator</h1>
+        <p class="sub">Pushback, taxi, takeoff, radio, autopilot and landing!</p>
+
+        <label for="simName">Your airline</label>
+        <input id="simName" type="text" maxlength="20" placeholder="Your name" autocomplete="off">
+
+        <label>Plane</label>
+        <div id="simPlanes" class="sim-choices"></div>
+        <label>Colour</label>
+        <div id="simColors" class="sim-choices"></div>
+        <label>Your seat</label>
+        <div id="simSeats" class="sim-choices"></div>
+        <canvas id="simPreview" class="sim-preview" width="640" height="240"></canvas>
+
+        <button id="simGo" class="sim-go" type="button">🛫 Start a flight</button>
+        <p class="sim-note">Hold ⬆️ or Space to climb · ⬅️➡️ to steer · C cockpit · Q/E/Z/X or right mouse to look around · G look at the other pilot</p>
+    </main>
+
+    <script src="flight.js?v=sim2"></script>
+    <script>
+    (function () {
+        // Everything for the simulator is stored on its own, it has nothing to do with the learn apps
+        const KEY = 'flightsim_settings';
+        let saved = {};
+        try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { saved = {}; }
+        const state = {
+            name: typeof saved.name === 'string' ? saved.name : '',
+            plane: saved.plane || 'jet',
+            color: saved.color || 'standard',
+            rank: saved.rank === 'captain' ? 'captain' : 'copilot',
+            level: Math.max(1, Math.floor(Number(saved.level)) || 1)
+        };
+        const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* no storage */ } };
+
+        const PLANES = [['jet', 'Standard jet'], ['prop', 'Propeller'], ['concorde', 'Supersonic'], ['jumbo', 'Jumbo jet'], ['a380', 'A380']];
+        const COLORS = [['standard', 'White and blue'], ['retro', 'Retro'], ['pink', 'Pink'], ['camo', 'Camouflage'], ['black', 'Black and orange'], ['gold', 'Gold'], ['rainbow', 'Rainbow'], ['pegasus', 'Red and yellow']];
+        const SEATS = [['copilot', '🧑‍✈️ Co-pilot (the captain helps)'], ['captain', '👨‍✈️ Captain']];
+
+        function choices(boxId, list, key) {
+            const box = document.getElementById(boxId);
+            list.filter(([value]) => key !== 'plane' || window.flightModels[value]).forEach(([value, label]) => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.textContent = label;
+                b.dataset.value = value;
+                b.addEventListener('click', () => { state[key] = value; save(); paint(); });
+                box.appendChild(b);
+            });
+        }
+        choices('simPlanes', PLANES, 'plane');
+        choices('simColors', COLORS, 'color');
+        choices('simSeats', SEATS, 'rank');
+
+        const name = document.getElementById('simName');
+        name.value = state.name;
+        name.addEventListener('input', () => { state.name = name.value.trim(); save(); paint(); });
+
+        const preview = document.getElementById('simPreview');
+        function paint() {
+            [['simPlanes', 'plane'], ['simColors', 'color'], ['simSeats', 'rank']].forEach(([id, key]) => {
+                document.querySelectorAll('#' + id + ' button').forEach(b => b.classList.toggle('on', b.dataset.value === state[key]));
+            });
+            const g = preview.getContext('2d');
+            g.setTransform(1, 0, 0, 1, 0, 0);
+            g.clearRect(0, 0, preview.width, preview.height);
+            g.translate(preview.width / 2, preview.height / 2 + 10);
+            g.scale(1.3, 1.3);
+            try {
+                window.drawFlightPlane(g, { model: state.plane, color: window.flightColors[state.color], letter: (state.name || 'M').charAt(0).toUpperCase(), airline: state.name ? state.name + ' Airlines' : 'My Airlines', zoom: 1, time: 0, gear: 1 });
+            } catch (e) { /* no preview */ }
+        }
+        paint();
+
+        const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        document.getElementById('simGo').addEventListener('click', event => {
+            event.currentTarget.blur();
+            if (document.querySelector('.flight')) return;
+            window.playFlight({
+                pilot: state.name,
+                from: 'Istanbul',
+                to: 'Antalya',
+                calm,
+                plane: state.plane,
+                color: window.flightColors[state.color] ? state.color : 'standard',
+                rank: state.rank,
+                unlocked: state.level,
+                unlock: level => { state.level = Math.max(state.level, level); save(); },
+                done: () => { document.querySelectorAll('.flight').forEach(box => box.remove()); }
+            });
+        });
+    })();
+    </script>
+</body>
+</html>
