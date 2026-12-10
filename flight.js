@@ -193,20 +193,22 @@ window.playFlight = function ({ pilot, from, to, calm, done, plane = 'jet', colo
     const SPEED = 1.7;        // Strecke pro Sekunde in der Luft: der Flug dauert etwa 3,5 Minuten
     const GROUND_SPEED = 6;   // am Boden geht es schneller voran
     const RUNWAY_END = 70;    // so weit reicht die Startbahn
-    const LANDING_FROM = LENGTH - 44, LANDING_TO = LENGTH + 24; // die Landebahn
+    const LANDING_FROM = LENGTH - 20, LANDING_TO = LENGTH + 10; // a shorter landing runway // die Landebahn
     const GATE_OUT = -40;     // das Gate am Startflughafen
     const HOLD_AT = -8;       // die Haltelinie vor der Startbahn
-    const GATE_IN = LANDING_TO + 28; // das Gate am Zielflughafen
+    const GATE_IN = LANDING_TO + 18; // the gate is close to the runway, so taxiing is short // das Gate am Zielflughafen
     const TAXI_CAP = 0.6;     // so schnell darf man am Boden rollen
-    const RUNWAYS = [[-6, RUNWAY_END], [LANDING_FROM, LANDING_TO + 20]];
-    const TAXIWAYS = [[-100, -6], [LANDING_TO + 20, GATE_IN + 60]];
+    const RUNWAYS = [[-6, RUNWAY_END], [LANDING_FROM, LANDING_TO + 4]];
+    const TAXIWAYS = [[-150, -6], [LANDING_TO + 4, GATE_IN + 140]];
     const GATE_LAT = 4.5;     // so weit neben dem Rollweg stehen die Flugzeuge am Gate
     const smooth = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
-    const outLat = d => -GATE_LAT * (1 - smooth((d + 34) / 20));            // vom Gate links zur Mitte
+    const outLat = d => 0;                                                   // the taxi line runs down the middle; the tug pushes you onto it
     const inLat = d => GATE_LAT * smooth((d - (GATE_IN - 16)) / 12);        // von der Mitte rechts zum Gate
     const pathLat = d => d < 100 ? outLat(d) : inLat(d);
     const GATES = [];
-    [-88, -64, -40, -16, GATE_IN, GATE_IN + 24, GATE_IN + 48].forEach(way => [-1, 1].forEach(side => GATES.push({ way, side })));
+    // all terminals in one row, next to each other: at the start airport on the left, at the arrival airport on the right
+    [-136, -112, -88, -64, -40, -16].forEach(way => GATES.push({ way, side: -1 }));
+    [0, 24, 48, 72, 96, 120].forEach(d => GATES.push({ way: GATE_IN + d, side: 1 }));
     const STAND_IN = GATE_IN + 24; // dort parkt das Flugzeug, das vor dir ankommt
     // Funk in der Luft: bei diesen Stellen musst du die Frequenz wechseln
     const RADIO = []; // typing frequencies is off; the other pilot answers the radio instead
@@ -500,12 +502,12 @@ window.playFlight = function ({ pilot, from, to, calm, done, plane = 'jet', colo
         let n = 0;
         const make = o => ({ name: names[n % names.length], color: window.flightColors[kinds[n++ % kinds.length]], alt: 0, speed: 0, delay: 0, ...o });
         const list = [];
-        [[-88, -1], [-64, 1], [-40, 1], [-16, 1], [GATE_IN, -1], [GATE_IN + 24, -1], [GATE_IN + 48, 1], [GATE_IN + 48, -1]]
+        [[-136, -1], [-112, -1], [-88, -1], [-64, -1], [GATE_IN + 48, 1], [GATE_IN + 72, 1], [GATE_IN + 96, 1], [GATE_IN + 120, 1]]
             .forEach(([way, side]) => list.push(make({ way, lat: side * GATE_LAT, mode: 'park' })));
         if (!quick) {
             list.push(make({ way: -16, lat: outLat(-16), mode: 'taxi', path: 'out', delay: 4 }));
             list.push(make({ way: -26, lat: outLat(-26), mode: 'taxi', path: 'out', delay: 6 }));
-            list.push(make({ way: -64, lat: -GATE_LAT, mode: 'taxi', path: 'out', delay: 14 }));
+            list.push(make({ way: -64, lat: outLat(-64), mode: 'taxi', path: 'out', delay: 14 }));
         }
         // die zweite, parallele Bahn: dort starten auch Flugzeuge
         list.push(make({ way: -30, lat: 22, mode: 'wait2', delay: 12 }), make({ way: -50, lat: 22, mode: 'wait2', delay: 36 }), make({ way: LANDING_FROM - 10, lat: -22, mode: 'wait2', delay: 15, liftAt: LANDING_FROM + 30 }));
@@ -622,7 +624,7 @@ window.playFlight = function ({ pilot, from, to, calm, done, plane = 'jet', colo
         flight = {
             leg: quick ? 'takeoff' : 'service', legTime: 0, radio: null, radioIdx: 0, radioDone: 0, ap: false, apTried: false, said: quick ? { gate: true, hold: true } : {}, holdTime: 0,
             rolledOut: false, arrived: false, arriveTime: 0, trafficPlan: Math.random() < settings.traffic, traffic: false, trafficCalled: false,
-            way: quick ? HOLD_AT : GATE_OUT, alt: 0, climb: 0, speed: 0, airborne: false, landed: false, auto: false,
+            way: quick ? HOLD_AT : GATE_OUT, gyaw: quick ? 0 : Math.PI / 2, alt: 0, climb: 0, speed: 0, airborne: false, landed: false, auto: false,
             stars: 0, shake: 0, hint: '', hintTime: 0, goArounds: 0, rating: '', rest: 0,
             fire: false, fireTime: 0, fireDone: false, emergency: '',
             crashed: false, crashTime: 0, crashText: '',
@@ -810,7 +812,7 @@ window.playFlight = function ({ pilot, from, to, calm, done, plane = 'jet', colo
             // erst ausrollen, dann mit Gas (Leertaste oder Finger) und Lenken zum Gate rollen
             const pull = UP.some(key => held.has(key)) || held.has('finger');
             if (!flight.rolledOut) {
-                flight.speed = Math.max(0, flight.speed - dt * 0.65);
+                flight.speed = Math.max(0, flight.speed - dt * 1.1);
                 if (flight.speed <= 0.02) flight.rolledOut = true;
                 flight.way += flight.speed * pace * dt;
             } else if (!flight.arrived) {
@@ -854,10 +856,18 @@ window.playFlight = function ({ pilot, from, to, calm, done, plane = 'jet', colo
                 }
             } else if (flight.leg === 'push') {
                 flight.legTime += dt;
-                flight.way = Math.max(GATE_OUT - 8, flight.way - dt * 2.2);
-                if (flight.legTime > 4.4) {
+                const t = flight.legTime;
+                const back = smooth((t - 1.4) / 3.2);   // 1: bridge goes away, 2: straight back
+                const turn = smooth((t - 4.8) / 3.4);   // 3: turn right onto the taxiway
+                flight.lat = -GATE_LAT + (GATE_LAT - 1.6) * back + 1.6 * turn;
+                flight.way = GATE_OUT - 2.2 * turn;
+                flight.gyaw = Math.PI / 2 * (1 - turn);
+                flight.latVel = 0;
+                if (t > 8.6) {
                     flight.leg = 'out';
                     flight.legTime = 0;
+                    flight.gyaw = 0;
+                    flight.lat = 0;
                     atc(`${airline}, pushback complete, start engines. Taxi to runway 2 7 via taxiway Alpha, hold short of the runway.`);
                 }
             } else if (flight.leg === 'out') {
@@ -1206,7 +1216,7 @@ window.playFlight = function ({ pilot, from, to, calm, done, plane = 'jet', colo
                     const item = list[list.length - 1];
                     // immer neben der Bahn, nie darauf
                     item.lateral = side * (Math.max(4.4, 3.9 + item.w / 2) + row * 6 + random(n) * 5); // Sterne und Sprit liegen bis 2,8 neben der Bahn
-                    if (item.way < 6 || item.way > LANDING_TO + 8) item.lateral = side * Math.max(Math.abs(item.lateral), 27 + item.w / 2); // Platz für Gates, Terminals und die zweite Bahn
+                    if (item.way < 6 || item.way > LANDING_TO + 8) item.lateral = side * Math.max(Math.abs(item.lateral), 46 + item.w / 2); // room for the gates, the big terminal, the car park and the second runway
                 });
             });
         }
@@ -1512,7 +1522,7 @@ window.playFlight = function ({ pilot, from, to, calm, done, plane = 'jet', colo
         if (!flight.airborne && (flight.leg === 'service' || flight.leg === 'push')) {
             crewAt(GATE_OUT + 4, -GATE_LAT - 2.6, '🚚'); crewAt(GATE_OUT + 7, -GATE_LAT + 2.6, '🧳'); crewAt(GATE_OUT + 10, -GATE_LAT - 2.6, '🚐');
             crewAt(GATE_OUT + 12, -GATE_LAT + 1, '🧑‍🏭');
-            if (flight.leg === 'push') crewAt(flight.way + 3, flight.lat, '🚜');
+            if (flight.leg === 'push') crewAt(flight.way + 3 * Math.cos(flight.gyaw || 0), flight.lat - 3 * Math.sin(flight.gyaw || 0), '🚜');
         }
         if (flight.arrived) { crewAt(GATE_IN + 3, GATE_LAT - 2.6, '🚚'); crewAt(GATE_IN + 6, GATE_LAT + 2.6, '🧳'); crewAt(GATE_IN + 9, GATE_LAT - 2.6, '🚐'); }
         ambient.forEach(a => { if (a.mode === 'park') crewAt(a.way + 2.5, a.lat - Math.sign(a.lat) * 3.4, a.way % 16 === 0 ? '🧳' : '🚚'); });
@@ -2131,7 +2141,7 @@ window.playFlight = function ({ pilot, from, to, calm, done, plane = 'jet', colo
             help = '🧳 Baggage, ⛽ fuel and food are being loaded, the passengers are boarding …';
         } else if (!flight.airborne && flight.leg === 'push') {
             message = '🚜 Pushback';
-            help = 'The tug pushes the plane backwards from the gate …';
+            help = flight.legTime < 1.4 ? 'The gate bridge moves away from the plane …' : flight.legTime < 4.8 ? 'The tug pushes the plane straight back …' : 'The tug turns the plane right onto the taxiway …';
         } else if (!flight.airborne && flight.leg === 'out') {
             message = Math.abs(flight.lat - pathLat(flight.way)) > 1.4 ? '⚠️ Stay on the yellow line!' : '🛞 Taxi to runway 27';
             help = 'Hold Space or finger = roll · ◀ ▶ steer · let go = brake';

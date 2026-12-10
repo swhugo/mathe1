@@ -592,3 +592,11 @@ body.expanded .guide > .guide-back { display: block; }
 .flight-code small{flex-basis:100%}
 .flight canvas { position: absolute; inset: 0; }
 .flight canvas.flight-gl { pointer-events: none; }
+
+/* Flight Simulator app (index.html?app=simulator) */
+body:not(.sim-app) #flightInfo { display: none; }
+.sim-app #subjectChooser { display: none !important; }
+.sim-panel { text-align: center; margin: 10px 0 24px; }
+.sim-start { font-size: 1.6rem; font-weight: 800; padding: 22px 40px; border: none; border-radius: 20px; background: linear-gradient(135deg, #2b6cb0, #38a169); color: #fff; cursor: pointer; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); }
+.sim-start:hover { filter: brightness(1.1); }
+.sim-tips { max-width: 460px; margin: 14px auto 0; opacity: .85; }

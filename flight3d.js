@@ -39,7 +39,7 @@ window.createFlight3D = function (opts) {
     };
     const place = (obj, lat, y, way) => { obj.position.set(lat, y, -way); return obj; };
     let K = 1, lastL = { houses: ['#aab', '#bbc'], dark: false };
-    const halls = [];
+    const halls = [], moveBridges = [];
     const towers = [];
     const box = (w, h, d, m) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
 
@@ -256,6 +256,8 @@ window.createFlight3D = function (opts) {
     }
     taxiways.forEach(([a, b]) => { ribbon(a, b, 0.85, 0x5b6572, 0.03, pathLat); ribbon(a, b, 0.05, 0xecc94b, 0.04, pathLat); });
     // Vorfeld und Gate-Linien
+    const domeGeo = new THREE.SphereGeometry(3.05, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+    const domeMat = new THREE.MeshLambertMaterial({ color: 0xf4f6f8 });
     gates.forEach(gate => {
         const pad = new THREE.Mesh(new THREE.PlaneGeometry(8, 24), new THREE.MeshLambertMaterial({ color: 0x6b7686 }));
         pad.rotation.x = -Math.PI / 2;
@@ -274,15 +276,16 @@ window.createFlight3D = function (opts) {
         glass.material.map.repeat.set(2, 1);
         glass.position.y = 1.35;
         hall.add(glass);
-        [-5.5, 5.5].forEach(z => {
-            const vault = new THREE.CylinderGeometry(3.3, 3.3, 10.6, 20, 1, true, 0, Math.PI);
-            vault.rotateX(Math.PI / 2);
-            vault.rotateZ(Math.PI / 2);
-            const roof = new THREE.Mesh(vault, new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }));
-            roof.scale.set(1, 0.5, 1);
-            roof.position.set(0, 2.2, z);
-            hall.add(roof);
+        // the roof is made of square domes, like the terminal of Sabiha Gökçen
+        [-9, -3, 3, 9].forEach(z => {
+            const dome = new THREE.Mesh(domeGeo, domeMat);
+            dome.scale.set(1, 0.32, 1);
+            dome.position.set(0, 2.2, z);
+            hall.add(dome);
         });
+        const roofSlab = box(6.2, 0.12, 24, mat('#cfd6de'));
+        roofSlab.position.y = 2.22;
+        hall.add(roofSlab);
         const band = box(0.06, 0.25, 24, mat('#e30613'));
         band.position.set(-gate.side * 3.04, 1.95, 0);
         hall.add(band);
@@ -296,6 +299,60 @@ window.createFlight3D = function (opts) {
         const head = box(0.5, 0.9, 1.0, mat('#718096'));
         place(head, gate.side * (GATE_LAT + 1.0), 1.0, gate.way + 1.5);
         root.add(head);
+        if (gate.way === GATE_OUT || gate.way === GATE_IN) moveBridges.push({ gate, bridge, head });
+    });
+    // Main terminal behind the pier, a car park behind it and a big apron with parked planes on the other side
+    const extraPlanes = [];
+    [-1, 1].forEach(side => {
+        const row = gates.filter(g => g.side === side).map(g => g.way);
+        if (!row.length) return;
+        const from = Math.min(...row) - 12, to = Math.max(...row) + 12, mid = (from + to) / 2, len = to - from;
+        const main = new THREE.Group();
+        const mBody = box(12, 3.4, len * 0.6, mat('#e2e8f0'));
+        mBody.position.y = 1.7;
+        main.add(mBody);
+        const mGlass = box(12.05, 1.2, len * 0.6 - 0.4, new THREE.MeshLambertMaterial({ map: glassTex, emissive: 0x112233 }));
+        mGlass.position.y = 1.8;
+        main.add(mGlass);
+        const cols = 2, rows = Math.max(2, Math.round(len * 0.6 / 6));
+        for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+            const dome = new THREE.Mesh(domeGeo, domeMat);
+            dome.scale.set(1, 0.4, 1);
+            dome.position.set((i - 0.5) * 6, 3.4, (j - (rows - 1) / 2) * (len * 0.6 / rows));
+            main.add(dome);
+        }
+        place(main, side * 20.5, 0, mid);
+        root.add(main);
+        halls.push({ hall: main, side, base: 20.5 });
+        // multi-storey car park with stripes of cars
+        const park = new THREE.Group();
+        for (let level = 0; level < 4; level++) {
+            const slab = box(7, 0.15, len * 0.35, mat('#a0aec0'));
+            slab.position.y = level * 0.75;
+            park.add(slab);
+            for (let c = 0; c < 10; c++) {
+                const car = box(0.5, 0.3, 0.9, mat(['#e53e3e', '#3182ce', '#f7fafc', '#2d3748', '#ecc94b'][(c + level) % 5]));
+                car.position.set(-2.5 + (c % 5) * 1.25, level * 0.75 + 0.25, (c < 5 ? -1 : 1) * len * 0.08);
+                park.add(car);
+            }
+        }
+        place(park, side * 40, 0, mid);
+        root.add(park);
+        // the big apron on the other side of the taxiway with planes parked at an angle (remote stands)
+        const apron = new THREE.Mesh(new THREE.PlaneGeometry(9, len), new THREE.MeshLambertMaterial({ color: 0x737e8c }));
+        apron.rotation.x = -Math.PI / 2;
+        place(apron, -side * 11.5, 0.022, mid);
+        root.add(apron);
+        for (let w = from + 8; w < to - 6; w += 13) {
+            if (Math.abs(w - (side < 0 ? GATE_OUT + 12 : GATE_IN + 12)) < 7) continue; // room for the tower
+            const p = makePlane('jet', window.flightColors[(Math.round(w) % 3) ? 'pegasus' : 'standard'] || window.flightColors.standard);
+            p.group.scale.setScalar(0.8);
+            place(p.group, -side * 11.5, 0.35, w);
+            p.group.rotation.y = -side * 0.7;
+            if (p.parts && p.parts.gear) p.parts.gear.scale.y = 1;
+            root.add(p.group);
+            extraPlanes.push(p);
+        }
     });
     // Kontrollturm(e): schlanker Schaft mit breitem Glaskopf
     scenery.filter(b => b.kind === 'tower').forEach(b => {
@@ -422,6 +479,8 @@ window.createFlight3D = function (opts) {
         p.group.scale.setScalar(scale);
         root.add(p.group);
         player.group = p.group; player.parts = p.parts;
+        const bb = new THREE.Box3().setFromObject(p.group);
+        player.nose = Math.max(0.5, -bb.min.z);
     }
     const ambientObjs = new Map();
     const vehicles = new Map();
@@ -1003,7 +1062,28 @@ window.createFlight3D = function (opts) {
         const pg = player.group;
         pg.visible = view !== 'cockpit';
         place(pg, flight.lat, planeY, flight.way);
-        pg.rotation.set(flight.crashed ? -0.55 : flight.climb * 0.5, -yaw, -flight.roll * 1.5 - yaw * 0.5, 'YXZ');
+        const gyaw = flight.gyaw || 0;
+        pg.rotation.set(flight.crashed ? -0.55 : flight.climb * 0.5, -yaw + gyaw, -flight.roll * 1.5 - yaw * 0.5, 'YXZ');
+        // gate bridges: drive out to the door, and back again before the pushback
+        const nose = (player.nose || 2) * 0.72;
+        moveBridges.forEach(({ gate, bridge, head }) => {
+            let reach = 1, end, side = gate.side, z = gate.way + 1.5;
+            if (gate.way === GATE_OUT) {
+                const atGate = !flight.airborne && !flight.landed && (flight.leg === 'service' || flight.leg === 'push');
+                reach = !atGate ? 0 : flight.leg === 'service' ? Math.min(1, flight.legTime / 1.8) : Math.max(0, 1 - flight.legTime / 1.2);
+                end = GATE_LAT + nose - 0.2;            // next to the door behind the cockpit
+                z = gate.way + 0.75 * K;
+            } else {
+                reach = flight.arrived ? Math.min(1, flight.arriveTime / 1.2) : 0;
+                end = GATE_LAT + 0.8;
+            }
+            end = Math.min(7.4, end);
+            const tip = 7.4 + (end - 7.4) * reach;      // the bridge comes out of the terminal at 8
+            const len = 8 - tip;
+            bridge.scale.x = len / 2.6;
+            place(bridge, side * (8 - len / 2), 1.0, z);
+            place(head, side * (tip - 0.25), 1.0, z);
+        });
         setGear(player, Math.max(0, Math.min(1, (0.25 - alt) * 8)));
         if (player.parts.rainbow) player.parts.rainbow.color.setHSL((time / 1500) % 1, 0.9, 0.55);
         player.parts.props.forEach(p => { p.rotation.z = time / 25; });
@@ -1030,7 +1110,7 @@ window.createFlight3D = function (opts) {
             const y = o.parts.bottom * 0.85 * 0.92 + a.alt * 4;
             place(o.group, a.lat, y, a.way);
             const slope = a.mode === 'taxi' && a.path === 'out' ? pathLat(a.way + 0.5) - pathLat(a.way - 0.5) : a.mode === 'taxi' ? (a.lat - pathLat(a.way - 1)) * 0.5 : 0;
-            o.group.rotation.set(a.alt > 0 ? 0.3 : 0, -Math.atan(slope), 0, 'YXZ');
+            o.group.rotation.set(a.alt > 0 ? 0.3 : 0, a.mode === 'park' ? -Math.sign(a.lat) * Math.PI / 2 : -Math.atan(slope), 0, 'YXZ');
             setGear(o, a.alt > 0.02 ? 0 : 1);
         });
         ambientObjs.forEach((o, a) => { if (!seen.has(a)) { root.remove(o.group); ambientObjs.delete(a); } });
@@ -1046,11 +1126,19 @@ window.createFlight3D = function (opts) {
         if (servicing || flight.arrived) {
             const gw = servicing ? GATE_OUT : GATE_IN, gl = servicing ? -GATE_LAT : GATE_LAT;
             const k = servicing ? 'o' : 'i';
-            vehicleAt(k + 'fuel', 'fuel', gl - 2.2, gw + 0.3, Math.PI / 2);
-            vehicleAt(k + 'bag', 'bag', gl + 2.4, gw - 1.2, 0);
-            vehicleAt(k + 'cat', 'cater', gl - 2.3, gw + 2.2, Math.PI / 2);
-            vehicleAt(k + 'man', 'man', gl + 1.2, gw + 4, 0);
-            if (servicing && flight.leg === 'push') vehicleAt('tug', 'tug', flight.lat, flight.way + 3.4, 0);
+            const g0 = servicing ? Math.PI / 2 : 0, sn = Math.sin(g0), cs = Math.cos(g0);
+            // r = to the right of the plane, f = forward
+            const at = (key, kind, r, f, yaw) => vehicleAt(k + key, kind, gl + r * cs - f * sn, gw + r * sn + f * cs, (yaw || 0) + g0);
+            if (flight.leg !== 'push') {
+                at('fuel', 'fuel', -2.2, 0.3, Math.PI / 2);
+                at('bag', 'bag', 2.4, -1.2, 0);
+                at('cat', 'cater', 2.3, 2.2, Math.PI / 2);
+            }
+            at('man', 'man', 1.2, 4, 0);
+            if (servicing && flight.leg === 'push') {
+                const g = flight.gyaw || 0, d = 1.2 + nose / 0.72;
+                vehicleAt('tug', 'tug', flight.lat - Math.sin(g) * d, flight.way + Math.cos(g) * d, g);
+            }
         }
         ambient.forEach((a, i) => { if (a.mode === 'park') vehicleAt('p' + i, i % 2 ? 'bag' : 'fuel', a.lat - Math.sign(a.lat) * 2.4, a.way + 0.3, Math.PI / 2); });
         vehicles.forEach(v => { if (!v.userData.seen) v.visible = false; });
@@ -1110,7 +1198,7 @@ window.createFlight3D = function (opts) {
             const glanceYaw = glanceNow * (s.rank === 'captain' ? -1 : 1) * 1.05;
             const lk = s.look || { yaw: 0, pitch: 0 };
             const lyaw = Math.max(-1.9, Math.min(1.9, lk.yaw));
-            camera.rotation.set(flight.climb * 0.4 + lk.pitch, -yaw + glanceYaw - lyaw, -flight.roll * 1.2 - yaw * 0.4, 'YXZ');
+            camera.rotation.set(flight.climb * 0.4 + lk.pitch, -yaw + gyaw + glanceYaw - lyaw, -flight.roll * 1.2 - yaw * 0.4, 'YXZ');
             cockCam.rotation.order = 'YXZ';
             cockCam.rotation.set(lk.pitch, glanceYaw - lyaw, 0);
             camera.fov = 66;
@@ -1169,7 +1257,7 @@ window.createFlight3D = function (opts) {
         setCollectibles,
         setWorldScale(k) {
             K = Math.max(1, k);
-            halls.forEach(({ hall, side }) => { hall.scale.set(K, K, 1); hall.position.x = side * (11 + 3 * (K - 1)); });
+            halls.forEach(({ hall, side, base }) => { hall.scale.set(K, K, 1); hall.position.x = side * ((base || 11) + (base ? 6 : 3) * (K - 1)); });
             towers.forEach(t => t.scale.setScalar(K));
             buildCity(lastL);
         },
