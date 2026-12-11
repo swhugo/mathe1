@@ -42,6 +42,8 @@ window.createFlight3D = function (opts) {
     const halls = [], moveBridges = [];
     const towers = [];
     const box = (w, h, d, m) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+    // height in the 3D world: low down as before, but high up much higher (38000 ft is far above 12000 ft)
+    const vh = a => a * 4 + Math.max(0, a - 0.15) ** 2 * 35;
 
     // ---------- Texturen ----------
     function canvasTexture(w, h, draw, repeatX, repeatY) {
@@ -216,15 +218,16 @@ window.createFlight3D = function (opts) {
 
     // ---------- feste Welt ----------
     const groundMat = new THREE.MeshLambertMaterial({ color: 0x3f9657, map: groundTex });
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(1000, 1400), groundMat);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(LENGTH * 2.4 + 1400, LENGTH * 2.4 + 1400), groundMat);
+    groundTex.repeat.set(90 * (LENGTH * 2.4 + 1400) / 1200, 90 * (LENGTH * 2.4 + 1400) / 1200); // ground for the whole map (airports in every direction)
     ground.rotation.x = -Math.PI / 2;
-    ground.position.set(0, 0, -LENGTH / 2);
+    ground.position.set(0, 0, -LENGTH / 2); // big enough to reach all four airports
     root.add(ground);
 
     // Bahnen
     const runwayLights = [];
     const runwayList = runways;
-    const rwyList = runways.map(([a, b]) => [a, b, 0]).concat([[-130, 140, 22], [LANDING_FROM - 70, LANDING_TO + 70, -22]]);
+    const rwyList = runways.map(([a, b, lat]) => [a, b, lat || 0]).concat([[-130, 140, 22], [LANDING_FROM - 70, LANDING_TO + 70, -22]]);
     rwyList.forEach(([a, b, lat]) => {
         const len = b - a;
         const t = runwayTex.clone(); t.needsUpdate = true; t.repeat.set(1, len / 8);
@@ -897,6 +900,36 @@ window.createFlight3D = function (opts) {
         t.rotation.x = (i * 7 + r) % 3 ? 0.5 : -0.5;
         cockpit.add(t);
     }
+    // Cockpit-Raum: Boden, Dach, Seitenwände mit Seitenfenstern und Rückwand mit Tür
+    {
+        const wallMat = new THREE.MeshLambertMaterial({ color: 0x8c96a2 });
+        const roofMat2 = new THREE.MeshLambertMaterial({ color: 0x76808c });
+        const floorMat = new THREE.MeshLambertMaterial({ color: 0x2a3038 });
+        const trimMat = new THREE.MeshLambertMaterial({ color: 0x4a525c });
+        const X = 1.6, Y0 = -0.95, Y1 = 0.88, Z0 = -1.15, Z1 = 1.5;
+        const part = (w, h, d, x, y, z, m) => { const b = box(w, h, d, m); b.position.set(x, y, z); cockpit.add(b); return b; };
+        // Boden mit Teppich und Dach
+        part(X * 2, 0.04, Z1 - Z0, 0, Y0, (Z0 + Z1) / 2, floorMat);
+        part(X * 2, 0.06, Z1 - Z0 + 0.1, 0, Y1, (Z0 + Z1) / 2 + 0.05, roofMat2);
+        part(0.5, 0.05, Z1 - Z0, 0, Y1 - 0.05, (Z0 + Z1) / 2, trimMat); // Mittelkonsole im Dach
+        [-1, 1].forEach(side => {
+            const x = side * X;
+            // Seitenwand mit einem Fenster (y 0.05..0.62, z -0.95..-0.05)
+            part(0.05, 0.05 - Y0, Z1 - Z0, x, (Y0 + 0.05) / 2, (Z0 + Z1) / 2, wallMat);          // unten
+            part(0.05, Y1 - 0.62, Z1 - Z0, x, (0.62 + Y1) / 2, (Z0 + Z1) / 2, wallMat);          // oben
+            part(0.05, 0.57, Z1 + 0.05, x, 0.335, (Z1 - 0.05) / 2, wallMat);                    // hinter dem Fenster
+            part(0.05, 0.57, 0.2, x, 0.335, Z0 + 0.1, wallMat);                                  // vor dem Fenster
+            part(0.07, 0.04, 0.94, x - side * 0.01, 0.05, -0.5, trimMat);                         // Fensterrahmen
+            part(0.07, 0.04, 0.94, x - side * 0.01, 0.62, -0.5, trimMat);
+            // Ecke zwischen Frontscheibe und Seitenwand
+            part(X - 1.38, Y1 - Y0, 0.08, side * (1.38 + X) / 2, (Y0 + Y1) / 2, Z0, wallMat);
+        });
+        // Rückwand mit Tür
+        part(X * 2, Y1 - Y0, 0.05, 0, (Y0 + Y1) / 2, Z1, wallMat);
+        part(0.62, 1.5, 0.03, 0, Y0 + 0.77, Z1 - 0.04, trimMat);
+        const handle = part(0.08, 0.025, 0.04, 0.2, Y0 + 0.8, Z1 - 0.07, new THREE.MeshLambertMaterial({ color: 0xd8dde3 }));
+        handle.name = 'doorHandle';
+    }
     cockpit.visible = false;
 
     const rad = d => d * Math.PI / 180;
@@ -925,31 +958,42 @@ window.createFlight3D = function (opts) {
         c.fillStyle = '#0f0'; c.font = 'bold 22px monospace'; c.textAlign = 'center';
         const kmh = Math.round(flight.speed * 850 * s.model.speed);
         c.fillText(String(kmh), 27, 134);
-        c.fillText(String(Math.round(flight.alt * 10000)), W - 27, 134);
+        c.fillText(String(Math.round(flight.alt * 3280.8) * 10), W - 27, 134);
         c.font = 'bold 13px monospace'; c.fillStyle = '#9ae6b4';
-        c.fillText('SPEED', 27, 40); c.fillText('ALT m', W - 27, 40);
+        c.fillText('SPEED', 27, 40); c.fillText('ALT ft', W - 27, 40);
         c.fillStyle = '#fff'; c.font = 'bold 16px monospace';
-        c.fillText('HDG ' + Math.round(270 + (s.yaw || 0) * 57.3 * 1.2), W / 2, 18);
+        c.fillText('HDG ' + String(Math.round(((s.route || 270) + (s.yaw || 0) * 57.3 * 1.2 + 359) % 360 + 1)).padStart(3, '0'), W / 2, 18);
         c.fillStyle = flight.ap ? '#6f6' : '#aaa';
         c.fillText(flight.ap ? 'AP ON' : 'AP OFF', W / 2, H - 10);
-        if (s.apSet) { c.fillStyle = '#e9d5ff'; c.font = '13px monospace'; c.fillText('SEL ' + s.apSet.alt + ' m', W - 27, 224); }
+        if (s.apSet) { c.fillStyle = '#e9d5ff'; c.font = '13px monospace'; c.fillText('SEL ' + s.apSet.alt + ' ft', W - 27, 224); }
         c.restore();
     }
     function drawND(c, s) {
         const { flight, stars, tanks, storms, runways: rw, scenery: sc } = s;
         const W = 256, H = 256;
         c.fillStyle = '#04120f'; c.fillRect(0, 0, W, H);
-        const kx = 22, ky = 1.5, px = W / 2, py = H - 36;
+        const px = W / 2, py = H - 36, k = 1.1;
+        // the radar turns with the plane: up is always where the nose points
+        const hg = flight.gyaw || 0, cg = Math.cos(hg), sg = Math.sin(hg);
+        const P = (lat, way) => { const dl = lat - flight.lat, dw = way - flight.way; return [px + (dl * cg + dw * sg) * k, py - (-dl * sg + dw * cg) * k]; };
         c.strokeStyle = '#1c5a45'; c.lineWidth = 1;
         for (let r = 1; r <= 3; r++) { c.beginPath(); c.arc(px, py, r * 60, Math.PI, 0); c.stroke(); }
         c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip();
-        rw.forEach(([a, b]) => { c.fillStyle = '#6b7686'; c.fillRect(px + (-1.5 - flight.lat) * kx, py - (b - flight.way) * ky, 3 * kx, (b - a) * ky); });
-        const dot = (it, color, r) => { const y = py - (it.way - flight.way) * ky; if (y < 0 || y > H) return; c.fillStyle = color; c.beginPath(); c.arc(px + (it.lat - flight.lat) * kx, y, r, 0, 7); c.fill(); };
+        rw.forEach(([a, b, lat = 0]) => { const [x1, y1] = P(lat, a), [x2, y2] = P(lat, b); c.strokeStyle = '#8a96a6'; c.lineWidth = 4; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); });
+        const dot = (it, color, r) => { const [x, y] = P(it.lat, it.way); if (y < 0 || y > H || x < 0 || x > W) return; c.fillStyle = color; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
         stars.forEach(it => { if (!it.taken) dot(it, '#ffd43b', 4); });
         tanks.forEach(it => { if (!it.taken) dot(it, '#4aa8ff', 4); });
         storms.forEach(it => dot(it, '#b794f4', 7));
-        const ph = 0.35 + flight.alt * 4;
-        sc.forEach(b => { if (b.kind === 'terminal' || b.kind === 'bridge' || b.h + 0.1 <= ph) return; const y = py - (b.way - flight.way) * ky; if (y < -6 || y > H + 6) return; c.fillStyle = 'rgba(229,62,62,0.75)'; c.fillRect(px + (b.lateral - flight.lat - b.w / 2) * kx, y - 2, Math.max(3, b.w * kx), 4); });
+        const ph = 0.35 + vh(flight.alt);
+        sc.forEach(b => { if (b.kind === 'terminal' || b.kind === 'bridge' || b.h + 0.1 <= ph) return; const [x, y] = P(b.lateral, b.way); if (y < -6 || y > H + 6 || x < -6 || x > W + 6) return; c.fillStyle = 'rgba(229,62,62,0.75)'; c.fillRect(x - 2, y - 2, 4, 4); });
+        // airports: name on the map, or at the edge with the direction if far away
+        (s.airports || []).forEach(a => {
+            let [x, y] = P(a.lat, a.way);
+            const out = x < 14 || x > W - 14 || y < 22 || y > H - 8;
+            if (out) { const dx = x - px, dy = y - py, f = Math.min(Math.abs((W / 2 - 18) / (dx || 1e-6)), Math.abs((py - 26) / (dy || 1e-6))); x = px + dx * Math.min(1, f); y = py + dy * Math.min(1, f); }
+            c.fillStyle = a.main ? '#ffd43b' : '#9ae6b4'; c.font = 'bold 12px sans-serif'; c.textAlign = 'center';
+            c.fillText((out ? '➤ ' : '✈ ') + a.name + ' ' + a.hdg, Math.max(40, Math.min(W - 40, x)), Math.max(30, Math.min(H - 10, y)));
+        });
         c.restore();
         c.fillStyle = '#fff'; c.beginPath(); c.moveTo(px, py - 12); c.lineTo(px - 9, py + 8); c.lineTo(px + 9, py + 8); c.closePath(); c.fill();
         c.fillStyle = '#9ae6b4'; c.font = 'bold 14px monospace'; c.textAlign = 'left'; c.fillText('⭐ ' + flight.stars + '  ⛽ ' + flight.tanks, 8, 18);
@@ -1053,10 +1097,11 @@ window.createFlight3D = function (opts) {
         setPlayer(plane, paint, model.scale);
         const dark = lookName !== 'day';
         const alt = flight.alt;
-        const eye = 0.35 + alt * 4;
+        const eye = 0.35 + vh(alt);
+        if (scene.fog) { scene.fog.near = 50 + eye * 1.5; scene.fog.far = 230 + eye * 4; } // high up you see farther
         const yaw = Math.max(-1, Math.min(1, flight.latVel / 2.6)) * 0.42; // in der Kurve dreht die Nase mit
         s.yaw = yaw;
-        const planeY = player.parts.bottom * model.scale * 0.92 + alt * 4;
+        const planeY = player.parts.bottom * model.scale * 0.92 + vh(alt);
 
         // Spieler
         const pg = player.group;
@@ -1107,7 +1152,7 @@ window.createFlight3D = function (opts) {
             seen.add(a);
             let o = ambientObjs.get(a);
             if (!o) { o = makePlane('jet', a.color); o.group.scale.setScalar(0.85); root.add(o.group); ambientObjs.set(a, o); }
-            const y = o.parts.bottom * 0.85 * 0.92 + a.alt * 4;
+            const y = o.parts.bottom * 0.85 * 0.92 + vh(a.alt);
             place(o.group, a.lat, y, a.way);
             const slope = a.mode === 'taxi' && a.path === 'out' ? pathLat(a.way + 0.5) - pathLat(a.way - 0.5) : a.mode === 'taxi' ? (a.lat - pathLat(a.way - 1)) * 0.5 : 0;
             o.group.rotation.set(a.alt > 0 ? 0.3 : 0, a.mode === 'park' ? -Math.sign(a.lat) * Math.PI / 2 : -Math.atan(slope), 0, 'YXZ');
@@ -1145,7 +1190,7 @@ window.createFlight3D = function (opts) {
 
         // Notlandung und Absturz: Feuerwehr, Krankenwagen, Rutschen, Menschen
         const crashRescue = flight.crashed && flight.crashTime > 1.2;
-        const rescue = (flight.landed && flight.emergency) || crashRescue;
+        const rescue = (flight.landed && flight.emergency && flight.emergency !== 'divert') || crashRescue;
         truck.visible = rescue;
         slides.forEach(sl => { sl.visible = false; });
         people.forEach(p => { p.visible = false; });
@@ -1175,17 +1220,17 @@ window.createFlight3D = function (opts) {
         const lane = it => (Math.abs(it.lat - flight.lat) < 1.1 ? 1 : 0.4);
         starObjs.forEach(({ s: it, obj }) => {
             obj.visible = !it.taken && it.way - flight.way > -2 && it.way - flight.way < 90;
-            if (obj.visible) { place(obj, it.lat, 0.35 + it.alt * 4, it.way); obj.material.opacity = lane(it); obj.scale.setScalar(1.5 + 0.15 * Math.sin(time / 200 + it.way)); }
+            if (obj.visible) { place(obj, it.lat, 0.35 + vh(it.alt), it.way); obj.material.opacity = lane(it); obj.scale.setScalar(1.5 + 0.15 * Math.sin(time / 200 + it.way)); }
         });
         tankObjs.forEach(({ s: it, obj }) => {
             obj.visible = !it.taken && it.way - flight.way > -2 && it.way - flight.way < 90;
-            if (obj.visible) { place(obj, it.lat, 0.35 + it.alt * 4, it.way); obj.material.opacity = lane(it); }
+            if (obj.visible) { place(obj, it.lat, 0.35 + vh(it.alt), it.way); obj.material.opacity = lane(it); }
         });
         stormObjs.forEach(({ s: it, obj }) => {
             const see = stormSee(it);
             obj.visible = it.way - flight.way > -3 && it.way - flight.way < 90 && see > 0.02;
             if (!obj.visible) return;
-            place(obj, it.lat, 0.35 + it.alt * 4, it.way);
+            place(obj, it.lat, 0.35 + vh(it.alt), it.way);
             obj.children.forEach(c => { if (c.material && c.material.opacity !== undefined && !c.isSprite) { c.material.transparent = true; c.material.opacity = see; } });
             obj.userData.bolt.visible = Math.sin(time / 150 + it.way) > 0.3;
         });
@@ -1207,8 +1252,12 @@ window.createFlight3D = function (opts) {
             camera.clearViewOffset();
             camera.fov = 58;
             const back = 7.5 + model.scale * 2;
-            camera.position.set(flight.lat - 3.2, planeY + 2.6 + Math.min(alt, 1) * 0.5, -flight.way + back);
-            const target = tmpV.set(flight.lat, planeY + 0.2, -flight.way - 3);
+            // behind the plane, also when it has turned
+            const cg = Math.cos(gyaw), sg = Math.sin(gyaw);
+            const off = (x, z) => [x * cg + z * sg, -x * sg + z * cg];
+            const [ox, oz] = off(-3.2, back), [tx, tz] = off(0, -3);
+            camera.position.set(flight.lat + ox, planeY + 2.6 + Math.min(alt, 1) * 0.5, -flight.way + oz);
+            const target = tmpV.set(flight.lat + tx, planeY + 0.2, -flight.way + tz);
             const lk = s.look || { yaw: 0, pitch: 0 };
             if (lk.yaw || lk.pitch) {
                 const rel = camera.position.clone().sub(target);
