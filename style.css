@@ -536,6 +536,16 @@ body.expanded .guide > .guide-back { display: block; }
 .gift-remove:hover { background: #c53030; }
 
 .flight .view-btn { top: 58px; }
+.flight .cabin-btn { top: 106px; }
+.flight .ann-btn { top: 154px; background: rgba(180, 83, 9, .85); }
+.flight .cabin-btn[hidden], .flight .ann-btn[hidden], .flight .view-btn[hidden] { display: none; }
+.flight .ann-panel { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 6; width: min(460px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; background: rgba(10, 25, 50, .92); color: #fff; border: 3px solid #f6ad55; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 8px; text-align: center; }
+.flight .ann-panel[hidden] { display: none; }
+.flight .ann-panel button { position: static; }
+.flight .ann-panel .ann-close { position: absolute; top: 8px; right: 8px; padding: 2px 9px; }
+.flight .ann-presets { display: flex; flex-direction: column; gap: 6px; }
+.flight .ann-presets button { text-align: left; font-weight: 600; font-size: .9rem; background: rgba(255, 255, 255, .1); }
+.flight .ann-panel input { font: inherit; font-size: 1rem; padding: 8px 10px; border-radius: 10px; border: 2px solid #f6ad55; }
 .flight-plan { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(480px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; background: rgba(10, 25, 50, .88); color: #fff; border: 3px solid #ffd43b; border-radius: 20px; padding: 18px 16px; text-align: center; }
 .flight-plan[hidden] { display: none; }
 .flight-plan h2 { margin: 0 0 6px; font-size: 1.5rem; }

@@ -1,5 +1,5 @@
 // Der Flug zwischen den beiden Apps ist ein kleines Spiel: selbst starten, Sterne und Sprit
-// sammeln, Gewitterwolken ausweichen und landen. Gedrückt halten = steigen, loslassen = sinken.
+// sammeln, Gewitterwolken ausweichen und landen. W = steigen, S = sinken, loslassen = Höhe halten.
 // Manchmal brennt ein Triebwerk oder der Tank wird leer: dann notlanden, sonst gibt es einen Absturz.
 // Die Fluglinie heißt so wie der Name im Profil. Das Flugzeug und seine Farbe kauft man im Shop.
 
@@ -261,8 +261,10 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
     const KICK_ALT = 10;      // ab 100000 m (Höhe 10) fliegt man aus dem Luftraum
     const FT = 32808;         // Höhe 1 = 10000 m = 32808 Fuß
     const feet = alt => Math.round(alt * FT / 10) * 10;
+    const CLIMB = 0.05, DESC = 0.06; // steigen und sinken (Höhe pro Sekunde): W steigt, S sinkt, loslassen hält die Höhe
+    const SINK_K = DESC / 0.6;      // für die Landung: so hart war das alte "ganz schnell sinken"
     const GA_FT = 10000;      // after a go-around the autopilot climbs to this height
-    const FIRE_LIMIT = 16;    // so viele Sekunden hält das brennende Triebwerk
+    const FIRE_LIMIT = 40;    // so viele Sekunden hält das brennende Triebwerk (genug, um umzukehren: eine ganze Runde dauert etwa 13 s)
 
     const model = window.flightModels[plane] || window.flightModels.jet;
     const paint = window.flightColors[color] || (String(color).split('|').length === 3 ? color : window.flightColors.standard);
@@ -373,7 +375,38 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
     apBtn.type = 'button';
     apBtn.className = 'ap-chip';
     apBtn.hidden = true;
-    box.append(canvas, skip, viewBtn, steerBar, atcBox, apBtn, radio, crashBar, plan);
+    // aufstehen, in die Kabine gehen und eine Durchsage machen
+    const cabinBtn = document.createElement('button');
+    cabinBtn.type = 'button';
+    cabinBtn.className = 'cabin-btn';
+    cabinBtn.hidden = true;
+    const annBtn = document.createElement('button');
+    annBtn.type = 'button';
+    annBtn.className = 'ann-btn';
+    annBtn.textContent = '📢 Announce (M)';
+    annBtn.hidden = true;
+    const annPanel = document.createElement('div');
+    annPanel.className = 'ann-panel';
+    annPanel.hidden = true;
+    const annTitle = document.createElement('b');
+    annTitle.textContent = '📢 Announcement to the passengers';
+    const annPresets = document.createElement('div');
+    annPresets.className = 'ann-presets';
+    const annInput = document.createElement('input');
+    annInput.type = 'text';
+    annInput.maxLength = 140;
+    annInput.placeholder = 'Type your announcement …';
+    annInput.setAttribute('aria-label', 'Your announcement');
+    const annSay = document.createElement('button');
+    annSay.type = 'button';
+    annSay.textContent = '📢 Say it';
+    const annClose = document.createElement('button');
+    annClose.type = 'button';
+    annClose.className = 'ann-close';
+    annClose.textContent = '✖';
+    annClose.setAttribute('aria-label', 'Close');
+    annPanel.append(annClose, annTitle, annPresets, annInput, annSay);
+    box.append(canvas, skip, viewBtn, cabinBtn, annBtn, steerBar, atcBox, apBtn, radio, crashBar, plan, annPanel);
     document.body.appendChild(box);
     const g = canvas.getContext('2d');
 
@@ -392,7 +425,9 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
     function keyDown(event) {
         if (event.target && /^(INPUT|TEXTAREA)$/.test(event.target.tagName)) return; // beim Tippen nicht steuern
         if (event.code === 'Escape') finish();
-        if (event.code === 'KeyC') toggleView();
+        if (event.code === 'KeyC' && view !== 'cabin') toggleView();
+        if (event.code === 'KeyU') toggleCabin();
+        if (event.code === 'KeyM' && view === 'cabin') { event.preventDefault(); openAnnounce(); return; }
         if (event.code === 'KeyP') toggleAp();
         if (event.code === 'KeyG') glance = true;
         if (LOOK_KEYS.includes(event.code)) lookKeys.add(event.code);
@@ -409,12 +444,12 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
     listeners.forEach(([type, handler]) => window.addEventListener(type, handler));
     canvas.addEventListener('pointerdown', event => {
         event.preventDefault();
-        if (event.button === 2 || (flight && flight.ap)) { lookDrag = { x: event.clientX, y: event.clientY, yaw: freeLook.yaw, pitch: freeLook.pitch }; return; }
+        if (event.button === 2 || view === 'cabin' || (flight && flight.ap)) { lookDrag = { x: event.clientX, y: event.clientY, yaw: freeLook.yaw, pitch: freeLook.pitch }; return; }
         held.add('finger');
     });
     const lookMove = event => {
         if (!lookDrag) return;
-        freeLook.yaw = Math.max(-3.1, Math.min(3.1, lookDrag.yaw + (event.clientX - lookDrag.x) * 0.006));
+        freeLook.yaw = view === 'cabin' ? lookDrag.yaw + (event.clientX - lookDrag.x) * 0.006 : Math.max(-3.1, Math.min(3.1, lookDrag.yaw + (event.clientX - lookDrag.x) * 0.006));
         freeLook.pitch = Math.max(-0.6, Math.min(0.7, lookDrag.pitch - (event.clientY - lookDrag.y) * 0.005));
     };
     const lookEnd = () => { lookDrag = null; };
@@ -455,7 +490,87 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
     }
     function updateView() {
         viewBtn.textContent = view === 'cockpit' ? '🌤️ Outside (C)' : '🧑‍✈️ Cockpit (C)';
+        viewBtn.hidden = view === 'cabin';
     }
+    // --- die Kabine: aufstehen (U), durch den Gang laufen (W/S, A/D drehen) und eine Durchsage machen (M) ---
+    const cabinWalk = { z: 0.7 };
+    let announceAt = -1e9, lastAnnounceMood = -1e9;
+    const cabinRows = () => Math.max(8, Math.min(30, Math.ceil(((flight && flight.pax) || 120) / 6)));
+    const cabinLen = () => 1.6 + cabinRows() * 0.86 + 1.2;
+    // aufstehen geht in der Luft (der andere Pilot fliegt dann mit dem Autopiloten) und am Boden, wenn das Flugzeug steht
+    const canLeaveSeat = () => !!flight && started && use3d && !flight.crashed && !flight.kicked && !flight.fire && !flight.dry && !flight.orbit
+        && ((flight.airborne && !flight.landed && !(flight.way >= LANDING_FROM - 30 && flight.way < LANDING_TO + 30 && Math.abs(flight.lat) < 8))
+            || ((!flight.airborne || flight.landed) && flight.speed < 0.05 && flight.leg !== 'push'));
+    function toggleCabin() {
+        if (!flight || !started) return;
+        if (view === 'cabin') {
+            view = 'cockpit';
+            freeLook.yaw = 0; freeLook.pitch = 0;
+            hint('🧑‍✈️ Back in your seat.', 1.5);
+        } else {
+            if (!use3d) { hint('🚶 The cabin needs the 3D view, and 3D is not working on this device.', 3); return; }
+            if (!canLeaveSeat()) {
+                hint(flight.fire || flight.dry ? '🚨 Not now – this is an emergency!' : flight.airborne ? '🛬 Not now – you are landing!' : '🚶 Stop the plane first, then you can get up.', 2.5);
+                return;
+            }
+            if (flight.airborne && !flight.ap) {
+                flight.ap = true; // der andere Pilot übernimmt mit dem Autopiloten
+                atc('I have control. Autopilot on, enjoy the cabin!', rank === 'captain' ? '🧑‍✈️ Co-pilot' : '👨‍✈️ Captain');
+            }
+            view = 'cabin';
+            cabinWalk.z = 0.7;
+            freeLook.yaw = 0; freeLook.pitch = 0;
+            hint('🚶 Welcome to the cabin!', 2);
+        }
+        closeAnnounce();
+        updateView();
+        updateCabinUi();
+    }
+    function updateCabinUi() {
+        cabinBtn.hidden = !(started && flight && !flight.crashed);
+        cabinBtn.textContent = view === 'cabin' ? '🧑‍✈️ Back to my seat (U)' : '🚶 Go to the cabin (U)';
+        annBtn.hidden = view !== 'cabin';
+    }
+    function announce(text) {
+        text = String(text || '').trim().slice(0, 140);
+        if (!text) return;
+        atc(text, rank === 'captain' ? '📢 Captain' : '📢 Co-pilot');
+        announceAt = performance.now();
+        if (announceAt - lastAnnounceMood > 15000) { // die Fluggäste freuen sich über Durchsagen (nicht zu oft)
+            lastAnnounceMood = announceAt;
+            flight.mood = Math.min(100, flight.mood + 6);
+        }
+        closeAnnounce();
+    }
+    function openAnnounce() {
+        if (view !== 'cabin') return;
+        annPresets.textContent = '';
+        [
+            `Ladies and gentlemen, welcome aboard ${airline}! We are flying to ${to}.`,
+            'Please fasten your seatbelts, we expect some turbulence.',
+            `We are flying at ${feet(flight.alt)} feet. Enjoy the view!`,
+            `We will land in ${to} soon. Please return to your seats.`,
+            'Snacks and drinks are coming now. Enjoy!'
+        ].forEach(text => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = text;
+            b.addEventListener('click', () => announce(text));
+            annPresets.appendChild(b);
+        });
+        annPanel.hidden = false;
+        annInput.value = '';
+        annInput.focus();
+    }
+    function closeAnnounce() { annPanel.hidden = true; if (document.activeElement === annInput) annInput.blur(); }
+    cabinBtn.addEventListener('click', event => { event.currentTarget.blur(); toggleCabin(); });
+    annBtn.addEventListener('click', event => { event.currentTarget.blur(); openAnnounce(); });
+    annSay.addEventListener('click', () => announce(annInput.value));
+    annClose.addEventListener('click', closeAnnounce);
+    annInput.addEventListener('keydown', event => {
+        if (event.key === 'Enter') announce(annInput.value);
+        if (event.key === 'Escape') { event.stopPropagation(); closeAnnounce(); }
+    });
     viewBtn.addEventListener('click', toggleView);
     updateView();
     onward.addEventListener('click', finish);
@@ -487,7 +602,14 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
     let started = false;
     // Die Freigabe der Flugsicherung: Kurs, Höhe und Tempo, die man im Autopiloten einstellt
     const pick = list => list[Math.floor(Math.random() * list.length)];
-    const clearance = { heading: DEST.hdg, alt: pick([32000, 34000, 36000, 38000]), speed: pick([750, 800, 850]) };
+    // the tower only gives an altitude you can really reach and come down from before landing
+    function cruiseAlt() {
+        const time = (LANDING_FROM - 110) / SPEED;                               // seconds in the air before the approach
+        const maxFt = (time - 25) / (1 / (CLIMB * FT) + 1 / (DESC * FT));        // up and down again in that time
+        const ok = [32000, 34000, 36000, 38000].filter(ft => ft <= maxFt);
+        return ok.length ? pick(ok) : Math.max(10000, Math.floor(maxFt / 1000) * 1000);
+    }
+    const clearance = { heading: DEST.hdg, alt: cruiseAlt(), speed: pick([750, 800, 850]) };
     const apEntry = { heading: '', alt: '', speed: '' };
     let apAuto = false;   // Switch the autopilot on right after takeoff
     let apSet = null;     // die eingestellten Werte
@@ -598,6 +720,8 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
         if (ambient.some(o => o !== self && o.mode === 'roll' && o.way < 60 && Math.abs(o.lat) < 3)) return false;
         if (!flight.airborne && flight.leg === 'takeoff') return false;
         if (flight.airborne && flight.way < 50) return false;
+        // the plane behind you waits until you fly on the autopilot above 30000 ft
+        if (self && (flight.airborne || flight.leg === 'takeoff') && !flight.landed && !(flight.airborne && flight.ap && feet(flight.alt) >= Math.min(30000, clearance.alt - 1000))) return false;
         return true;
     }
     function updateAmbient(dt) {
@@ -677,6 +801,7 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
     const onApproach = () => flight && flight.airborne && !flight.landed && flight.way >= LANDING_FROM - 60 && flight.way < LANDING_FROM + 4 && Math.abs(flight.lat) < 8;
     const ORBIT_R = 3, ORBIT_TIME = 12;
     function toggleAp() {
+        if (view === 'cabin') { hint('🚶 Go back to your seat first (U).', 2); return; }
         if (started && onApproach() && !flight.orbit && !flight.crashed && !flight.kicked) {
             flight.ap = true;
             flight.goAround = false;
@@ -693,6 +818,7 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
     apBtn.addEventListener('click', toggleAp);
     function updateAp() {
         if (flight.landed || flight.crashed || flight.kicked) radio.hidden = true;
+        updateCabinUi();
         apBtn.hidden = !(started && (apSet || flight.goAround || onApproach() || flight.orbit));
         if (apBtn.hidden) return;
         apBtn.disabled = !flight.airborne || flight.landed || flight.crashed || flight.kicked || flight.auto;
@@ -767,7 +893,11 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
         flight.fireTime = 0;
         flight.shake = 0.7;
         flight.mood -= 12;
-        hint(`${text} Make an emergency landing now! ${airportText(flight.way)}`, 5);
+        // im Notfall fliegt man selbst: der Autopilot geht aus, A/D drehen das Flugzeug (auch ganz herum)
+        flight.ap = false;
+        flight.orbit = null;
+        flight.goAround = false;
+        hint(`${text} Autopilot off – fly by hand, turn with A/D and land! ${airportText(flight.way)}`, 5);
         atc(`${airline}, emergency! ${airportText(flight.way)} Runway is clear, cleared to land.`);
     }
 
@@ -871,7 +1001,7 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
             crash('💥 Crash landing in the field!');
         } else {
             // neben der Landebahn: wieder hoch
-            flight.climb = 0.4;
+            flight.climb = CLIMB;
             flight.alt = 0.001;
             flight.shake = 0.5;
             hint('😬 Oops, there is no runway here!');
@@ -883,7 +1013,14 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
     const moodFace = () => (flight.mood >= 85 ? '😀' : flight.mood >= 65 ? '🙂' : flight.mood >= 40 ? '😟' : '😱');
 
     // ein Zeitschritt des Spiels
+    // in der Kabine steuern die Tasten das Gehen, nicht das Flugzeug
     function step(dt) {
+        if (view !== 'cabin') { stepPlane(dt); return; }
+        const keys = [...held];
+        held.clear();
+        try { stepPlane(dt); } finally { keys.forEach(k => held.add(k)); }
+    }
+    function stepPlane(dt) {
         flight.shake = Math.max(0, flight.shake - dt);
         flight.hintTime = Math.max(0, flight.hintTime - dt);
         const pace = flight.airborne ? SPEED : GROUND_SPEED; // jedes Flugzeug braucht gleich lang, nur die Anzeige für das Tempo ist anders
@@ -908,9 +1045,9 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
             flight.roll *= 0.9;
             if (flight.alt > 0) {
                 flight.alt = Math.max(0, flight.alt - dt * 0.55); // das Flugzeug stürzt ab
-                flight.climb = -0.6;
+                flight.climb = -DESC;
             } else {
-                flight.climb = -0.25;
+                flight.climb = -DESC * 0.4;
             }
             if (flight.crashTime > 1.6) { retryLanding.hidden = !flight.crashLanding; crashBar.hidden = false; }
             return;
@@ -1066,7 +1203,7 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
         // Autopilot: hält Höhe und Kurs; die Steuerung ist gesperrt, bis man ihn mit P ausschaltet
         if (flight.ap) {
             if (up || down || manualSteer || ARROWS.some(key => held.has(key))) {
-                if (!apLockedHint) hint('🛩️ The autopilot is flying. Look around, or press P to take over.', 2);
+                if (!apLockedHint && view !== 'cabin') hint('🛩️ The autopilot is flying. Look around, or press P to take over.', 2);
                 apLockedHint = true;
             } else apLockedHint = false;
             if (flight.way >= LANDING_FROM - 30 && flight.way < LANDING_TO && Math.abs(flight.lat) < 8 && !flight.orbit) {
@@ -1098,7 +1235,7 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
         if (!flight.airborne) {
             if (up && flight.speed > 0.85) {
                 flight.airborne = true;
-                flight.climb = 0.25;
+                flight.climb = CLIMB * 0.6;
                 say('depart', `${airline}, airborne. Climb and maintain flight level ${dg(clearance.alt / 100)}. Autopilot approved.`);
             } else {
                 // am Ende der Startbahn wartet das Flugzeug, bis man hochzieht
@@ -1135,7 +1272,8 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
                 flight.dry = true;
                 flight.mood -= 10;
                 flight.shake = 0.5;
-                hint(`⛽ Tank empty! Gliding – land softly or collect ⛽! ${airportText(flight.way)}`, 5);
+                flight.ap = false; flight.orbit = null; flight.goAround = false; // jetzt fliegt man selbst
+                hint(`⛽ Tank empty! Autopilot off – glide, turn with A/D, land softly or collect ⛽! ${airportText(flight.way)}`, 5);
                 atc(`${airline}, emergency! ${airportText(flight.way)}`);
             } else if (!flight.lowWarned && flight.fuel < 0.2) {
                 flight.lowWarned = true;
@@ -1155,17 +1293,31 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
             }
         }
 
+        // steigen und sinken wie ein echtes Flugzeug: W steigt, S sinkt, loslassen hält die Höhe
         const lift = Math.min(1, flight.speed / 0.7); // zu langsam: die Flügel tragen nicht mehr
-        const power = (flight.dry ? 0.35 : (flight.fire ? 1.2 : 1.7) * model.lift) * lift;
+        let want = up ? CLIMB * Math.min(1, model.lift) : down ? -DESC : 0;
+        if (flight.ap && (apSet || flight.goAround)) {
+            // shortly before the destination the autopilot already comes down to 3000 ft
+            // erst so spät sinken, wie es nötig ist: aus großer Höhe früher, aus kleiner Höhe später
+            const descentWay = Math.max(0, flight.alt - 3000 / FT) / DESC * Math.max(0.6, flight.speed) * SPEED + 35;
+            const descend = !flight.goAround && flight.way > LANDING_FROM - 30 - descentWay && Math.abs(flight.lat) < 8;
+            if (descend && !flight.said.descend) say('descend', `${airline}, descend and maintain 3 thousand feet.`);
+            const target = (flight.goAround ? GA_FT : descend ? 3000 : apSet.alt) / FT;
+            want = Math.max(-DESC, Math.min(CLIMB, (target - flight.alt) * 2.5)); // steigt zügig bis ganz auf die Höhe
+        }
+        if (flight.fire) want = Math.min(want, CLIMB * 0.5);
+        if (flight.dry) want = down ? -DESC : -0.03; // ohne Sprit: Gleitflug, langsam nach unten
+        want = Math.min(want, CLIMB * lift);
         if (flight.speed < 0.5) {
-            flight.climb -= (0.5 - flight.speed) * 2 * dt;
+            want -= (0.5 - flight.speed) * 0.3;
             if (!flight.slowWarned) { flight.slowWarned = true; hint('⚠️ Too slow! Push ⬆️ or you will fall.', 2.5); }
         } else flight.slowWarned = false;
-        flight.climb += (up ? power : (rank === 'copilot' ? -0.45 : -1.1)) * dt; // the AI captain helps the co-pilot keep the nose steady
-        if (down) flight.climb -= 1.6 * dt;
-        // nahe am Boden bremst ein Luftpolster das Sinken ein wenig
-        const lowest = flight.alt < 0.15 && !down ? -0.42 : -0.6;
-        flight.climb = Math.max(lowest, Math.min(0.55, flight.climb));
+        flight.climb += Math.max(-0.25 * dt, Math.min(0.25 * dt, want - flight.climb)); // die Nase geht sanft hoch und runter
+        // nahe am Boden bremst ein Luftpolster das Sinken (außer man drückt S)
+        if (flight.alt < 0.15 && !down) flight.climb = Math.max(flight.climb, -DESC * 0.7);
+        // ganz knapp über dem Boden setzt das Flugzeug sanft auf, auch wenn man nichts drückt
+        if (flight.alt < 0.03 && !up && !(flight.ap && !flight.orbit)) flight.climb = Math.min(flight.climb, -DESC * 0.35);
+        flight.climb = Math.max(-DESC * 1.2, Math.min(CLIMB * 1.2, flight.climb));
         flight.alt += flight.climb * dt;
         // keine Höhengrenze, aber über 100000 m wirst du aus dem Luftraum geworfen
         if (flight.alt >= KICK_ALT) {
@@ -1235,7 +1387,7 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
             const sink = -flight.climb;
             flight.alt = 0;
             flight.climb = 0;
-            if (flight.way > RUNWAY_END || flight.leftHome) touchDown(sink); // right after takeoff you don't "land" on your own runway
+            if (flight.way > RUNWAY_END || flight.leftHome) touchDown(sink / SINK_K); // right after takeoff you don't "land" on your own runway
             return;
         }
 
@@ -1281,7 +1433,7 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
             flight.goAround = true;
             flight.ap = false;
             flight.alt = Math.max(flight.alt, 0.2);
-            flight.climb = Math.max(flight.climb, 0.2);
+            flight.climb = Math.max(flight.climb, CLIMB * 0.8);
             flight.fuel = Math.max(flight.fuel, 0.3);
             flight.traffic = false;
             hint('🔄 Go around! Climb and press P for the autopilot.', 4);
@@ -1552,7 +1704,7 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
     // --- Der Blick aus dem Cockpit: Fenster mit Landschaft, Armaturenbrett mit Anzeigen und Lampen ---
     function drawCockpit(time, W, H, L, night, dark, size, unit, stormSee, shakeNow) {
         const { way, alt } = flight;
-        const horizon = H * 0.3 + flight.climb * H * 0.22;
+        const horizon = H * 0.3 + flight.climb / SINK_K * H * 0.22;
         const P = H * 0.55;                 // wie stark die Perspektive wirkt
         const camH = 0.35 + alt * 4;        // Augenhöhe über dem Boden
         const yAt = (z, height) => horizon + (camH - height) * P / z;
@@ -1817,7 +1969,7 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
         g.clip();
         g.translate(xs[1], cy);
         g.rotate(-flight.roll * 1.6);
-        const tilt = flight.climb * R * 1.8;
+        const tilt = flight.climb / SINK_K * R * 1.8;
         g.fillStyle = '#3b82c4';
         g.fillRect(-2 * R, -3 * R + tilt, 4 * R, 3 * R);
         g.fillStyle = '#8a5a2b';
@@ -1947,7 +2099,7 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
         if (use3d) {
             g.clearRect(0, 0, W, H);
             try {
-                s3.frame({ flight, view, time, W, H, stars, tanks, storms, ambient, model, plane, paint, L, lookName: lvl().look, shake: calm ? 0 : flight.shake, stormSee, ramp: night ? Math.max(0, flash) : 0, atcText: atcText.textContent, apSet, rank, glance: glance ? 1 : 0, look: freeLook, levelName: lvl().name, route: myHeading(), airports: radarAirports() });
+                s3.frame({ flight, view, time, W, H, stars, tanks, storms, ambient, model, plane, paint, L, lookName: lvl().look, shake: calm ? 0 : flight.shake, stormSee, ramp: night ? Math.max(0, flash) : 0, atcText: atcText.textContent, apSet, rank, glance: glance ? 1 : 0, look: freeLook, levelName: lvl().name, route: myHeading(), airports: radarAirports(), cabin: { z: cabinWalk.z, rows: cabinRows(), moving: cabinWalk.moving }, announceAt });
             } catch (e) {
                 use3d = false; // geht 3D nicht, zeichnet das Spiel wieder in 2D
                 if (s3) { s3.dispose(); s3 = null; }
@@ -2178,7 +2330,7 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
             const shake = calm ? 0 : flight.shake * 9;
             g.save();
             g.translate(planeX + Math.sin(time / 23) * shake, planeY + Math.cos(time / 17) * shake);
-            g.rotate(flight.crashed ? 0.5 : -flight.climb * 0.42);
+            g.rotate(flight.crashed ? 0.5 : -flight.climb / SINK_K * 0.42);
             window.drawFlightPlane(g, {
                 model: plane, color: paint, letter, airline, zoom: size, time, burning, night: dark,
                 gear: Math.max(0, Math.min(1, (0.25 - alt) * 8))
@@ -2268,7 +2420,7 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
 
         }
 
-        if (!(use3d && view === 'cockpit')) drawRadar(W, H);
+        if (!(use3d && (view === 'cockpit' || view === 'cabin'))) drawRadar(W, H);
 
         // Rauswurf aus dem Luftraum: Bild wird dunkel
         if (flight.kicked) {
@@ -2313,7 +2465,10 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
 
         let message, help;
         const secondsLeft = Math.max(0, Math.ceil(FIRE_LIMIT - flight.fireTime));
-        if (flight.kicked) {
+        if (view === 'cabin') {
+            message = flight.hintTime ? flight.hint : `🚶 In the cabin · ${flight.pax} passengers`;
+            help = 'W/S walk · A/D turn · drag to look · M announce · U back to your seat';
+        } else if (flight.kicked) {
             message = '🚫 You left the airspace!';
             help = flight.kickTime > 1 ? 'All collected ⭐ and ⛽ are gone – your points stay.' : '';
         } else if (flight.crashed) {
@@ -2345,16 +2500,16 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
             help = flight.speed > 0.85 ? 'Hold W now and take off!' : flight.throttle < 0.9 ? 'Hold ⬆️ for more speed!' : 'Accelerating … hold W in a moment!';
         } else if (flight.fire) {
             message = flight.hintTime ? flight.hint : '🔥 The engine is on fire! Emergency landing!';
-            help = `Let it sink and touch down softly, even in a field! ${secondsLeft} s left`;
+            help = `Press S to go down and touch down softly, even in a field! ${secondsLeft} s left`;
         } else if (flight.dry) {
             message = flight.hintTime ? flight.hint : '⛽ Tank empty! Gliding!';
-            help = 'Let it sink and touch down softly, even in a field – or reach ⛽!';
+            help = 'Gliding down: touch down softly, even in a field – or reach ⛽!';
         } else if (way < LANDING_FROM - 14) {
             message = flight.hintTime ? flight.hint : '⭐ Collect stars and ⛽ fuel!';
             help = `W up · S down · A D turn · heading ${pad3(myHeading())}`;
         } else {
             message = flight.hintTime ? flight.hint : '🛬 Now land on the runway!';
-            help = Math.abs(flight.lat) >= 1.5 ? `↔️ The runway is ${flight.lat > 0 ? 'left' : 'right'} of you!` : 'Let it sink and tap briefly, then it gets soft';
+            help = Math.abs(flight.lat) >= 1.5 ? `↔️ The runway is ${flight.lat > 0 ? 'left' : 'right'} of you!` : 'S to go down · let go of S just before the runway for a soft landing';
         }
         g.shadowColor = 'rgba(10, 25, 50, 0.9)';
         g.shadowBlur = 8;
@@ -2490,7 +2645,7 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
         (async () => {
             try {
                 if (!window.THREE) await load('three.min.js');
-                if (!window.createFlight3D) await load('flight3d.js');
+                if (!window.createFlight3D) await load('flight3d.js?v=sim8');
                 if (finished || !box.isConnected) return;
                 s3 = window.createFlight3D({
                     host: box, gates: GATES, taxiways: TAXIWAYS, runways: RUNWAYS, pathLat, GATE_LAT, LANDING_FROM, LANDING_TO, GATE_IN, GATE_OUT, LENGTH, scenery, random
@@ -2513,14 +2668,26 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
         if (finished || !box.isConnected) return;
         const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); // nach Pausen nicht springen
         {
+            if (view === 'cabin') {
+                const go = (UP.some(k => held.has(k)) || held.has('ArrowUp') ? 1 : 0) - (DOWN.some(k => held.has(k)) || held.has('ArrowDown') ? 1 : 0);
+                const turn = (RIGHT.some(k => held.has(k)) || held.has('ArrowRight') || held.has('right') ? 1 : 0) - (LEFT.some(k => held.has(k)) || held.has('ArrowLeft') || held.has('left') ? 1 : 0);
+                freeLook.yaw = Math.atan2(Math.sin(freeLook.yaw + turn * 2.2 * dt), Math.cos(freeLook.yaw + turn * 2.2 * dt));
+                cabinWalk.z = Math.max(0.5, Math.min(cabinLen() - 0.7, cabinWalk.z + go * Math.cos(freeLook.yaw) * 2.2 * dt));
+                cabinWalk.moving = go !== 0;
+                if (!canLeaveSeat()) {
+                    view = 'cockpit'; freeLook.yaw = 0; freeLook.pitch = 0;
+                    closeAnnounce(); updateView();
+                    hint('🚨 Back to the cockpit, you are needed!', 3);
+                }
+            }
             // mit Autopilot schauen auch die Pfeiltasten (und ◀ ▶) umher
-            const apLook = !!(flight && flight.ap);
+            const apLook = !!(flight && flight.ap) && view !== 'cabin';
             const has = keys => apLook && keys.some(key => held.has(key));
             const ky = (lookKeys.has('KeyE') || has([...RIGHT, 'ArrowRight']) || (apLook && held.has('right')) ? 1 : 0) - (lookKeys.has('KeyQ') || has([...LEFT, 'ArrowLeft']) || (apLook && held.has('left')) ? 1 : 0);
             const kp = (lookKeys.has('KeyZ') || has([...UP, 'ArrowUp']) ? 1 : 0) - (lookKeys.has('KeyX') || has([...DOWN, 'ArrowDown']) ? 1 : 0);
             freeLook.yaw = Math.max(-3.1, Math.min(3.1, freeLook.yaw + ky * 2 * dt));
             freeLook.pitch = Math.max(-0.6, Math.min(0.7, freeLook.pitch + kp * 1.2 * dt));
-            if (!lookDrag && !ky && !kp && mouseAim.on && view === 'cockpit') {
+            if (view === 'cabin') { /* in der Kabine dreht man sich mit A/D und der Maus (ziehen) */ } else if (!lookDrag && !ky && !kp && mouseAim.on && view === 'cockpit') {
                 const k = Math.min(1, dt * 6);
                 freeLook.yaw += (mouseAim.yaw - freeLook.yaw) * k;
                 freeLook.pitch += (mouseAim.pitch - freeLook.pitch) * k;

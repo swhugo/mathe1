@@ -917,7 +917,24 @@ window.createFlight3D = function (opts) {
             // Seitenwand mit einem Fenster (y 0.05..0.62, z -0.95..-0.05)
             part(0.05, 0.05 - Y0, Z1 - Z0, x, (Y0 + 0.05) / 2, (Z0 + Z1) / 2, wallMat);          // unten
             part(0.05, Y1 - 0.62, Z1 - Z0, x, (0.62 + Y1) / 2, (Z0 + Z1) / 2, wallMat);          // oben
-            part(0.05, 0.57, Z1 + 0.05, x, 0.335, (Z1 - 0.05) / 2, wallMat);                    // hinter dem Fenster
+            // zwei Fenster in jeder Seitenwand: vorn (z -0.95..-0.05) und hinten (z 0.12..0.55)
+            part(0.05, 0.57, 0.17, x, 0.335, 0.035, wallMat);                                   // Steg zwischen den Fenstern
+            part(0.05, 0.57, Z1 - 0.55, x, 0.335, (0.55 + Z1) / 2, wallMat);                    // hinter dem zweiten Fenster
+            part(0.07, 0.04, 0.47, x - side * 0.01, 0.05, 0.335, trimMat);                       // Rahmen des zweiten Fensters
+            part(0.07, 0.04, 0.47, x - side * 0.01, 0.62, 0.335, trimMat);
+            [-0.95, -0.05, 0.12, 0.55].forEach(z => part(0.07, 0.6, 0.04, x - side * 0.01, 0.335, z, trimMat)); // senkrechte Rahmen
+            // Glas: leicht blau, man sieht hindurch
+            [[-0.5, 0.9], [0.335, 0.43]].forEach(([z, d]) => {
+                const glass = new THREE.Mesh(new THREE.PlaneGeometry(d, 0.57), new THREE.MeshBasicMaterial({ color: 0x9fd3ff, transparent: true, opacity: 0.14, depthWrite: false, side: THREE.DoubleSide }));
+                glass.position.set(x, 0.335, z);
+                glass.rotation.y = Math.PI / 2;
+                cockpit.add(glass);
+                // ein heller Streifen als Spiegelung
+                const shine = new THREE.Mesh(new THREE.PlaneGeometry(d * 0.12, 0.5), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.08, depthWrite: false, side: THREE.DoubleSide }));
+                shine.position.set(x - side * 0.005, 0.34, z - d * 0.2);
+                shine.rotation.set(0, Math.PI / 2, 0.35);
+                cockpit.add(shine);
+            });
             part(0.05, 0.57, 0.2, x, 0.335, Z0 + 0.1, wallMat);                                  // vor dem Fenster
             part(0.07, 0.04, 0.94, x - side * 0.01, 0.05, -0.5, trimMat);                         // Fensterrahmen
             part(0.07, 0.04, 0.94, x - side * 0.01, 0.62, -0.5, trimMat);
@@ -929,6 +946,106 @@ window.createFlight3D = function (opts) {
         part(0.62, 1.5, 0.03, 0, Y0 + 0.77, Z1 - 0.04, trimMat);
         const handle = part(0.08, 0.025, 0.04, 0.2, Y0 + 0.8, Z1 - 0.07, new THREE.MeshLambertMaterial({ color: 0xd8dde3 }));
         handle.name = 'doorHandle';
+
+        // ---- viele Knöpfe: Dachpult (Overhead), Seitenwände und Sicherungen an der Rückwand ----
+        const blinkers = [];
+        const G = {
+            box: new THREE.BoxGeometry(1, 1, 1),
+            cyl: new THREE.CylinderGeometry(0.5, 0.5, 1, 10)
+        };
+        const M = {
+            panel: new THREE.MeshLambertMaterial({ color: 0x3a424d }),
+            dark: new THREE.MeshLambertMaterial({ color: 0x15191f }),
+            metal: new THREE.MeshLambertMaterial({ color: 0xc9d0d8 }),
+            knob: new THREE.MeshLambertMaterial({ color: 0x0f1216 }),
+            guard: new THREE.MeshLambertMaterial({ color: 0xd63a3a }),
+            breaker: new THREE.MeshLambertMaterial({ color: 0x23282f })
+        };
+        const lit = {};
+        const litMat = color => lit[color] || (lit[color] = new THREE.MeshBasicMaterial({ color }));
+        const LAMP_COLORS = [0x3bff6b, 0xffb020, 0x4aa8ff, 0xff4040, 0xffffff];
+        const add = (geo, mat, x, y, z, sx, sy, sz, rot) => {
+            const m = new THREE.Mesh(geo, mat);
+            m.position.set(x, y, z); m.scale.set(sx, sy, sz);
+            if (rot) m.rotation.set(rot[0], rot[1], rot[2]);
+            cockpit.add(m); return m;
+        };
+        const rnd = n => { const v = Math.sin(n * 91.7) * 43758.5; return v - Math.floor(v); };
+
+        // Dachpult über den Piloten: Platten mit Kippschaltern, Drucktasten mit Licht und Drehknöpfen (zeigen nach unten)
+        const oy = Y1 - 0.06;
+        add(G.box, M.panel, 0, oy, -0.35, 1.5, 0.04, 1.3);
+        for (let px = -1; px <= 1; px++) add(G.box, M.dark, px * 0.5, oy - 0.021, -0.35, 0.46, 0.005, 1.22);
+        let n = 0;
+        for (let row = 0; row < 9; row++) for (let col = 0; col < 12; col++) {
+            const x = -0.66 + col * 0.12, z = -0.92 + row * 0.13, y = oy - 0.03;
+            const kind = (row + col * 3) % 5;
+            n++;
+            if (kind === 0 || kind === 3) {
+                // Kippschalter
+                add(G.cyl, M.dark, x, y + 0.005, z, 0.03, 0.012, 0.03);
+                add(G.cyl, M.metal, x, y - 0.02, z + 0.008, 0.01, 0.045, 0.01, [0.45, 0, 0]);
+            } else if (kind === 1 || kind === 4) {
+                // Drucktaste mit Lampe
+                add(G.box, M.dark, x, y + 0.004, z, 0.07, 0.012, 0.05);
+                const color = LAMP_COLORS[Math.floor(rnd(n) * LAMP_COLORS.length)];
+                const on = rnd(n + 7) > 0.45;
+                const lamp = add(G.box, on ? litMat(color) : M.breaker, x, y - 0.006, z, 0.055, 0.012, 0.035);
+                if (on && rnd(n + 3) > 0.8) blinkers.push({ m: lamp, on: litMat(color), off: M.breaker, k: 200 + rnd(n) * 600 });
+            } else {
+                // Drehknopf
+                add(G.cyl, M.knob, x, y - 0.012, z, 0.045, 0.03, 0.045);
+                add(G.box, M.metal, x, y - 0.03, z, 0.008, 0.004, 0.035, [0, rnd(n) * 3, 0]);
+            }
+        }
+        // Rote Schutzkappen (Feuerknöpfe) vorn am Dachpult
+        [-0.3, -0.1, 0.1, 0.3].forEach((x, i) => {
+            add(G.box, litMat(0xff3030), x, oy - 0.03, -1.02, 0.1, 0.02, 0.05);
+            add(G.box, M.guard, x, oy - 0.05, -1.02, 0.11, 0.01, 0.06);
+            if (i % 2 === 0) blinkers.push({ m: cockpit.children[cockpit.children.length - 2], on: litMat(0xff3030), off: M.breaker, k: 700 });
+        });
+
+        // Seitenwände: Pulte unter dem Fenster und Felder über dem Fenster
+        [-1, 1].forEach(side => {
+            const x = side * (X - 0.03);
+            add(G.box, M.panel, x, -0.35, -0.35, 0.03, 0.55, 1.1);
+            for (let row = 0; row < 4; row++) for (let col = 0; col < 8; col++) {
+                const y = -0.15 - row * 0.12, z = -0.82 + col * 0.13;
+                n++;
+                const k = (row * 2 + col) % 4;
+                const xi = x - side * 0.02;
+                if (k === 0) { add(G.cyl, M.knob, xi, y, z, 0.05, 0.03, 0.05, [0, 0, Math.PI / 2]); }
+                else if (k === 1) { add(G.cyl, M.metal, xi - side * 0.02, y, z, 0.012, 0.05, 0.012, [0.4, 0, Math.PI / 2]); }
+                else {
+                    const color = LAMP_COLORS[Math.floor(rnd(n) * LAMP_COLORS.length)];
+                    const on = rnd(n + 5) > 0.4;
+                    const lamp = add(G.box, on ? litMat(color) : M.breaker, xi, y, z, 0.015, 0.05, 0.07);
+                    if (on && rnd(n + 9) > 0.75) blinkers.push({ m: lamp, on: litMat(color), off: M.breaker, k: 300 + rnd(n) * 500 });
+                }
+            }
+            // Funkgerät-Feld mit kleinen Displays über dem Fenster
+            add(G.box, M.panel, x, 0.75, -0.5, 0.03, 0.2, 0.9);
+            for (let i = 0; i < 4; i++) {
+                add(G.box, litMat(0x0b3d1f), x - side * 0.016, 0.78, -0.85 + i * 0.23, 0.005, 0.06, 0.16);
+                add(G.box, litMat(0x3bff6b), x - side * 0.019, 0.78, -0.85 + i * 0.23, 0.003, 0.02, 0.12);
+                add(G.cyl, M.knob, x - side * 0.03, 0.7, -0.85 + i * 0.23, 0.04, 0.03, 0.04, [0, 0, Math.PI / 2]);
+            }
+            // Sauerstoffmaske-Kasten und Handgriff
+            add(G.box, M.dark, x - side * 0.04, 0.3, 0.95, 0.08, 0.2, 0.25);
+            add(G.box, M.metal, x - side * 0.05, 0.12, 0.95, 0.02, 0.03, 0.4);
+        });
+
+        // Rückwand: viele Sicherungen (Leistungsschalter)
+        add(G.box, M.panel, -0.95, -0.05, Z1 - 0.04, 1.1, 1.3, 0.03);
+        add(G.box, M.panel, 0.95, -0.05, Z1 - 0.04, 1.1, 1.3, 0.03);
+        [-0.95, 0.95].forEach((cx, side) => {
+            for (let r = 0; r < 14; r++) for (let c = 0; c < 12; c++) {
+                n++;
+                const x = cx - 0.47 + c * 0.085, y = 0.52 - r * 0.085;
+                add(G.cyl, rnd(n) > 0.93 ? M.guard : M.breaker, x, y, Z1 - 0.07, 0.035, 0.04, 0.035, [Math.PI / 2, 0, 0]);
+            }
+        });
+        cockpit.userData.blinkers = blinkers;
     }
     cockpit.visible = false;
 
@@ -941,7 +1058,7 @@ window.createFlight3D = function (opts) {
         c.beginPath(); c.rect(24, 24, W - 48, H - 48); c.clip();
         c.translate(W / 2, H / 2);
         c.rotate(flight.roll * 1.5);
-        const pitchPx = Math.max(-90, Math.min(90, flight.climb * 160));
+        const pitchPx = Math.max(-90, Math.min(90, flight.climb * 10 * 160));
         c.translate(0, pitchPx);
         c.fillStyle = '#2f8fd8'; c.fillRect(-300, -300, 600, 300);
         c.fillStyle = '#7a5230'; c.fillRect(-300, 0, 600, 300);
@@ -1048,6 +1165,7 @@ window.createFlight3D = function (opts) {
         const { flight, time, view } = s;
         cockpit.visible = view === 'cockpit';
         if (!cockpit.visible) return;
+        (cockpit.userData.blinkers || []).forEach(b => { b.m.material = Math.sin(time / b.k) > 0 ? b.on : b.off; });
         drawPFD(pfd.ctx, s); pfd.tex.needsUpdate = true;
         drawND(nd.ctx, s); nd.tex.needsUpdate = true;
         drawECAM(ecam.ctx, s); ecam.tex.needsUpdate = true;
@@ -1069,7 +1187,7 @@ window.createFlight3D = function (opts) {
         const lampOn = [flight.fire && blink, (flight.fuel < 0.2 || flight.dry) && blink, flight.alt < 0.25, flight.auto || flight.ap, flight.fire || flight.dry];
         lamps.forEach((l, i) => l.mesh.material.color.set(lampOn[i] ? l.on : 0x222831));
         levers.forEach(l => { l.rotation.x = -(0.1 + flight.speed * 0.8); });
-        stick.rotation.set(-flight.climb * 0.6, 0, -flight.latVel * 0.08);
+        stick.rotation.set(-flight.climb * 10 * 0.6, 0, -flight.latVel * 0.08);
         stick2.rotation.copy(stick.rotation);
         const rank = s.rank === 'captain' ? 'captain' : 'copilot';
         pilotCaptain.visible = rank !== 'captain';
@@ -1094,6 +1212,7 @@ window.createFlight3D = function (opts) {
         s.runways = runwayList; s.scenery = scenery;
         sizeTo(W, H);
         setLook(L, lookName);
+        if (view === 'cabin') { renderCabin(s); return; } // in der Kabine sieht man nur die Kabine
         setPlayer(plane, paint, model.scale);
         const dark = lookName !== 'day';
         const alt = flight.alt;
@@ -1108,7 +1227,7 @@ window.createFlight3D = function (opts) {
         pg.visible = view !== 'cockpit';
         place(pg, flight.lat, planeY, flight.way);
         const gyaw = flight.gyaw || 0;
-        pg.rotation.set(flight.crashed ? -0.55 : flight.climb * 0.5, -yaw + gyaw, -flight.roll * 1.5 - yaw * 0.5, 'YXZ');
+        pg.rotation.set(flight.crashed ? -0.55 : flight.climb * 10 * 0.5, -yaw + gyaw, -flight.roll * 1.5 - yaw * 0.5, 'YXZ');
         // gate bridges: drive out to the door, and back again before the pushback
         const nose = (player.nose || 2) * 0.72;
         moveBridges.forEach(({ gate, bridge, head }) => {
@@ -1243,7 +1362,7 @@ window.createFlight3D = function (opts) {
             const glanceYaw = glanceNow * (s.rank === 'captain' ? -1 : 1) * 1.05;
             const lk = s.look || { yaw: 0, pitch: 0 };
             const lyaw = Math.max(-1.9, Math.min(1.9, lk.yaw));
-            camera.rotation.set(flight.climb * 0.4 + lk.pitch, -yaw + gyaw + glanceYaw - lyaw, -flight.roll * 1.2 - yaw * 0.4, 'YXZ');
+            camera.rotation.set(flight.climb * 10 * 0.4 + lk.pitch, -yaw + gyaw + glanceYaw - lyaw, -flight.roll * 1.2 - yaw * 0.4, 'YXZ');
             cockCam.rotation.order = 'YXZ';
             cockCam.rotation.set(lk.pitch, glanceYaw - lyaw, 0);
             camera.fov = 66;
@@ -1299,6 +1418,127 @@ window.createFlight3D = function (opts) {
         }
     }
     const calm3 = v => v * 0.2;
+
+    // ---------- die Kabine: Sitzreihen mit Fluggästen, Fenster, Gepäckfächer ----------
+    const cabinScene = new THREE.Scene();
+    const cabinCam = new THREE.PerspectiveCamera(70, 1, 0.05, 80);
+    const cabinWinMat = new THREE.MeshBasicMaterial({ color: 0x9fd3ff });
+    let cabin = null;
+    function buildCabin(rows) {
+        const g = new THREE.Group();
+        cabinScene.add(g);
+        cabinScene.add(new THREE.AmbientLight(0xffffff, 0.75));
+        const dl = new THREE.DirectionalLight(0xffffff, 0.45);
+        dl.position.set(0.6, 3, 1);
+        cabinScene.add(dl);
+        const ROW = 0.86, Z0 = 1.6, len = Z0 + rows * ROW + 1.2, R = 1.95, CY = 1.0;
+        const lam = color => new THREE.MeshLambertMaterial({ color });
+        const put = (w, h, d, x, y, z, m) => { const b = box(w, h, d, m); b.position.set(x, y, z); g.add(b); return b; };
+        // Rumpf von innen, Boden mit Teppich, Gang
+        const tube = new THREE.Mesh(new THREE.CylinderGeometry(R, R, len, 40, 1, true), new THREE.MeshLambertMaterial({ color: 0xeef1f5, side: THREE.BackSide }));
+        tube.rotation.x = Math.PI / 2;
+        tube.position.set(0, CY, len / 2);
+        g.add(tube);
+        put(3.5, 0.06, len, 0, -0.03, len / 2, lam(0x2c3e66));
+        put(0.62, 0.01, len, 0, 0.005, len / 2, lam(0x22305a));
+        // Vorderwand mit Tür zum Cockpit, Rückwand mit Küche
+        put(1.4, 2.4, 0.06, -1.0, 1.2, 0, lam(0xd5dae1));
+        put(1.4, 2.4, 0.06, 1.0, 1.2, 0, lam(0xd5dae1));
+        put(0.6, 0.35, 0.06, 0, 2.2, 0, lam(0xd5dae1));
+        put(3.6, 3.2, 0.06, 0, 1.2, len, lam(0xd5dae1));
+        put(2.4, 1.0, 0.5, 0, 0.5, len - 0.3, lam(0xb8c0ca)); // Küche hinten
+        // Gepäckfächer und Lichtband
+        [-1, 1].forEach(side => put(0.72, 0.42, len - 1.4, side * 1.28, 2.05, len / 2 + 0.3, lam(0xf4f6f9)));
+        put(0.34, 0.03, len - 1.4, 0, 2.5, len / 2 + 0.3, new THREE.MeshBasicMaterial({ color: 0xfff8e0 }));
+        // Fenster (zeigen den Himmel)
+        const winGeo = new THREE.PlaneGeometry(0.24, 0.34);
+        const wx = Math.sqrt(R * R - 0.25 * 0.25) - 0.03;
+        for (let i = 0; i < rows; i++) [-1, 1].forEach(side => {
+            const w = new THREE.Mesh(winGeo, cabinWinMat);
+            w.position.set(side * wx, 1.25, Z0 + i * ROW + 0.15);
+            w.rotation.y = -side * Math.PI / 2;
+            g.add(w);
+        });
+        // Sitze und Fluggäste (viele gleiche Teile: InstancedMesh)
+        const seatXs = [-1.54, -1.08, -0.62, 0.62, 1.08, 1.54];
+        const seatCount = rows * seatXs.length;
+        const cushion = new THREE.InstancedMesh(new THREE.BoxGeometry(0.44, 0.12, 0.46), lam(0x1f4e8c), seatCount);
+        const back = new THREE.InstancedMesh(new THREE.BoxGeometry(0.44, 0.72, 0.1), lam(0x1f4e8c), seatCount);
+        const head = new THREE.InstancedMesh(new THREE.BoxGeometry(0.44, 0.14, 0.12), lam(0xeef1f5), seatCount);
+        const bodies = new THREE.InstancedMesh(new THREE.BoxGeometry(0.34, 0.5, 0.26), lam(0xffffff), seatCount);
+        const heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.13, 12, 10), lam(0xffffff), seatCount);
+        const eyes = new THREE.InstancedMesh(new THREE.SphereGeometry(0.022, 6, 5), new THREE.MeshBasicMaterial({ color: 0x111111 }), seatCount * 2);
+        const hair = new THREE.InstancedMesh(new THREE.SphereGeometry(0.135, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), lam(0xffffff), seatCount);
+        const m4 = new THREE.Matrix4(), col = new THREE.Color();
+        const shirts = [0xe53e3e, 0x3182ce, 0x38a169, 0xd69e2e, 0x805ad5, 0xdd6b20, 0x2d3748, 0xed64a6, 0x319795];
+        const skins = [0xf6d3b3, 0xe8b48f, 0xc68a5e, 0x8d5a3b, 0x5c3a24];
+        const hairs = [0x2b1a10, 0x4a2c17, 0xc9a25a, 0x1a1a1a, 0x8a4a22, 0xb0b0b0];
+        const people = [];
+        let k = 0, p = 0;
+        for (let r = 0; r < rows; r++) seatXs.forEach((x, c) => {
+            const z = Z0 + r * ROW;
+            m4.makeTranslation(x, 0.42, z); cushion.setMatrixAt(k, m4);
+            m4.makeTranslation(x, 0.82, z + 0.22); back.setMatrixAt(k, m4);
+            m4.makeTranslation(x, 1.2, z + 0.22); head.setMatrixAt(k, m4);
+            k++;
+            if (random(r * 7 + c * 13 + 5) < 0.86) { // die meisten Plätze sind besetzt
+                const n = r * 6 + c;
+                people.push({ x, z, n });
+                m4.makeTranslation(x, 0.73, z - 0.02); bodies.setMatrixAt(p, m4); bodies.setColorAt(p, col.set(shirts[Math.floor(random(n + 1) * shirts.length)]));
+                m4.makeTranslation(x, 1.1, z - 0.04); heads.setMatrixAt(p, m4); heads.setColorAt(p, col.set(skins[Math.floor(random(n + 2) * skins.length)]));
+                [-1, 1].forEach(e => { m4.makeTranslation(x + e * 0.05, 1.12, z - 0.16); eyes.setMatrixAt(p * 2 + (e > 0 ? 1 : 0), m4); });
+                m4.makeTranslation(x, 1.14, z - 0.02); hair.setMatrixAt(p, m4); hair.setColorAt(p, col.set(hairs[Math.floor(random(n + 3) * hairs.length)]));
+                p++;
+            }
+        });
+        eyes.count = p * 2;
+        [bodies, heads, hair].forEach(m => { m.count = p; if (m.instanceColor) m.instanceColor.needsUpdate = true; });
+        [cushion, back, head, bodies, heads, hair, eyes].forEach(m => { m.instanceMatrix.needsUpdate = true; g.add(m); });
+        // eine Flugbegleiterin hinten im Gang
+        const fa = new THREE.Group();
+        const faTop = box(0.34, 0.9, 0.24, lam(0x1a365d)); faTop.position.y = 0.95; fa.add(faTop);
+        const faSkirt = box(0.36, 0.6, 0.26, lam(0x1a365d)); faSkirt.position.y = 0.35; fa.add(faSkirt);
+        const faHead = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), lam(0xf6d3b3));
+        faHead.position.y = 1.55; fa.add(faHead);
+        const faHat = box(0.2, 0.06, 0.2, lam(0xe53e3e)); faHat.position.y = 1.68; fa.add(faHat);
+        fa.position.set(0, 0, len - 1.2);
+        g.add(fa);
+        // Klatschen nach einer Durchsage
+        const claps = [];
+        for (let i = 0; i < 14 && people.length; i++) {
+            const who = people[Math.floor(random(i * 31 + 7) * people.length)];
+            const sp = emoji(i % 3 ? '👏' : '😀', 0.32);
+            sp.visible = false;
+            sp.userData = { x: who.x, z: who.z, ph: random(i + 50) * 6 };
+            g.add(sp);
+            claps.push(sp);
+        }
+        return { len, claps, fa };
+    }
+    function renderCabin(s) {
+        const { flight, time, L, lookName, W, H } = s;
+        const c = s.cabin || { z: 0.7, rows: 20 };
+        if (!cabin) cabin = buildCabin(c.rows);
+        cockpit.visible = false;
+        cabinWinMat.color.set(L.sky[0]);
+        if (lookName === 'night') cabinWinMat.color.multiplyScalar(0.35);
+        const lk = s.look || { yaw: 0, pitch: 0 };
+        const bob = c.moving ? Math.abs(Math.sin(time / 140)) * 0.035 : 0;
+        const sh = calm3(s.shake || 0) * 0.5;
+        cabinCam.position.set((Math.random() - 0.5) * sh, 1.62 + bob + (Math.random() - 0.5) * sh, Math.max(0.5, Math.min(cabin.len - 0.7, c.z)));
+        cabinCam.rotation.set(lk.pitch + flight.climb * 10 * 0.25, Math.PI - lk.yaw, -flight.roll * 0.5, 'YXZ');
+        cabinCam.aspect = W / H;
+        cabinCam.updateProjectionMatrix();
+        // nach einer Durchsage klatschen die Leute
+        const since = performance.now() - (s.announceAt || -1e9);
+        cabin.claps.forEach(sp => {
+            sp.visible = since < 4000;
+            if (sp.visible) sp.position.set(sp.userData.x, 1.45 + Math.abs(Math.sin(time / 120 + sp.userData.ph)) * 0.12, sp.userData.z - 0.05);
+        });
+        cabin.fa.position.x = Math.sin(time / 2500) * 0.12;
+        renderer.autoClear = true;
+        renderer.render(cabinScene, cabinCam);
+    }
 
     return {
         frame,
