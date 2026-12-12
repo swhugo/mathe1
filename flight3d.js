@@ -3,7 +3,7 @@
 // Koordinaten: x = seitlich (lat), y = Höhe, z = -Strecke (way). Die Nase zeigt nach -z.
 window.createFlight3D = function (opts) {
     const THREE = window.THREE;
-    const { host, gates, taxiways, runways, pathLat, GATE_LAT, LANDING_FROM, LANDING_TO, GATE_IN, GATE_OUT, LENGTH, scenery, random } = opts;
+    const { host, gates, taxiways, runways, pathLat, GATE_LAT, LANDING_FROM, LANDING_TO, GATE_IN, GATE_OUT, LENGTH, scenery, random, DELTA = 0, RUNWAY_END = 70 } = opts;
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -15,6 +15,10 @@ window.createFlight3D = function (opts) {
     const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 700);
     const root = new THREE.Group();
     scene.add(root);
+    // the home airport is turned against the route by DELTA (home runway has its own heading): everything of it lives in homeG
+    const homePivot = new THREE.Group(); homePivot.position.set(0, 0, -RUNWAY_END); homePivot.rotation.y = DELTA; root.add(homePivot);
+    const homeG = new THREE.Group(); homeG.position.set(0, 0, RUNWAY_END); homePivot.add(homeG);
+    const hToR3 = (x, z) => { const a = -z - RUNWAY_END, c = Math.cos(DELTA), sn = Math.sin(DELTA); return [x * c - a * sn, -(RUNWAY_END + x * sn + a * c)]; };
     const level = new THREE.Group(); // alles, was von der Stufe abhängt
     scene.add(level);
 
@@ -228,22 +232,24 @@ window.createFlight3D = function (opts) {
     const runwayLights = [];
     const runwayList = runways;
     const rwyList = runways.map(([a, b, lat]) => [a, b, lat || 0]).concat([[-130, 140, 22], [LANDING_FROM - 70, LANDING_TO + 70, -22]]);
-    rwyList.forEach(([a, b, lat]) => {
+    const rwyIsHome = i => i === 0 || i === runways.length;
+    rwyList.forEach(([a, b, lat], ri) => {
+        const RP = rwyIsHome(ri) ? homeG : root;
         const len = b - a;
         const t = runwayTex.clone(); t.needsUpdate = true; t.repeat.set(1, len / 8);
         const m = new THREE.Mesh(new THREE.PlaneGeometry(3.2, len), new THREE.MeshLambertMaterial({ map: t }));
         m.rotation.x = -Math.PI / 2;
         place(m, lat, 0.02, (a + b) / 2);
-        root.add(m);
+        RP.add(m);
         for (let d = a; d <= b; d += 4) [-1.7, 1.7].forEach(s => {
             const l = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffe08a }));
             place(l, lat + s, 0.1, d);
             runwayLights.push(l);
-            root.add(l);
+            RP.add(l);
         });
     });
     // Rollwege
-    function ribbon(a, b, half, color, y, latF) {
+    function ribbon(a, b, half, color, y, latF, parent = root) {
         const pts = [];
         for (let d = a; d <= b + 0.01; d += 1) pts.push(d);
         const pos = [];
@@ -255,21 +261,47 @@ window.createFlight3D = function (opts) {
         geo.setIndex(idx);
         geo.computeVertexNormals();
         const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide }));
-        root.add(mesh);
+        parent.add(mesh);
     }
-    taxiways.forEach(([a, b]) => { ribbon(a, b, 0.85, 0x5b6572, 0.03, pathLat); ribbon(a, b, 0.05, 0xecc94b, 0.04, pathLat); });
+    // Flughafenlichter wie in echt: Pistenrand, Mittellinie, grüne/rote Schwelle, Anflugfeuer und blaue Rollwegfeuer
+    const dotTex0 = null;
+    const dotTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); const gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, '#fff'); gr.addColorStop(0.35, 'rgba(255,255,255,0.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })();
+    const lightMats = [], apprMats = [];
+    const LY = 0.12;
+    [true, false].forEach(isHome => {
+        const par = isHome ? homeG : root;
+        const lightPts = (list, color, size, appr) => {
+            const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(list, 3));
+            const m = new THREE.Points(g, new THREE.PointsMaterial({ color, size: size * 1.5, map: dotTex, sizeAttenuation: true, transparent: true, depthWrite: false }));
+            m.frustumCulled = false; par.add(m); lightMats.push(m.material); if (appr) apprMats.push(m.material); return m;
+        };
+        const lp = { edge: [], mid: [], green: [], red: [], appr: [], blue: [] };
+        rwyList.forEach(([a, b, lat], ri) => {
+            if (rwyIsHome(ri) !== isHome) return;
+            for (let d = a; d <= b; d += 3) { lp.edge.push(lat - 1.7, LY, -d, lat + 1.7, LY, -d); }
+            for (let d = a + 2; d <= b - 2; d += 4) lp.mid.push(lat, LY, -d);
+            for (let x = -1.6; x <= 1.61; x += 0.4) { lp.green.push(lat + x, LY, -(a + 0.3)); lp.red.push(lat + x, LY, -(b - 0.3)); }
+            for (let d = a - 48; d < a - 1; d += 3) { lp.appr.push(lat, LY, -d); if (Math.round((a - d) / 3) % 3 === 0) [-1.5, -0.8, 0.8, 1.5].forEach(x => lp.appr.push(lat + x, LY, -d)); }
+        });
+        taxiways.forEach(([a, b], ti) => { if ((ti === 0) !== isHome) return; for (let d = a; d <= b; d += 2) [-0.95, 0.95].forEach(x => lp.blue.push(pathLat(d) + x, LY, -d)); });
+        lightPts(lp.edge, 0xfff2c0, 0.2); lightPts(lp.mid, 0xffffff, 0.17);
+        lightPts(lp.green, 0x3bff6b, 0.26); lightPts(lp.red, 0xff3b3b, 0.26);
+        lightPts(lp.appr, 0xffffff, 0.3, true); lightPts(lp.blue, 0x4aa8ff, 0.16);
+    });
+    taxiways.forEach(([a, b], ti) => { const TP = ti === 0 ? homeG : root; ribbon(a, b, 0.85, 0x5b6572, 0.03, pathLat, TP); ribbon(a, b, 0.05, 0xecc94b, 0.04, pathLat, TP); });
     // Vorfeld und Gate-Linien
     const domeGeo = new THREE.SphereGeometry(3.05, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2);
     const domeMat = new THREE.MeshLambertMaterial({ color: 0xf4f6f8 });
     gates.forEach(gate => {
+        const GP = gate.side < 0 ? homeG : root; // the start airport is the home airport
         const pad = new THREE.Mesh(new THREE.PlaneGeometry(8, 24), new THREE.MeshLambertMaterial({ color: 0x6b7686 }));
         pad.rotation.x = -Math.PI / 2;
         place(pad, gate.side * GATE_LAT, 0.025, gate.way);
-        root.add(pad);
+        GP.add(pad);
         const line = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 10), new THREE.MeshBasicMaterial({ color: 0xecc94b }));
         line.rotation.x = -Math.PI / 2;
         place(line, gate.side * GATE_LAT, 0.04, gate.way);
-        root.add(line);
+        GP.add(line);
         // Terminalhalle mit Glasband und zwei geschwungenen Dächern
         const hall = new THREE.Group();
         const body = box(6, 2.2, 24, mat('#e2e8f0'));
@@ -293,20 +325,21 @@ window.createFlight3D = function (opts) {
         band.position.set(-gate.side * 3.04, 1.95, 0);
         hall.add(band);
         place(hall, gate.side * 11, 0, gate.way);
-        root.add(hall);
+        GP.add(hall);
         halls.push({ hall, side: gate.side });
         // Fluggastbrücke
         const bridge = box(2.6, 0.7, 0.8, mat('#cbd5e0'));
         place(bridge, gate.side * 6.6, 1.0, gate.way + 1.5);
-        root.add(bridge);
+        GP.add(bridge);
         const head = box(0.5, 0.9, 1.0, mat('#718096'));
         place(head, gate.side * (GATE_LAT + 1.0), 1.0, gate.way + 1.5);
-        root.add(head);
+        GP.add(head);
         if (gate.way === GATE_OUT || gate.way === GATE_IN) moveBridges.push({ gate, bridge, head });
     });
     // Main terminal behind the pier, a car park behind it and a big apron with parked planes on the other side
     const extraPlanes = [];
     [-1, 1].forEach(side => {
+        const SP = side < 0 ? homeG : root;
         const row = gates.filter(g => g.side === side).map(g => g.way);
         if (!row.length) return;
         const from = Math.min(...row) - 12, to = Math.max(...row) + 12, mid = (from + to) / 2, len = to - from;
@@ -325,7 +358,7 @@ window.createFlight3D = function (opts) {
             main.add(dome);
         }
         place(main, side * 20.5, 0, mid);
-        root.add(main);
+        SP.add(main);
         halls.push({ hall: main, side, base: 20.5 });
         // multi-storey car park with stripes of cars
         const park = new THREE.Group();
@@ -340,12 +373,12 @@ window.createFlight3D = function (opts) {
             }
         }
         place(park, side * 40, 0, mid);
-        root.add(park);
+        SP.add(park);
         // the big apron on the other side of the taxiway with planes parked at an angle (remote stands)
         const apron = new THREE.Mesh(new THREE.PlaneGeometry(9, len), new THREE.MeshLambertMaterial({ color: 0x737e8c }));
         apron.rotation.x = -Math.PI / 2;
         place(apron, -side * 11.5, 0.022, mid);
-        root.add(apron);
+        SP.add(apron);
         for (let w = from + 8; w < to - 6; w += 13) {
             if (Math.abs(w - (side < 0 ? GATE_OUT + 12 : GATE_IN + 12)) < 7) continue; // room for the tower
             const p = makePlane('jet', window.flightColors[(Math.round(w) % 3) ? 'pegasus' : 'standard'] || window.flightColors.standard);
@@ -353,7 +386,7 @@ window.createFlight3D = function (opts) {
             place(p.group, -side * 11.5, 0.35, w);
             p.group.rotation.y = -side * 0.7;
             if (p.parts && p.parts.gear) p.parts.gear.scale.y = 1;
-            root.add(p.group);
+            SP.add(p.group);
             extraPlanes.push(p);
         }
     });
@@ -370,7 +403,7 @@ window.createFlight3D = function (opts) {
         roof.position.y = b.h + 0.85;
         t.add(roof);
         place(t, b.lateral, 0, b.way);
-        root.add(t);
+        (b.home ? homeG : root).add(t);
         towers.push(t);
     });
     // Gebäude als Instanzen
@@ -395,8 +428,11 @@ window.createFlight3D = function (opts) {
     [imBlock, imHangar, imHouse, imRoof, imTrunk, imCrown].forEach(m => { m.count = 0; m.frustumCulled = false; root.add(m); });
     const tmp = new THREE.Object3D();
     const col = new THREE.Color();
+    let curHome = false;
     const put = (mesh, x, y, z, sx, sy, sz, color) => {
-        tmp.position.set(x, y, z); tmp.scale.set(sx, sy, sz); tmp.rotation.set(0, 0, 0); tmp.updateMatrix();
+        if (curHome && DELTA) { const [hx, hz] = hToR3(x, z); tmp.position.set(hx, y, hz); tmp.rotation.set(0, DELTA, 0); }
+        else { tmp.position.set(x, y, z); tmp.rotation.set(0, 0, 0); }
+        tmp.scale.set(sx, sy, sz); tmp.updateMatrix();
         mesh.setMatrixAt(mesh.count, tmp.matrix);
         if (color) mesh.setColorAt(mesh.count, col.set(color));
         mesh.count++;
@@ -406,6 +442,7 @@ window.createFlight3D = function (opts) {
         lastL = L;
         [imBlock, imHangar, imHouse, imRoof, imTrunk, imCrown].forEach(m => { m.count = 0; });
         scenery.forEach(b => {
+            curHome = !!b.home;
             const depth = 1.2 + random(b.n + 17) * 1.6;
             const lx = b.lateral + Math.sign(b.lateral || 1) * (K - 1) * (b.w || 1) / 2; // grow away from the runway
             if (b.kind === 'block') put(imBlock, lx, 0, -b.way, b.w * K, b.h * K, depth * K, L.houses[Math.abs(Math.floor(b.n)) % 2]);
@@ -514,9 +551,10 @@ window.createFlight3D = function (opts) {
         root.add(g);
         return g;
     }
-    function vehicleAt(key, kind, lat, way, yaw) {
+    function vehicleAt(key, kind, lat, way, yaw, home) {
         let v = vehicles.get(key);
         if (!v) { v = vehicle(kind); vehicles.set(key, v); }
+        const par = home ? homeG : root; if (v.parent !== par) par.add(v);
         v.visible = true;
         place(v, lat, 0, way);
         v.rotation.y = yaw || 0;
@@ -571,7 +609,8 @@ window.createFlight3D = function (opts) {
         starPts.visible = key === 'night';
         sunBall.material.color.set(L.sun);
         moonShade.visible = key === 'night';
-        runwayLights.forEach(l => { l.visible = dark; });
+        runwayLights.forEach(l => { l.visible = false; }); // the new point lights (airLights) replace the old balls
+        lightMats.forEach(m => { m.opacity = dark ? 1 : 0.8; });
         hills.children.forEach(h => h.material.color.set(L.hill));
         clouds.children.forEach(cl => cl.children.forEach(p => { p.material.color.set(L.cloud); p.material.opacity = Math.min(0.9, L.cloudAlpha + 0.3); }));
         const wt = windowTex(dark);
@@ -915,16 +954,17 @@ window.createFlight3D = function (opts) {
         [-1, 1].forEach(side => {
             const x = side * X;
             // Seitenwand mit einem Fenster (y 0.05..0.62, z -0.95..-0.05)
-            part(0.05, 0.05 - Y0, Z1 - Z0, x, (Y0 + 0.05) / 2, (Z0 + Z1) / 2, wallMat);          // unten
-            part(0.05, Y1 - 0.62, Z1 - Z0, x, (0.62 + Y1) / 2, (Z0 + Z1) / 2, wallMat);          // oben
+            const ZW = -0.15, wl = Z1 - ZW, wc = (ZW + Z1) / 2; // die ebene Wand beginnt hinter dem schrägen Seitenfenster
+            part(0.05, 0.05 - Y0, wl, x, (Y0 + 0.05) / 2, wc, wallMat);          // unten
+            part(0.05, Y1 - 0.62, wl, x, (0.62 + Y1) / 2, wc, wallMat);          // oben
             // zwei Fenster in jeder Seitenwand: vorn (z -0.95..-0.05) und hinten (z 0.12..0.55)
-            part(0.05, 0.57, 0.17, x, 0.335, 0.035, wallMat);                                   // Steg zwischen den Fenstern
+            part(0.05, 0.57, 0.27, x, 0.335, -0.015, wallMat);                                  // Steg zwischen den Fenstern
             part(0.05, 0.57, Z1 - 0.55, x, 0.335, (0.55 + Z1) / 2, wallMat);                    // hinter dem zweiten Fenster
             part(0.07, 0.04, 0.47, x - side * 0.01, 0.05, 0.335, trimMat);                       // Rahmen des zweiten Fensters
             part(0.07, 0.04, 0.47, x - side * 0.01, 0.62, 0.335, trimMat);
-            [-0.95, -0.05, 0.12, 0.55].forEach(z => part(0.07, 0.6, 0.04, x - side * 0.01, 0.335, z, trimMat)); // senkrechte Rahmen
+            [0.12, 0.55].forEach(z => part(0.07, 0.6, 0.04, x - side * 0.01, 0.335, z, trimMat)); // senkrechte Rahmen
             // Glas: leicht blau, man sieht hindurch
-            [[-0.5, 0.9], [0.335, 0.43]].forEach(([z, d]) => {
+            [[0.335, 0.43]].forEach(([z, d]) => {
                 const glass = new THREE.Mesh(new THREE.PlaneGeometry(d, 0.57), new THREE.MeshBasicMaterial({ color: 0x9fd3ff, transparent: true, opacity: 0.14, depthWrite: false, side: THREE.DoubleSide }));
                 glass.position.set(x, 0.335, z);
                 glass.rotation.y = Math.PI / 2;
@@ -935,11 +975,41 @@ window.createFlight3D = function (opts) {
                 shine.rotation.set(0, Math.PI / 2, 0.35);
                 cockpit.add(shine);
             });
-            part(0.05, 0.57, 0.2, x, 0.335, Z0 + 0.1, wallMat);                                  // vor dem Fenster
-            part(0.07, 0.04, 0.94, x - side * 0.01, 0.05, -0.5, trimMat);                         // Fensterrahmen
-            part(0.07, 0.04, 0.94, x - side * 0.01, 0.62, -0.5, trimMat);
-            // Ecke zwischen Frontscheibe und Seitenwand
-            part(X - 1.38, Y1 - Y0, 0.08, side * (1.38 + X) / 2, (Y0 + Y1) / 2, Z0, wallMat);
+            // wie im echten Flugzeug: die Wand neben den Piloten ist schräg nach vorn zur Frontscheibe, mit einem
+            // trapezförmigen Schiebefenster (Rahmen, Griff, Dichtung) direkt neben dem Piloten
+            {
+                const XF = 1.3;
+                const dirX = -side * (X - XF), dirZ = Z0 - ZW, L = Math.hypot(dirX, dirZ);
+                const th = Math.atan2(-dirZ, dirX);
+                const inward = Math.sin(th) * (-side) > 0 ? 1 : -1;  // welche Seite des Panels zum Piloten zeigt
+                const grp = new THREE.Group();
+                grp.position.set(x, 0, ZW);
+                grp.rotation.y = th;
+                cockpit.add(grp);
+                const hole = [[0.1, 0.0], [L - 0.06, 0.02], [L - 0.06, 0.46], [0.1, 0.62]]; // das Fenster: vorn niedriger als hinten
+                const ring = (pts, k) => { const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length, cy = pts.reduce((a, p) => a + p[1], 0) / pts.length; return pts.map(([u, v]) => [cx + (u - cx) * k, cy + (v - cy) * k]); };
+                const shapeOf = (pts, holePts) => {
+                    const sh = new THREE.Shape(pts.map(([u, v]) => new THREE.Vector2(u, v)));
+                    if (holePts) sh.holes.push(new THREE.Path(holePts.map(([u, v]) => new THREE.Vector2(u, v))));
+                    return sh;
+                };
+                const mk = (shape, mat, off) => { const m = new THREE.Mesh(new THREE.ShapeGeometry(shape), mat); m.position.z = inward * off; grp.add(m); return m; };
+                // Wand mit Loch
+                mk(shapeOf([[0, Y0], [L, Y0], [L, Y1], [0, Y1]], hole), new THREE.MeshLambertMaterial({ color: 0x8c96a2, side: THREE.DoubleSide }), 0);
+                // Rahmen (breiter als das Loch) und Gummidichtung
+                mk(shapeOf(ring(hole, 1.12), hole), new THREE.MeshLambertMaterial({ color: 0x3b434d, side: THREE.DoubleSide }), 0.012);
+                mk(shapeOf(ring(hole, 1.03), hole), new THREE.MeshLambertMaterial({ color: 0x15191f, side: THREE.DoubleSide }), 0.02);
+                // Glas mit leichtem Schimmer
+                mk(shapeOf(hole), new THREE.MeshBasicMaterial({ color: 0x9fd3ff, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide }), 0.006);
+                // Schiebegriff und Verriegelung unten am Fenster
+                const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 0.07, 10), new THREE.MeshLambertMaterial({ color: 0xd8dde3 }));
+                knob.rotation.x = Math.PI / 2; knob.position.set(0.3, 0.1, inward * 0.05); grp.add(knob);
+                const latch = box(0.12, 0.025, 0.02, new THREE.MeshLambertMaterial({ color: 0xc9d0d8 })); latch.position.set(0.3, 0.1, inward * 0.025); grp.add(latch);
+                // Schiene für das Schiebefenster
+                const rail = box(L - 0.1, 0.015, 0.02, new THREE.MeshLambertMaterial({ color: 0x4a525c })); rail.position.set(L / 2, 0.66, inward * 0.02); grp.add(rail);
+                // Sonnenblende (ein Rollo, halb heruntergezogen am oberen Rand)
+                const shade = box(L - 0.35, 0.11, 0.01, new THREE.MeshLambertMaterial({ color: 0x2a3038 })); shade.position.set(L / 2 + 0.05, 0.585, inward * 0.025); grp.add(shade);
+            }
         });
         // Rückwand mit Tür
         part(X * 2, Y1 - Y0, 0.05, 0, (Y0 + Y1) / 2, Z1, wallMat);
@@ -1008,9 +1078,9 @@ window.createFlight3D = function (opts) {
         // Seitenwände: Pulte unter dem Fenster und Felder über dem Fenster
         [-1, 1].forEach(side => {
             const x = side * (X - 0.03);
-            add(G.box, M.panel, x, -0.35, -0.35, 0.03, 0.55, 1.1);
+            add(G.box, M.panel, x, -0.35, 0.4, 0.03, 0.55, 1.1);
             for (let row = 0; row < 4; row++) for (let col = 0; col < 8; col++) {
-                const y = -0.15 - row * 0.12, z = -0.82 + col * 0.13;
+                const y = -0.15 - row * 0.12, z = -0.07 + col * 0.13;
                 n++;
                 const k = (row * 2 + col) % 4;
                 const xi = x - side * 0.02;
@@ -1024,11 +1094,11 @@ window.createFlight3D = function (opts) {
                 }
             }
             // Funkgerät-Feld mit kleinen Displays über dem Fenster
-            add(G.box, M.panel, x, 0.75, -0.5, 0.03, 0.2, 0.9);
+            add(G.box, M.panel, x, 0.75, 0.3, 0.03, 0.2, 0.9);
             for (let i = 0; i < 4; i++) {
-                add(G.box, litMat(0x0b3d1f), x - side * 0.016, 0.78, -0.85 + i * 0.23, 0.005, 0.06, 0.16);
-                add(G.box, litMat(0x3bff6b), x - side * 0.019, 0.78, -0.85 + i * 0.23, 0.003, 0.02, 0.12);
-                add(G.cyl, M.knob, x - side * 0.03, 0.7, -0.85 + i * 0.23, 0.04, 0.03, 0.04, [0, 0, Math.PI / 2]);
+                add(G.box, litMat(0x0b3d1f), x - side * 0.016, 0.78, -0.1 + i * 0.23, 0.005, 0.06, 0.16);
+                add(G.box, litMat(0x3bff6b), x - side * 0.019, 0.78, -0.1 + i * 0.23, 0.003, 0.02, 0.12);
+                add(G.cyl, M.knob, x - side * 0.03, 0.7, -0.1 + i * 0.23, 0.04, 0.03, 0.04, [0, 0, Math.PI / 2]);
             }
             // Sauerstoffmaske-Kasten und Handgriff
             add(G.box, M.dark, x - side * 0.04, 0.3, 0.95, 0.08, 0.2, 0.25);
@@ -1082,11 +1152,27 @@ window.createFlight3D = function (opts) {
         c.fillText('HDG ' + String(Math.round(((s.route || 270) + (s.yaw || 0) * 57.3 * 1.2 + 359) % 360 + 1)).padStart(3, '0'), W / 2, 18);
         c.fillStyle = flight.ap ? '#6f6' : '#aaa';
         c.fillText(flight.ap ? 'AP ON' : 'AP OFF', W / 2, H - 10);
+        if (s.fog && s.ils && s.ils.dist < 90 && s.ils.dist > -30) { // Landehilfe: senkrechter Balken = Mittellinie der Piste
+            const dev = Math.max(-1, Math.min(1, -s.ils.lat / 3)); // Piste links => Balken links
+            c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(54, 200, W - 108, 22);
+            c.strokeStyle = '#fff'; c.lineWidth = 2;
+            [-1, -0.5, 0, 0.5, 1].forEach(k => { c.beginPath(); c.arc(W / 2 + k * 60, 211, 3, 0, 7); c.stroke(); });
+            c.fillStyle = '#ff4fd8'; c.beginPath(); c.moveTo(W / 2 + dev * 60, 201); c.lineTo(W / 2 + dev * 60 + 7, 211); c.lineTo(W / 2 + dev * 60, 221); c.lineTo(W / 2 + dev * 60 - 7, 211); c.closePath(); c.fill();
+            c.fillStyle = '#ff4fd8'; c.font = 'bold 12px monospace'; c.textAlign = 'center';
+            c.fillText('ILS RWY ' + s.ils.rwy + '  ' + Math.max(0, Math.round(s.ils.dist * 3)) + ' km', W / 2, 196);
+        }
+        if (s.alarm) { // roter Balken auf dem Hauptanzeiger
+            const on = Math.sin(s.time / 130) > 0;
+            c.fillStyle = on ? '#e53e3e' : '#7b1d1d'; c.fillRect(0, 26, W, 30);
+            c.fillStyle = '#fff'; c.font = 'bold 22px monospace'; c.textAlign = 'center';
+            c.fillText(s.alarm === 'stall' ? 'STALL' : 'OVERSPEED', W / 2, 49);
+        }
         if (s.apSet) { c.fillStyle = '#e9d5ff'; c.font = '13px monospace'; c.fillText('SEL ' + s.apSet.alt + ' ft', W - 27, 224); }
         c.restore();
     }
     function drawND(c, s) {
-        const { flight, stars, tanks, storms, runways: rw, scenery: sc } = s;
+        const { stars, tanks, storms, runways: rw, scenery: sc } = s;
+        const flight = s.vpos ? { ...s.flight, lat: s.vpos.lat, way: s.vpos.way, gyaw: s.vpos.gyaw } : s.flight;
         const W = 256, H = 256;
         c.fillStyle = '#04120f'; c.fillRect(0, 0, W, H);
         const px = W / 2, py = H - 36, k = 1.1;
@@ -1096,13 +1182,13 @@ window.createFlight3D = function (opts) {
         c.strokeStyle = '#1c5a45'; c.lineWidth = 1;
         for (let r = 1; r <= 3; r++) { c.beginPath(); c.arc(px, py, r * 60, Math.PI, 0); c.stroke(); }
         c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip();
-        rw.forEach(([a, b, lat = 0]) => { const [x1, y1] = P(lat, a), [x2, y2] = P(lat, b); c.strokeStyle = '#8a96a6'; c.lineWidth = 4; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); });
+        rw.forEach(([a, b, lat = 0], ri) => { const A = ri === 0 && s.hToR ? s.hToR(lat, a) : [lat, a], B = ri === 0 && s.hToR ? s.hToR(lat, b) : [lat, b]; const [x1, y1] = P(A[0], A[1]), [x2, y2] = P(B[0], B[1]); c.strokeStyle = '#8a96a6'; c.lineWidth = 4; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); });
         const dot = (it, color, r) => { const [x, y] = P(it.lat, it.way); if (y < 0 || y > H || x < 0 || x > W) return; c.fillStyle = color; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
         stars.forEach(it => { if (!it.taken) dot(it, '#ffd43b', 4); });
         tanks.forEach(it => { if (!it.taken) dot(it, '#4aa8ff', 4); });
         storms.forEach(it => dot(it, '#b794f4', 7));
         const ph = 0.35 + vh(flight.alt);
-        sc.forEach(b => { if (b.kind === 'terminal' || b.kind === 'bridge' || b.h + 0.1 <= ph) return; const [x, y] = P(b.lateral, b.way); if (y < -6 || y > H + 6 || x < -6 || x > W + 6) return; c.fillStyle = 'rgba(229,62,62,0.75)'; c.fillRect(x - 2, y - 2, 4, 4); });
+        sc.forEach(b => { if (b.kind === 'terminal' || b.kind === 'bridge' || b.h + 0.1 <= ph) return; const bp = b.home && s.hToR ? s.hToR(b.lateral, b.way) : [b.lateral, b.way]; const [x, y] = P(bp[0], bp[1]); if (y < -6 || y > H + 6 || x < -6 || x > W + 6) return; c.fillStyle = 'rgba(229,62,62,0.75)'; c.fillRect(x - 2, y - 2, 4, 4); });
         // airports: name on the map, or at the edge with the direction if far away
         (s.airports || []).forEach(a => {
             let [x, y] = P(a.lat, a.way);
@@ -1113,7 +1199,7 @@ window.createFlight3D = function (opts) {
         });
         c.restore();
         c.fillStyle = '#fff'; c.beginPath(); c.moveTo(px, py - 12); c.lineTo(px - 9, py + 8); c.lineTo(px + 9, py + 8); c.closePath(); c.fill();
-        c.fillStyle = '#9ae6b4'; c.font = 'bold 14px monospace'; c.textAlign = 'left'; c.fillText('⭐ ' + flight.stars + '  ⛽ ' + flight.tanks, 8, 18);
+        c.fillStyle = '#9ae6b4'; c.font = 'bold 14px monospace'; c.textAlign = 'left'; if (s.fog) c.fillText('🌫️ FOG – instruments', 8, 18);
     }
     function drawECAM(c, s) {
         const { flight } = s;
@@ -1132,7 +1218,7 @@ window.createFlight3D = function (opts) {
         row(172, 'LEVEL', s.levelName, '#fff');
         const secs = Math.floor(flight.time);
         row(196, 'TIME', Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0'), '#fff');
-        row(220, 'GEAR', flight.alt < 0.25 ? 'DOWN' : 'UP', flight.alt < 0.25 ? '#6f6' : '#aaa');
+        row(220, 'GEAR', flight.gear ? 'DOWN' : 'UP', flight.gear ? '#6f6' : '#aaa');
         const blink = Math.sin(s.time / 150) > 0;
         if (flight.fire && blink) { c.fillStyle = '#e53e3e'; c.fillRect(0, 232, W, 24); c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText('ENGINE FIRE', W / 2, 250); }
         else if (flight.dry && blink) { c.fillStyle = '#dd6b20'; c.fillRect(0, 232, W, 24); c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText('FUEL EMPTY', W / 2, 250); }
@@ -1176,7 +1262,7 @@ window.createFlight3D = function (opts) {
         const secs = flight.time % 60;
         dial2(gClock.ctx, secs / 60, Math.floor(flight.time / 60) + ' min', 12); gClock.tex.needsUpdate = true;
         mcpButton.material.color.set(flight.ap ? 0x3bff6b : 0x333b45);
-        gearLever.rotation.x = flight.alt < 0.25 ? 0.35 : -0.35;
+        gearLever.rotation.x = flight.gear ? 0.35 : -0.35;
         flapsLever.rotation.x = flight.alt < 0.15 ? 0.2 : -0.1;
         cockpit.position.set(Math.sin(time / 37) * 0.0012 * flight.speed + (Math.random() - 0.5) * 0.02 * s.shake, Math.cos(time / 41) * 0.0012 * flight.speed + (Math.random() - 0.5) * 0.02 * s.shake, 0);
         cockpit.position.x -= SEAT_X[s.rank === 'captain' ? 'captain' : 'copilot'];
@@ -1184,7 +1270,7 @@ window.createFlight3D = function (opts) {
         const sw = [true, dark, !flight.dry, !flight.dry && s.model.engines.length > 1, flight.auto, flight.fire];
         toggles.forEach((t, i) => { t.arm.rotation.x = sw[i] ? -0.5 : 0.5; t.knob.material.color.set(sw[i] ? (i === 5 ? 0xff4040 : 0x48bb78) : 0xe53e3e); });
         const blink = Math.sin(time / 150) > 0;
-        const lampOn = [flight.fire && blink, (flight.fuel < 0.2 || flight.dry) && blink, flight.alt < 0.25, flight.auto || flight.ap, flight.fire || flight.dry];
+        const lampOn = [flight.fire && blink, (flight.fuel < 0.2 || flight.dry) && blink, flight.gear, flight.auto || flight.ap, flight.fire || flight.dry || (s.alarm && Math.sin(s.time / 130) > 0)];
         lamps.forEach((l, i) => l.mesh.material.color.set(lampOn[i] ? l.on : 0x222831));
         levers.forEach(l => { l.rotation.x = -(0.1 + flight.speed * 0.8); });
         stick.rotation.set(-flight.climb * 10 * 0.6, 0, -flight.latVel * 0.08);
@@ -1208,16 +1294,22 @@ window.createFlight3D = function (opts) {
         camera.aspect = W / H;
     }
     function frame(s) {
-        const { flight, view, time, W, H, stars, tanks, storms, ambient, model, plane, paint, L, lookName, shake, stormSee, ramp } = s;
+        const { flight: flightRaw, view, time, W, H, stars, tanks, storms, ambient, model, plane, paint, L, lookName, shake, stormSee, ramp } = s;
+        // while the plane is still in the home frame (taxi, takeoff roll) it is drawn turned like the home airport
+        const flight = s.vpos ? { ...flightRaw, lat: s.vpos.lat, way: s.vpos.way, gyaw: s.vpos.gyaw } : flightRaw;
         s.runways = runwayList; s.scenery = scenery;
         sizeTo(W, H);
         setLook(L, lookName);
+        if (s.pivot !== undefined) { homePivot.position.z = -s.pivot; homeG.position.z = s.pivot; }
+        apprMats.forEach(m => { m.opacity = (time / 90 % 1) < 0.35 ? 1 : 0.3; }); // the approach lights flash in a row
         if (view === 'cabin') { renderCabin(s); return; } // in der Kabine sieht man nur die Kabine
         setPlayer(plane, paint, model.scale);
         const dark = lookName !== 'day';
         const alt = flight.alt;
         const eye = 0.35 + vh(alt);
         if (scene.fog) { scene.fog.near = 50 + eye * 1.5; scene.fog.far = 230 + eye * 4; } // high up you see farther
+        const fogF = s.fog ? Math.max(0, Math.min(1, 1 - (flight.alt - 0.3) / 0.2)) : 0; // Nebel und Wolken unter ca. 10000 ft
+        if (fogF > 0 && scene.fog) { scene.fog.near = scene.fog.near * (1 - fogF) + 0.1 * fogF; scene.fog.far = scene.fog.far * (1 - fogF) + 2.5 * fogF; }
         const yaw = Math.max(-1, Math.min(1, flight.latVel / 2.6)) * 0.42; // in der Kurve dreht die Nase mit
         s.yaw = yaw;
         const planeY = player.parts.bottom * model.scale * 0.92 + vh(alt);
@@ -1248,7 +1340,7 @@ window.createFlight3D = function (opts) {
             place(bridge, side * (8 - len / 2), 1.0, z);
             place(head, side * (tip - 0.25), 1.0, z);
         });
-        setGear(player, Math.max(0, Math.min(1, (0.25 - alt) * 8)));
+        setGear(player, flight.gearAnim === undefined ? Math.max(0, Math.min(1, (0.25 - alt) * 8)) : flight.gearAnim);
         if (player.parts.rainbow) player.parts.rainbow.color.setHSL((time / 1500) % 1, 0.9, 0.55);
         player.parts.props.forEach(p => { p.rotation.z = time / 25; });
         const burning = flight.fire || flight.crashed;
@@ -1270,14 +1362,15 @@ window.createFlight3D = function (opts) {
             if (a.mode === 'gone') return;
             seen.add(a);
             let o = ambientObjs.get(a);
-            if (!o) { o = makePlane('jet', a.color); o.group.scale.setScalar(0.85); root.add(o.group); ambientObjs.set(a, o); }
+            if (!o) { o = makePlane('jet', a.color); o.group.scale.setScalar(0.85); ambientObjs.set(a, o); }
+            const apar = a.home ? homeG : root; if (o.group.parent !== apar) apar.add(o.group);
             const y = o.parts.bottom * 0.85 * 0.92 + vh(a.alt);
             place(o.group, a.lat, y, a.way);
             const slope = a.mode === 'taxi' && a.path === 'out' ? pathLat(a.way + 0.5) - pathLat(a.way - 0.5) : a.mode === 'taxi' ? (a.lat - pathLat(a.way - 1)) * 0.5 : 0;
             o.group.rotation.set(a.alt > 0 ? 0.3 : 0, a.mode === 'park' ? -Math.sign(a.lat) * Math.PI / 2 : -Math.atan(slope), 0, 'YXZ');
             setGear(o, a.alt > 0.02 ? 0 : 1);
         });
-        ambientObjs.forEach((o, a) => { if (!seen.has(a)) { root.remove(o.group); ambientObjs.delete(a); } });
+        ambientObjs.forEach((o, a) => { if (!seen.has(a)) { o.group.parent && o.group.parent.remove(o.group); ambientObjs.delete(a); } });
         // das Flugzeug auf der Bahn
         trafficPlane.group.visible = !!flight.traffic;
         if (flight.traffic) place(trafficPlane.group, 0, trafficPlane.parts.bottom * 0.92, LANDING_FROM + 10);
@@ -1292,7 +1385,7 @@ window.createFlight3D = function (opts) {
             const k = servicing ? 'o' : 'i';
             const g0 = servicing ? Math.PI / 2 : 0, sn = Math.sin(g0), cs = Math.cos(g0);
             // r = to the right of the plane, f = forward
-            const at = (key, kind, r, f, yaw) => vehicleAt(k + key, kind, gl + r * cs - f * sn, gw + r * sn + f * cs, (yaw || 0) + g0);
+            const at = (key, kind, r, f, yaw) => vehicleAt(k + key, kind, gl + r * cs - f * sn, gw + r * sn + f * cs, (yaw || 0) + g0, servicing);
             if (flight.leg !== 'push') {
                 at('fuel', 'fuel', -2.2, 0.3, Math.PI / 2);
                 at('bag', 'bag', 2.4, -1.2, 0);
@@ -1301,10 +1394,10 @@ window.createFlight3D = function (opts) {
             at('man', 'man', 1.2, 4, 0);
             if (servicing && flight.leg === 'push') {
                 const g = flight.gyaw || 0, d = 1.2 + nose / 0.72;
-                vehicleAt('tug', 'tug', flight.lat - Math.sin(g) * d, flight.way + Math.cos(g) * d, g);
+                vehicleAt('tug', 'tug', flightRaw.lat - Math.sin(g) * d, flightRaw.way + Math.cos(g) * d, g, true);
             }
         }
-        ambient.forEach((a, i) => { if (a.mode === 'park') vehicleAt('p' + i, i % 2 ? 'bag' : 'fuel', a.lat - Math.sign(a.lat) * 2.4, a.way + 0.3, Math.PI / 2); });
+        ambient.forEach((a, i) => { if (a.mode === 'park') vehicleAt('p' + i, i % 2 ? 'bag' : 'fuel', a.lat - Math.sign(a.lat) * 2.4, a.way + 0.3, Math.PI / 2, a.home); });
         vehicles.forEach(v => { if (!v.userData.seen) v.visible = false; });
 
         // Notlandung und Absturz: Feuerwehr, Krankenwagen, Rutschen, Menschen
@@ -1404,6 +1497,8 @@ window.createFlight3D = function (opts) {
         sun.position.set(camera.position.x + 40, camera.position.y + 80, camera.position.z + 30);
         sun.target.position.copy(camera.position);
         scene.fog.color.copy(scene.background).multiplyScalar(1 - space * 0.9);
+        sky.visible = fogF < 0.97; starPts.visible = starPts.visible && fogF < 0.5;
+        if (fogF > 0) { scene.fog.color.lerp(new THREE.Color(lookName === 'night' ? 0x1a1d24 : 0x9aa3ad), fogF); skyMat.color.multiplyScalar(1 - fogF * 0.45); scene.background = scene.fog.color.clone(); } else if (scene.background && s.fog !== undefined) scene.background = new THREE.Color(L.sky[1]);
         const fl = ramp ? ramp : 0;
         hemi.intensity = (lookName === 'day' ? 0.68 : lookName === 'dusk' ? 0.55 : 0.4) + fl * 0.8;
         renderer.autoClear = true;

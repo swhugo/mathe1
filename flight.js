@@ -190,7 +190,7 @@ window.drawFlightPlane = function (g, o) {
 window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plane = 'jet', color = 'standard|', unlocked = 1, unlock, reward, rank = 'copilot' }) {
 
     const SPEED = 1.7;        // Strecke pro Sekunde in der Luft
-    const FLIGHT_MIN = Math.max(2, Math.min(60, Number(minutes) || 3.5)); // how long the flight is (you can type it in)
+    const FLIGHT_MIN = Math.max(4, Math.min(60, Number(minutes) || 3.5)); // how long the flight is (you can type it in)
     const LENGTH = Math.round(FLIGHT_MIN * 60 * SPEED * 0.95 + 20); // Strecke von Flughafen zu Flughafen
     const GROUND_SPEED = 6;   // am Boden geht es schneller voran
     const RUNWAY_END = 70;    // so weit reicht die Startbahn
@@ -199,7 +199,7 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
     const HOLD_AT = -8;       // die Haltelinie vor der Startbahn
     const GATE_IN = LANDING_TO + 18; // the gate is close to the runway, so taxiing is short // das Gate am Zielflughafen
     const TAXI_CAP = 0.45;    // so schnell darf man am Boden rollen
-    const TAXI_IN_CAP = 0.6;  // taxiing to the gate after landing
+    const TAXI_IN_CAP = 0.95;  // taxiing to the gate after landing
     // small airports on the way: there you can make an emergency landing on a real runway
     // vier Zielflughäfen, einer in jeder Himmelsrichtung; der Tower sucht einen aus
     const DESTS = [
@@ -210,8 +210,10 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
     ];
     const DEST = DESTS[Math.floor(Math.random() * DESTS.length)];
     to = DEST.name;
-    const RWY = String(DEST.hdg / 10).padStart(2, '0');   // runway 09, 18, 27 or 36: it points where you fly
+    const RWY = String(DEST.hdg / 10).padStart(2, '0');   // runway 09, 18, 27 or 36 at the destination: you land pointing that way
     const RWY_SAY = RWY.split('').join(' ');
+    const HOME_HDG = 270;                                   // the home runway always points west: runway 27
+    const RWY_HOME = '27', RWY_HOME_SAY = '2 7';
     const HDG_SAY = String(DEST.hdg).padStart(3, '0').split('').join(' ');
     // Die Karte: dein Flughafen in der Mitte, in jeder Himmelsrichtung ein Flughafen.
     // Der Tower schickt dich zu einem davon (geradeaus), die anderen liegen links, rechts und hinter dir.
@@ -223,24 +225,38 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
         { ...destAt(DEST.hdg + 90), lat: FAR, from: -14, to: 14 },
         { ...destAt(DEST.hdg + 180), lat: 0, from: -FAR - 14, to: -FAR + 14 }
     ];
-    const HOME_FIELD = { name: from || 'Home', hdg: 0, lat: 0, from: -6, to: RUNWAY_END };
+    const HOME_FIELD = { name: from || 'Home', hdg: 0, lat: 0, from: -6, to: RUNWAY_END, home: true };
+    const fieldCenter = f => f.home ? hToR(0, (f.from + f.to) / 2) : [f.lat, (f.from + f.to) / 2];
+    const fieldAt = () => LAND_FIELDS.find(f => { const p = f.home ? homePos() : flight; return p.way >= f.from && p.way <= f.to && Math.abs(p.lat - f.lat) < 1.5; });
     const LAND_FIELDS = FIELDS.concat([HOME_FIELD]);
     const RUNWAYS = [[-6, RUNWAY_END, 0], [LANDING_FROM, LANDING_TO + 4, 0]].concat(FIELDS.map(f => [f.from, f.to, f.lat]));
     const TURN_RATE = 0.5;    // so schnell dreht das Flugzeug in der Luft (eine ganze Runde in etwa 12 s)
     const norm = a => Math.atan2(Math.sin(a), Math.cos(a));
+    // The home airport is turned by DELTA against the route: while you taxi and roll you are in the "home" frame,
+    // at liftoff everything is turned into the "route" frame (the destination is straight ahead) and you turn in the air.
+    const DELTA = norm((DEST.hdg - HOME_HDG) * Math.PI / 180);
+    let pivot = 30; // the point the home frame turns around: at liftoff it becomes the liftoff point, so you are exactly on the route
+    const hToR = (lat, way, ang = DELTA) => { const a = way - pivot, c = Math.cos(ang), sn = Math.sin(ang); return [lat * c - a * sn, pivot + lat * sn + a * c]; };
+    const rToH = (lat, way) => hToR(lat, way, -DELTA);
+    // where the plane is in the route frame (what the radar, compass and airports use), and in the home frame
+    const viewPos = () => { if (!flight || flight.frame !== 'home' || !DELTA) return { lat: flight ? flight.lat : 0, way: flight ? flight.way : 0, gyaw: flight ? flight.gyaw || 0 : 0 }; const [l, w] = hToR(flight.lat, flight.way); return { lat: l, way: w, gyaw: (flight.gyaw || 0) + DELTA }; };
+    const homePos = () => { if (!flight || flight.frame === 'home' || !DELTA) return { lat: flight.lat, way: flight.way, gyaw: flight.gyaw || 0 }; const [l, w] = rToH(flight.lat, flight.way); return { lat: l, way: w, gyaw: (flight.gyaw || 0) - DELTA }; };
     const pad3 = n => String(Math.round(n)).padStart(3, '0');
     const compass = deg => ((Math.round(deg) % 360) + 360) % 360 || 360;
     // Richtung (Kompass) von dir zu einem Punkt: die Strecke zeigt nach DEST.hdg, rechts davon ist +90
-    const bearingTo = (way, lat) => compass(DEST.hdg + Math.atan2(lat - flight.lat, way - flight.way) * 180 / Math.PI);
-    const myHeading = () => compass(DEST.hdg - (flight.gyaw || 0) * 180 / Math.PI);
+    const bearingTo = (way, lat) => { const p = viewPos(); return compass(DEST.hdg + Math.atan2(lat - p.lat, way - p.way) * 180 / Math.PI); };
+    const myHeading = () => compass(DEST.hdg - viewPos().gyaw * 180 / Math.PI);
     // the nearest airport, wherever it is
     const nextAirport = () => {
-        const all = [{ name: to, way: (LANDING_FROM + LANDING_TO) / 2, lat: 0 }].concat(LAND_FIELDS.map(f => ({ name: f.name, way: (f.from + f.to) / 2, lat: f.lat })));
-        const near = all.map(a => ({ ...a, dist: Math.hypot(a.way - flight.way, a.lat - flight.lat) })).sort((a, b) => a.dist - b.dist)[0];
+        const all = [{ name: to, way: (LANDING_FROM + LANDING_TO) / 2, lat: 0 }].concat(LAND_FIELDS.map(f => { const c = fieldCenter(f); return { name: f.name, way: c[1], lat: c[0] }; }));
+        const vp = viewPos();
+        const near = all.map(a => ({ ...a, dist: Math.hypot(a.way - vp.way, a.lat - vp.lat) })).sort((a, b) => a.dist - b.dist)[0];
         return { name: near.name + ' Airport', dist: near.dist, hdg: bearingTo(near.way, near.lat) };
     };
-    const radarAirports = () => [{ name: to, way: (LANDING_FROM + LANDING_TO) / 2, lat: 0, main: true }].concat(LAND_FIELDS.map(f => ({ name: f.name, way: (f.from + f.to) / 2, lat: f.lat })))
+    const radarAirports = () => [{ name: to, way: (LANDING_FROM + LANDING_TO) / 2, lat: 0, main: true }].concat(LAND_FIELDS.map(f => { const c = fieldCenter(f); return { name: f.name, way: c[1], lat: c[0] }; }))
         .map(a => ({ ...a, hdg: pad3(bearingTo(a.way, a.lat)) }));
+    // Landehilfe (ILS) für den Zielflughafen: Abweichung von der Mittellinie und Entfernung
+    const ilsInfo = () => ({ lat: flight.lat, dist: (LANDING_FROM - flight.way), hdg: Math.round(flight.gyaw * 57.3), name: to, rwy: String(DEST.hdg / 10).padStart(2, '0') });
     const airportText = () => { const a = nextAirport(); return `Nearest airport: ${a.name}, heading ${pad3(a.hdg)}, ${Math.round(a.dist * 3)} km.`; };
     const TAXIWAYS = [[-150, -6], [LANDING_TO + 4, GATE_IN + 140]];
     const GATE_LAT = 4.5;     // so weit neben dem Rollweg stehen die Flugzeuge am Gate
@@ -263,6 +279,9 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
     const feet = alt => Math.round(alt * FT / 10) * 10;
     const CLIMB = 0.05, DESC = 0.06; // steigen und sinken (Höhe pro Sekunde): W steigt, S sinkt, loslassen hält die Höhe
     const SINK_K = DESC / 0.6;      // für die Landung: so hart war das alte "ganz schnell sinken"
+    const STALL_WARN = 0.55, STALL = 0.42, STALL_OUT = 0.62; // zu langsam: erst Warnung, dann Strömungsabriss (Stall), erholt sich ab STALL_OUT
+    const OVERSPEED = 1.12, OVERSPEED_MAX_S = 8;             // zu schnell: Warnung, nach einigen Sekunden bricht das Flugzeug auseinander
+    const MISSED_FT = 15000, APPROACH_FT = 6000; // runway blocked: climb to 15000 ft, 180° away, 180° back, descend to 6000 ft, land
     const GA_FT = 10000;      // after a go-around the autopilot climbs to this height
     const FIRE_LIMIT = 40;    // so viele Sekunden hält das brennende Triebwerk (genug, um umzukehren: eine ganze Runde dauert etwa 13 s)
 
@@ -271,10 +290,10 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
 
     // Die Stufen: wer gut landet, schaltet die nächste frei
     const LEVELS = [
-        { name: 'Day flight', icon: '☀️', look: 'day', gap: 26, traffic: 0.3, fire: 0.08, use: 0.012, tanks: 3, gain: 0.35, hidden: false, text: 'Sunshine, few storms, lots of fuel.' },
-        { name: 'Evening flight', icon: '🌇', look: 'dusk', gap: 20, traffic: 0.4, fire: 0.15, use: 0.015, tanks: 3, gain: 0.3, hidden: false, text: 'Sunset, more storms, fuel gets tighter.' },
-        { name: 'Night flight', icon: '🌙', look: 'night', gap: 17, traffic: 0.5, fire: 0.22, use: 0.017, tanks: 3, gain: 0.3, hidden: true, text: 'Dark! You only see storms shortly before.' },
-        { name: 'Storm night', icon: '⛈️', look: 'night', gap: 12, traffic: 0.6, fire: 0.35, use: 0.021, tanks: 4, gain: 0.28, hidden: true, text: 'Lots of storms, sometimes fire, little fuel. Pros only!' }
+        { name: 'Day flight', icon: '☀️', look: 'day', gap: 26, traffic: 0.3, fire: 0.08, use: 0.012, tanks: 3, gain: 0.35, hidden: false, text: 'Sunshine and good view.' },
+        { name: 'Evening flight', icon: '🌇', look: 'dusk', gap: 20, traffic: 0.4, fire: 0.15, use: 0.015, tanks: 3, gain: 0.3, hidden: false, text: 'Sunset, more traffic.' },
+        { name: 'Night flight', icon: '🌙', look: 'night', gap: 17, traffic: 0.5, fire: 0.22, use: 0.017, tanks: 3, gain: 0.3, hidden: true, text: 'Dark! More traffic.' },
+        { name: 'Storm night', icon: '⛈️', look: 'night', gap: 12, traffic: 0.6, fire: 0.35, use: 0.021, tanks: 4, gain: 0.28, hidden: true, text: 'Night with lots of traffic. Pros only!' }
     ];
     // Himmel, Berge, Häuser und Boden je nach Tageszeit
     const LOOKS = {
@@ -429,15 +448,22 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
         if (event.code === 'KeyU') toggleCabin();
         if (event.code === 'KeyM' && view === 'cabin') { event.preventDefault(); openAnnounce(); return; }
         if (event.code === 'KeyP') toggleAp();
-        if (event.code === 'KeyG') glance = true;
+        if (event.code === 'KeyG') toggleGear();
+        if (event.code === 'KeyH') glance = true;
         if (LOOK_KEYS.includes(event.code)) lookKeys.add(event.code);
         if (!UP.includes(event.code) && !DOWN.includes(event.code) && !LEFT.includes(event.code) && !RIGHT.includes(event.code) && !ARROWS.includes(event.code)) return;
         event.preventDefault(); // die Seite dahinter soll nicht scrollen
         held.add(event.code);
     }
     let apLockedHint = false; // the "autopilot is flying" hint shows once per press
-    let glance = false; // hold G to look at the other pilot
-    const keyUp = event => { lookKeys.delete(event.code); if (event.code === 'KeyG') glance = false; held.delete(event.code); };
+    let glance = false; // hold H to look at the other pilot
+    function toggleGear() {
+        if (!started || !flight || flight.crashed || flight.landed || flight.kicked || view === 'cabin') return;
+        if (!flight.airborne || flight.alt < 0.02) { hint('🛞 The gear stays down on the ground.', 1.5); return; }
+        flight.gear = !flight.gear;
+        hint(flight.gear ? '🛞 Gear DOWN' : '🛞 Gear UP', 1.5);
+    }
+    const keyUp = event => { lookKeys.delete(event.code); if (event.code === 'KeyH') glance = false; held.delete(event.code); };
     const release = () => held.delete('finger');
     const releaseAll = () => held.clear();
     const listeners = [['keydown', keyDown], ['keyup', keyUp], ['pointerup', release], ['pointercancel', release], ['blur', releaseAll]];
@@ -470,7 +496,43 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
     canvas.addEventListener('contextmenu', event => event.preventDefault());
 
     let finished = false;
+    // --- Alarm im Cockpit: Töne (WebAudio) und Sprache, wenn das Flugzeug zu langsam (Stall) oder zu schnell (Overspeed) ist ---
+    let audio = null, alarmKind = '', alarmBeepIn = 0, alarmSpeakIn = 0;
+    function beep(freq, ms, volume) {
+        try {
+            if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+            if (audio.state === 'suspended') audio.resume();
+            const o = audio.createOscillator(), gn = audio.createGain();
+            o.type = 'square';
+            o.frequency.value = freq;
+            gn.gain.setValueAtTime(volume, audio.currentTime);
+            gn.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + ms / 1000);
+            o.connect(gn); gn.connect(audio.destination);
+            o.start(); o.stop(audio.currentTime + ms / 1000 + 0.02);
+        } catch (e) { /* ohne Ton gibt es nur die Anzeige */ }
+    }
+    function updateAlarm(kind, dt) {
+        if (kind !== alarmKind) { alarmKind = kind; alarmBeepIn = 0; alarmSpeakIn = 0; }
+        if (!kind || window.flightMuted) return;
+        alarmBeepIn -= dt; alarmSpeakIn -= dt;
+        if (alarmBeepIn <= 0) {
+            if (kind === 'stall') { beep(1500, 70, 0.16); setTimeout(() => beep(1100, 70, 0.16), 90); alarmBeepIn = 0.34; } // schnelles Zirpen
+            else { beep(760, 110, 0.18); alarmBeepIn = 0.17; }                                                               // Klappern
+        }
+        if (alarmSpeakIn <= 0) {
+            alarmSpeakIn = 3.5;
+            try {
+                if (window.speechSynthesis && !window.speechSynthesis.speaking) {
+                    const v = new SpeechSynthesisUtterance(kind === 'stall' ? 'Stall! Stall! Speed up!' : 'Overspeed! Overspeed! Slow down!');
+                    v.lang = 'en-US'; v.rate = 1.15; v.pitch = 0.8;
+                    window.speechSynthesis.speak(v);
+                }
+            } catch (e) { /* ohne Sprache */ }
+        }
+    }
     function finish() {
+        updateAlarm('', 0);
+        try { if (audio) audio.close(); } catch (e) { /* schon zu */ }
         if (finished) return;
         finished = true;
         try { window.speechSynthesis.cancel(); } catch (e) { /* ohne Sprache */ }
@@ -498,7 +560,7 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
     const cabinRows = () => Math.max(8, Math.min(30, Math.ceil(((flight && flight.pax) || 120) / 6)));
     const cabinLen = () => 1.6 + cabinRows() * 0.86 + 1.2;
     // aufstehen geht in der Luft (der andere Pilot fliegt dann mit dem Autopiloten) und am Boden, wenn das Flugzeug steht
-    const canLeaveSeat = () => !!flight && started && use3d && !flight.crashed && !flight.kicked && !flight.fire && !flight.dry && !flight.orbit
+    const canLeaveSeat = () => !!flight && started && use3d && !flight.crashed && !flight.kicked && !flight.fire && !flight.dry && !flight.orbit && !flight.missed
         && ((flight.airborne && !flight.landed && !(flight.way >= LANDING_FROM - 30 && flight.way < LANDING_TO + 30 && Math.abs(flight.lat) < 8))
             || ((!flight.airborne || flight.landed) && flight.speed < 0.05 && flight.leg !== 'push'));
     function toggleCabin() {
@@ -607,7 +669,7 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
         const time = (LANDING_FROM - 110) / SPEED;                               // seconds in the air before the approach
         const maxFt = (time - 25) / (1 / (CLIMB * FT) + 1 / (DESC * FT));        // up and down again in that time
         const ok = [32000, 34000, 36000, 38000].filter(ft => ft <= maxFt);
-        return ok.length ? pick(ok) : Math.max(10000, Math.floor(maxFt / 1000) * 1000);
+        return ok.length ? pick(ok) : 32000; // always above 30000 ft (flights are at least 4 minutes long)
     }
     const clearance = { heading: DEST.hdg, alt: cruiseAlt(), speed: pick([750, 800, 850]) };
     const apEntry = { heading: '', alt: '', speed: '' };
@@ -703,7 +765,7 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
         const names = ['Blue Air 3', 'Euro Wings 7', 'Sun Jet 21', 'Nord Air 5', 'Sky Jet 12', 'Alpen Air 8'];
         const kinds = ['pegasus', 'pegasus', 'standard', 'pegasus', 'gold', 'pegasus', 'pegasus', 'black']; // wie am Flughafen Sabiha Gökçen: viele rot-weiße Flugzeuge
         let n = 0;
-        const make = o => ({ name: names[n % names.length], color: window.flightColors[kinds[n++ % kinds.length]], alt: 0, speed: 0, delay: 0, ...o });
+        const make = o => ({ name: names[n % names.length], color: window.flightColors[kinds[n++ % kinds.length]], alt: 0, speed: 0, delay: 0, home: o.way < LANDING_FROM - 40, ...o });
         const list = [];
         [[-136, -1], [-112, -1], [-88, -1], [-64, -1], [GATE_IN + 48, 1], [GATE_IN + 72, 1], [GATE_IN + 96, 1], [GATE_IN + 120, 1]]
             .forEach(([way, side]) => list.push(make({ way, lat: side * GATE_LAT, mode: 'park' })));
@@ -719,7 +781,7 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
     function runwayFree(self) {
         if (ambient.some(o => o !== self && o.mode === 'roll' && o.way < 60 && Math.abs(o.lat) < 3)) return false;
         if (!flight.airborne && flight.leg === 'takeoff') return false;
-        if (flight.airborne && flight.way < 50) return false;
+        if (flight.airborne && homePos().way < 50) return false;
         // the plane behind you waits until you fly on the autopilot above 30000 ft
         if (self && (flight.airborne || flight.leg === 'takeoff') && !flight.landed && !(flight.airborne && flight.ap && feet(flight.alt) >= Math.min(30000, clearance.alt - 1000))) return false;
         return true;
@@ -743,7 +805,7 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
             } else if (a.mode === 'wait') {
                 if (runwayFree(a)) {
                     a.mode = 'roll';
-                    if (!flight.airborne) say('roll' + a.name, `${a.name}, runway ${RWY_SAY}, cleared for takeoff.`);
+                    if (!flight.airborne) say('roll' + a.name, `${a.name}, runway ${RWY_HOME_SAY}, cleared for takeoff.`);
                 }
             } else if (a.mode === 'roll') {
                 a.speed = Math.min(18, a.speed + dt * 6);
@@ -761,7 +823,9 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
         for (const a of ambient) {
             if (a.mode !== 'roll' && !(a.mode === 'taxi' && a.speed > 1.2)) continue;
             if (a.delay > 0) continue;
-            const dw = a.way - flight.way, dx = Math.abs(a.lat - flight.lat), dalt = Math.abs((a.alt || 0) - flight.alt);
+            if (a.home === false) continue;
+            const hp = homePos();
+            const dw = a.way - hp.way, dx = Math.abs(a.lat - hp.lat), dalt = Math.abs((a.alt || 0) - flight.alt);
             if (dalt > 0.2) continue;
             if (dx < 2.2 && Math.abs(dw) < 4 && dalt < 0.12) {
                 crash('💥 Collision with another plane!');
@@ -800,6 +864,54 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
     // on the approach (shortly before the runway) the autopilot flies one 360° circle, then you land yourself
     const onApproach = () => flight && flight.airborne && !flight.landed && flight.way >= LANDING_FROM - 60 && flight.way < LANDING_FROM + 4 && Math.abs(flight.lat) < 8;
     const ORBIT_R = 3, ORBIT_TIME = 12;
+    // The runway is blocked: YOU fly the go-around, the tower gives the instructions step by step (flight.missed)
+    const wrapAng = x => Math.atan2(Math.sin(x), Math.cos(x));
+    function startMissed() {
+        flight.missed = { stage: 'climb', last: flight.gyaw || 0, g0: flight.gyaw || 0, text: '' };
+        flight.ap = false; flight.goAround = false; flight.orbit = null;
+        flight.goArounds++;
+        hint('🔄 RUNWAY BLOCKED! Go around: climb to 15000 ft (W).', 5);
+        atc(`${airline}, runway blocked, go around! Climb to one five thousand feet.`);
+    }
+    function trackMissed(dt) {
+        const m = flight.missed;
+        if (!m || flight.crashed || flight.landed) return;
+        const ft = feet(flight.alt), g = flight.gyaw || 0;
+        const rel = wrapAng(g - m.g0);
+        if (m.stage === 'climb') {
+            m.text = `📻 1/4: climb to 15000 ft (hold W). Now ${ft} ft`;
+            if (ft >= MISSED_FT - 300) {
+                m.stage = 'away';
+                flight.traffic = false; // the other plane is gone
+                hint('✅ 15000 ft! Now turn around 180° (A or D) and fly back, away from the airport.', 5);
+                atc(`${airline}, turn around one eighty and fly back, away from the airport.`);
+            }
+        } else if (m.stage === 'away') {
+            const turned = Math.abs(rel) > Math.PI * 0.8;
+            m.text = `📻 2/4: turn 180° around (A or D) and fly away. ${turned ? '✔ turned' : '↪ turn around'} · ${Math.max(0, Math.round((LANDING_FROM - flight.way) * 3))} km away`;
+            if (turned && flight.way <= LANDING_FROM - 100) {
+                m.stage = 'back';
+                flight.traffic = false; // the other plane has left the runway
+                hint('✅ Good! Now turn 180° again, back towards the runway.', 5);
+                atc(`${airline}, turn one eighty again, back to the airport. Runway ${RWY_SAY} is clear again.`);
+            }
+        } else if (m.stage === 'back') {
+            const facing = Math.abs(rel) < Math.PI * 0.2;
+            m.text = `📻 3/4: turn 180° again, back to the runway (A or D). ${facing ? '✔ facing the runway' : '↪ turn back'}`;
+            if (facing && Math.abs(flight.lat) < 8) {
+                m.stage = 'down';
+                hint('✅ Facing the runway! Now descend to 6000 ft (S).', 5);
+                atc(`${airline}, descend and maintain six thousand feet.`);
+            }
+        } else if (m.stage === 'down') {
+            m.text = `📻 4/4: descend to 6000 ft (S). Now ${ft} ft`;
+            if (ft <= APPROACH_FT + 700) {
+                flight.missed = null;
+                hint('🛬 6000 ft, on approach! Land it yourself.', 5);
+                atc(`${airline}, you are on approach, runway ${RWY_SAY}, cleared to land.`);
+            }
+        }
+    }
     function toggleAp() {
         if (view === 'cabin') { hint('🚶 Go back to your seat first (U).', 2); return; }
         if (started && onApproach() && !flight.orbit && !flight.crashed && !flight.kicked) {
@@ -810,6 +922,7 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
             atc(`${airline}, roger, make one three sixty, then you are cleared to land runway ${RWY_SAY}.`);
             return;
         }
+        if (flight && flight.missed) { hint('🔄 Fly the go-around yourself with W S A D – follow the tower!', 2); return; }
         if (flight && flight.orbit) return; // the circle is flown to the end
         if (!started || (!apSet && !flight.goAround) || !flight.airborne || flight.landed || flight.crashed || flight.kicked || flight.auto) return;
         flight.ap = !flight.ap;
@@ -852,6 +965,7 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
             throttle: 0, stars: 0, shake: 0, hint: '', hintTime: 0, goArounds: 0, rating: '', rest: 0,
             fire: false, fireTime: 0, fireDone: false, emergency: '',
             crashed: false, crashTime: 0, crashText: '',
+            gear: true, gearAnim: 1, gearWarn: 0, frame: (pivot = 30, 'home'),
             fuel: 1, dry: false, lowWarned: false, tanks: 0, lat: 0, latVel: 0, roll: 0, kicked: false, kickTime: 0, warn: false, warned: 0, hit: null,
             pax: model.pax[0] + Math.floor(Math.random() * (model.pax[1] - model.pax[0] + 1)),
             mood: 100, unlockText: '', earned: 0, capped: false, time: 0
@@ -875,7 +989,9 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
             const line = 0.55 + 0.3 * Math.sin(way / 9) + (i % 2 ? 0.27 : -0.27);
             return { way, alt: Math.max(0.14, Math.min(0.9, line)), lat: (i % 2 ? -1 : 1) * 2.8, taken: false };
         });
-        fireAt = Math.random() < settings.fire ? LENGTH * (0.3 + Math.random() * 0.3) : Infinity;
+        stars = []; tanks = []; storms = []; // keine Münzen, Tankstellen oder Gewitter mehr
+        flight.fog = Math.random() < 0.4;      // schlechtes Wetter: man sieht die Piste nicht, nur die Instrumente
+        fireAt = Infinity; // no more engine fires
         crashBar.hidden = true;
         retryLanding.hidden = true;
         if (s3) { s3.setCollectibles(stars, tanks, storms); s3.resetWorld(); s3.setWorldScale(model.scale * 1.6); }
@@ -895,7 +1011,7 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
         flight.mood -= 12;
         // im Notfall fliegt man selbst: der Autopilot geht aus, A/D drehen das Flugzeug (auch ganz herum)
         flight.ap = false;
-        flight.orbit = null;
+        flight.orbit = null; flight.missed = null;
         flight.goAround = false;
         hint(`${text} Autopilot off – fly by hand, turn with A/D and land! ${airportText(flight.way)}`, 5);
         atc(`${airline}, emergency! ${airportText(flight.way)} Runway is clear, cleared to land.`);
@@ -943,6 +1059,7 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
     }
 
     function touchDown(sink) {
+        if (!flight.gear && !flight.auto) { crash('💥 Belly landing! You forgot the landing gear – press G.'); return; }
         const onRunway = flight.way >= LANDING_FROM && flight.way <= LANDING_TO && Math.abs(flight.lat) < 1.5;
         const trouble = flight.fire || flight.dry;
         if (onRunway) {
@@ -968,9 +1085,9 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
             atc(`${airline}, welcome back. Vacate the runway and taxi to the gate via taxiway Bravo.`);
             if (flight.radio) finishRadio(true);
             ambient.push({ name: 'Sun Jet 21', color: window.flightColors.gold, alt: 0, speed: 0, delay: 0, way: Math.max(flight.way + 22, LANDING_TO + 8), lat: 0, mode: 'taxi', path: 'in' });
-        } else if (LAND_FIELDS.some(f => flight.way >= f.from && flight.way <= f.to && Math.abs(flight.lat - f.lat) < 1.5) && sink < 0.52) {
+        } else if (fieldAt() && sink < 0.52) {
             // on the runway of one of the other airports: a real landing there
-            const field = LAND_FIELDS.find(f => flight.way >= f.from && flight.way <= f.to && Math.abs(flight.lat - f.lat) < 1.5);
+            const field = fieldAt();
             flight.landed = true;
             flight.emergency = flight.fire ? 'fire' : flight.dry ? 'dry' : 'divert';
             flight.rating = flight.fire ? `🚒 Emergency landing at ${field.name} Airport! The fire brigade is here.`
@@ -1022,6 +1139,15 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
     }
     function stepPlane(dt) {
         flight.shake = Math.max(0, flight.shake - dt);
+        // landing gear: G puts it up or down; on the ground and in the autopilot landing it is always down
+        if (!flight.airborne || flight.auto || flight.alt < 0.02 && flight.landed) flight.gear = true;
+        flight.gearAnim += ((flight.gear ? 1 : 0) - flight.gearAnim) * Math.min(1, dt * 2.5);
+        flight.gearWarn = Math.max(0, flight.gearWarn - dt);
+        if (flight.airborne && !flight.gear && !flight.landed && flight.alt < 0.2 && flight.climb < -0.005 && flight.gearWarn <= 0) {
+            flight.gearWarn = 3; flight.shake = Math.max(flight.shake, 0.2);
+            hint('🛞 GEAR! Press G to put the landing gear down!', 2.5);
+            atc(`${airline}, check gear down!`);
+        }
         flight.hintTime = Math.max(0, flight.hintTime - dt);
         const pace = flight.airborne ? SPEED : GROUND_SPEED; // jedes Flugzeug braucht gleich lang, nur die Anzeige für das Tempo ist anders
         if (started && flight.airborne && !flight.landed && !flight.crashed) flight.time += dt; // die Stoppuhr läuft nur in der Luft
@@ -1125,7 +1251,7 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
                     flight.legTime = 0;
                     flight.gyaw = 0;
                     flight.lat = 0;
-                    atc(`${airline}, pushback complete, start engines. Taxi to runway ${RWY_SAY} via taxiway Alpha, hold short of the runway.`);
+                    atc(`${airline}, pushback complete, start engines. Taxi to runway ${RWY_HOME_SAY} via taxiway Alpha, hold short of the runway.`);
                 }
             } else if (flight.leg === 'out') {
                 const onPath = Math.abs(flight.lat - pathLat(flight.way)) < 1.4;
@@ -1149,7 +1275,7 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
                 if (flight.holdTime > 2.2) {
                     flight.leg = 'takeoff';
                     hint('⬆️ Push the arrow up for more speed!', 3);
-                    atc(`${airline}, runway ${RWY_SAY}, wind ${HDG_SAY} at 5 knots, cleared for takeoff!`);
+                    atc(`${airline}, runway ${RWY_HOME_SAY}, wind 2 7 0 at 5 knots, cleared for takeoff! After takeoff turn to heading ${HDG_SAY}.`);
                 }
             }
             return;
@@ -1187,7 +1313,7 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
                 flight.orbit = null;
                 flight.ap = false;
                 hint('🛬 Circle done! Autopilot off. Now land it yourself.', 3.5);
-                atc(`${airline}, runway ${RWY_SAY}, cleared to land.`);
+                if (!flight.traffic && !(flight.trafficPlan && !flight.trafficCalled)) atc(`${airline}, runway ${RWY_SAY}, cleared to land.`);
             }
             return;
         }
@@ -1235,6 +1361,11 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
         if (!flight.airborne) {
             if (up && flight.speed > 0.85) {
                 flight.airborne = true;
+                if (flight.frame === 'home') { // from now on the destination is straight ahead: turn the home frame into the route frame
+                    flight.frame = 'route';
+                    pivot = flight.way;
+                    if (DELTA) { const [l, w] = hToR(flight.lat, flight.way); flight.lat = l; flight.way = w; flight.gyaw = norm((flight.gyaw || 0) + DELTA); }
+                }
                 flight.climb = CLIMB * 0.6;
                 say('depart', `${airline}, airborne. Climb and maintain flight level ${dg(clearance.alt / 100)}. Autopilot approved.`);
             } else {
@@ -1256,7 +1387,10 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
         let steer = (RIGHT.some(key => held.has(key)) || held.has('right') ? 1 : 0) - (LEFT.some(key => held.has(key)) || held.has('left') ? 1 : 0);
         if (flight.ap || flight.auto) {
             // der Autopilot fliegt zurück auf die Linie zum Ziel und dann geradeaus
-            const want = Math.max(-0.7, Math.min(0.7, flight.lat * 0.06));
+            const lim = flight.way > LANDING_FROM - 130 ? 0.7 : 0.08; // far away it holds the heading, near the airport it lines up with the runway
+            let want = Math.max(-lim, Math.min(lim, flight.lat * 0.06));
+            // another heading in the autopilot: it turns there (a left turn makes the heading smaller, like a real compass)
+            if (flight.ap && apSet && !flight.goAround && !flight.orbit && !flight.auto && apSet.heading % 360 !== DEST.hdg % 360) want = norm((DEST.hdg - apSet.heading) * Math.PI / 180);
             steer = Math.max(-1, Math.min(1, norm((flight.gyaw || 0) - want) * 2.5));
         }
         flight.turn = (flight.turn || 0) + (steer - (flight.turn || 0)) * Math.min(1, dt * 4);
@@ -1265,7 +1399,7 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
         flight.roll = flight.turn * 0.35;
 
         // Sprit: Steigen kostet mehr, ein leerer Tank heißt Gleitflug
-        if (!flight.auto && !flight.dry) {
+        if (false && !flight.auto && !flight.dry) { // kein Spritverbrauch mehr
             flight.fuel -= dt * lvl().use * model.fuel * (flight.ap ? 0.3 : up ? 1.8 : 1) * (160 / LENGTH) * (SPEED / 6); // der Tank reicht für die lange Strecke
             if (flight.fuel <= 0) {
                 flight.fuel = 0;
@@ -1297,24 +1431,33 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
         const lift = Math.min(1, flight.speed / 0.7); // zu langsam: die Flügel tragen nicht mehr
         let want = up ? CLIMB * Math.min(1, model.lift) : down ? -DESC : 0;
         if (flight.ap && (apSet || flight.goAround)) {
-            // shortly before the destination the autopilot already comes down to 3000 ft
+            // shortly before the destination the autopilot already comes down to 6000 ft
             // erst so spät sinken, wie es nötig ist: aus großer Höhe früher, aus kleiner Höhe später
-            const descentWay = Math.max(0, flight.alt - 3000 / FT) / DESC * Math.max(0.6, flight.speed) * SPEED + 35;
+            const descentWay = Math.max(0, flight.alt - APPROACH_FT / FT) / DESC * Math.max(0.6, flight.speed) * SPEED + 35;
             const descend = !flight.goAround && flight.way > LANDING_FROM - 30 - descentWay && Math.abs(flight.lat) < 8;
-            if (descend && !flight.said.descend) say('descend', `${airline}, descend and maintain 3 thousand feet.`);
-            const target = (flight.goAround ? GA_FT : descend ? 3000 : apSet.alt) / FT;
+            if (descend && !flight.said.descend) say('descend', `${airline}, descend and maintain 6 thousand feet.`);
+            const target = (flight.goAround ? GA_FT : descend ? APPROACH_FT : apSet.alt) / FT;
             want = Math.max(-DESC, Math.min(CLIMB, (target - flight.alt) * 2.5)); // steigt zügig bis ganz auf die Höhe
         }
         if (flight.fire) want = Math.min(want, CLIMB * 0.5);
         if (flight.dry) want = down ? -DESC : -0.03; // ohne Sprit: Gleitflug, langsam nach unten
         want = Math.min(want, CLIMB * lift);
-        if (flight.speed < 0.5) {
-            want -= (0.5 - flight.speed) * 0.3;
-            if (!flight.slowWarned) { flight.slowWarned = true; hint('⚠️ Too slow! Push ⬆️ or you will fall.', 2.5); }
-        } else flight.slowWarned = false;
+        // Stall: zu langsam. Erst die Warnung (Rüttler + Alarm), unter STALL reißt die Strömung ab: die Nase kippt nach unten
+        if (flight.dry) flight.stalled = false; // ohne Sprit gleitet das Flugzeug absichtlich langsam
+        else if (flight.speed < STALL) flight.stalled = true; else if (flight.speed > STALL_OUT) flight.stalled = false;
+        if (flight.speed < STALL_WARN && !flight.dry) want -= (STALL_WARN - flight.speed) * 0.3;
+        if (flight.stalled) want = -DESC * 1.15;
+        // Overspeed: zu schnell. Alarm, und wer es lange so lässt, dem bricht das Flugzeug auseinander
+        if (flight.speed > OVERSPEED) {
+            flight.overT = (flight.overT || 0) + dt * (flight.speed - OVERSPEED) / 0.1;
+            if (flight.overT > OVERSPEED_MAX_S) { crash('💥 The plane broke apart! You flew way too fast.'); return; }
+        } else flight.overT = Math.max(0, (flight.overT || 0) - dt);
+        flight.alarm = flight.stalled || (flight.speed < STALL_WARN && !flight.dry) ? 'stall' : flight.speed > OVERSPEED ? 'overspeed' : '';
+        if (flight.alarm) flight.shake = Math.max(flight.shake, flight.alarm === 'stall' ? 0.3 : 0.2); // der Knüppelrüttler
+        if (flight.stalled) flight.roll += Math.sin(flight.time * 9) * 0.01; // das Flugzeug wackelt
         flight.climb += Math.max(-0.25 * dt, Math.min(0.25 * dt, want - flight.climb)); // die Nase geht sanft hoch und runter
-        // nahe am Boden bremst ein Luftpolster das Sinken (außer man drückt S)
-        if (flight.alt < 0.15 && !down) flight.climb = Math.max(flight.climb, -DESC * 0.7);
+        // nahe am Boden bremst ein Luftpolster das Sinken (außer man drückt S oder das Flugzeug ist im Stall)
+        if (flight.alt < 0.15 && !down && !flight.stalled) flight.climb = Math.max(flight.climb, -DESC * 0.7);
         // ganz knapp über dem Boden setzt das Flugzeug sanft auf, auch wenn man nichts drückt
         if (flight.alt < 0.03 && !up && !(flight.ap && !flight.orbit)) flight.climb = Math.min(flight.climb, -DESC * 0.35);
         flight.climb = Math.max(-DESC * 1.2, Math.min(CLIMB * 1.2, flight.climb));
@@ -1355,23 +1498,27 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
 
         // Funk beim Anflug: Landung frei, manchmal kommt Verkehr auf die Bahn
         if (flight.goArounds === 0 && !flight.auto) {
-            if (flight.way >= LANDING_FROM - 36 && Math.abs(flight.lat) < 8) say('final', `${airline}, runway ${RWY_SAY}, cleared to land.`);
+            if (flight.way >= LANDING_FROM - 36 && Math.abs(flight.lat) < 8 && !flight.traffic && !(flight.trafficPlan && !flight.trafficCalled)) say('final', `${airline}, runway ${RWY_SAY}, cleared to land.`);
             if (flight.trafficPlan && !flight.trafficCalled && flight.way >= LANDING_FROM - 24 && Math.abs(flight.lat) < 8) {
                 flight.trafficCalled = true;
                 flight.traffic = true;
                 flight.shake = 0.3;
                 hint('✈️ TRAFFIC ON THE RUNWAY! GO AROUND!', 4);
                 atc(`${airline}, traffic on the runway! Go around, go around!`);
+                startMissed();
             }
         }
 
+        if (flight.missed) trackMissed(dt);
+        if (flight.goArounds > 0 && !flight.missed) flight.traffic = false; // after a go-around the runway is always clear
         // Gebäude: wer hineinfliegt, stürzt ab; vorher gibt es eine Warnung
         const height = 0.35 + flight.alt * 4 + Math.max(0, flight.alt - 0.15) ** 2 * 35; // same as in 3D
         flight.warn = false;
-        const hg = flight.gyaw || 0, cg = Math.cos(hg), sg = Math.sin(hg);
+        const pH = homePos(), pR = viewPos();
         for (const b of scenery) {
-            // in the direction you fly: how far ahead, and how far to the side
-            const dl = b.lateral - flight.lat, dw = b.way - flight.way;
+            // in the direction you fly: how far ahead, and how far to the side (buildings of the home airport are in the home frame)
+            const pp = b.home ? pH : pR, hg = pp.gyaw, cg = Math.cos(hg), sg = Math.sin(hg);
+            const dl = b.lateral - pp.lat, dw = b.way - pp.way;
             const ahead = -dl * sg + dw * cg, side = dl * cg + dw * sg;
             const inLane = Math.abs(side) < b.w / 2 + 0.35 && height < b.h + 0.1;
             if (!inLane) continue;
@@ -1425,7 +1572,7 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
         });
 
         // vorbeigeflogen: noch eine Runde, beim dritten Mal hilft der Autopilot
-        if (flight.way > LANDING_TO && flight.way < LANDING_TO + 30 && Math.abs(flight.lat) < 6 && Math.cos(flight.gyaw || 0) > 0.5) {
+        if (!flight.missed && flight.way > LANDING_TO && flight.way < LANDING_TO + 30 && Math.abs(flight.lat) < 6 && Math.cos(flight.gyaw || 0) > 0.5) {
             flight.way = LANDING_FROM - 110; // the go-around: a big circle back to a new approach
             flight.lat = 0;
             flight.gyaw = 0;
@@ -1542,7 +1689,7 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
                         lateral: 0,
                         w: kind === 'hangar' ? 3.4 + random(n + 2) * 2 : small ? 0.8 + random(n + 2) * 0.5 : 1.4 + random(n + 5) * 2.2,
                         h: kind === 'hangar' ? 0.9 + random(n + 3) * 0.5 : kind === 'house' ? 0.6 + random(n + 3) * 0.4 : kind === 'tree' ? 0.7 + random(n + 3) * 0.6 : 0.8 + random(n + 3) * tall,
-                        kind, n
+                        kind, n, strip: true
                     });
                     const item = list[list.length - 1];
                     // immer neben der Bahn, nie darauf
@@ -1565,7 +1712,15 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
             list.push({ way: gate.way, lateral: gate.side * 11, w: 22, h: 2.2, kind: 'terminal', n: 950 + i });
             list.push({ way: gate.way - 1.2, lateral: gate.side * 7.3, w: 3, h: 0.9, kind: 'bridge', n: 980 + i });
         });
-        return list;
+        // no city, houses or trees around the airports (only the airport's own buildings)
+        for (let i = list.length - 1; i >= 0; i--) {
+            const b = list[i];
+            if (b.strip && (b.way < 200 || b.way > LANDING_FROM - 100)) list.splice(i, 1);
+        }
+        // the home airport is turned against the route: its buildings stay in the home frame, the city strip makes room for it
+        list.forEach(b => { b.home = b.way > -160 && b.way < 100 && Math.abs(b.lateral) < 90; });
+        if (!DELTA) return list;
+        return list.filter(b => b.home || (() => { const [l, w] = rToH(b.lateral, b.way); return !(w > -160 && w < 100 && Math.abs(l) < 90); })());
     })();
 
     // Ein Gebäude von vorne zeichnen: Mitte x, Boden y, Breite und Höhe in Bildpunkten
@@ -1646,8 +1801,8 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
     function drawRadar(W, H) {
         const w = 124, h = 150, x0 = W - w - 12, y0 = 108;
         const px = x0 + w / 2, py = y0 + h - 18, k = 0.55;
-        const hg = flight.gyaw || 0, cg = Math.cos(hg), sg = Math.sin(hg);
-        const P = (lat, way) => { const dl = lat - flight.lat, dw = way - flight.way; return [px + (dl * cg + dw * sg) * k, py - (-dl * sg + dw * cg) * k]; };
+        const vp = viewPos(), hg = vp.gyaw, cg = Math.cos(hg), sg = Math.sin(hg);
+        const P = (lat, way) => { const dl = lat - vp.lat, dw = way - vp.way; return [px + (dl * cg + dw * sg) * k, py - (-dl * sg + dw * cg) * k]; };
         g.fillStyle = 'rgba(8, 24, 22, 0.78)';
         g.fillRect(x0, y0, w, h);
         g.strokeStyle = '#38a169';
@@ -1658,8 +1813,9 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
         g.rect(x0, y0, w, h);
         g.clip();
         // die Bahnen
-        RUNWAYS.forEach(([a, b, lat = 0]) => {
-            const [x1, y1] = P(lat, a), [x2, y2] = P(lat, b);
+        RUNWAYS.forEach(([a, b, lat = 0], i) => {
+            const A = i === 0 ? hToR(lat, a) : [lat, a], B = i === 0 ? hToR(lat, b) : [lat, b]; // the home runway is turned
+            const [x1, y1] = P(A[0], A[1]), [x2, y2] = P(B[0], B[1]);
             g.strokeStyle = '#8a96a6'; g.lineWidth = 3;
             g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
         });
@@ -1673,7 +1829,8 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
         };
         const planeHeight = 0.35 + flight.alt * 4;
         scenery.forEach(b => {
-            const [x, y] = P(b.lateral, b.way);
+            const bp = b.home ? hToR(b.lateral, b.way) : [b.lateral, b.way];
+            const [x, y] = P(bp[0], bp[1]);
             if (b.h + 0.1 <= planeHeight || y < y0 - 8 || y > y0 + h + 8) return;
             g.fillStyle = 'rgba(229, 62, 62, 0.75)';
             g.fillRect(x - 1.5, y - 1.5, 3, 3);
@@ -2050,7 +2207,6 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
         // Sterne und Fahrgäste
         g.fillStyle = 'rgba(10, 25, 50, 0.6)';
         g.fillRect(10, 52, 190, 56);
-        text(`⭐ ${flight.stars} of ${stars.length}`, 20, 70, 16, '#ffd43b', 170, 'left');
         text(`👥 ${flight.pax}  ${moodFace()} ${Math.max(0, Math.round(flight.mood))} %`, 20, 94, 15, '#fff', 170, 'left');
 
         // Explosion beim Absturz: Blitz über das ganze Fenster
@@ -2099,7 +2255,7 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
         if (use3d) {
             g.clearRect(0, 0, W, H);
             try {
-                s3.frame({ flight, view, time, W, H, stars, tanks, storms, ambient, model, plane, paint, L, lookName: lvl().look, shake: calm ? 0 : flight.shake, stormSee, ramp: night ? Math.max(0, flash) : 0, atcText: atcText.textContent, apSet, rank, glance: glance ? 1 : 0, look: freeLook, levelName: lvl().name, route: myHeading(), airports: radarAirports(), cabin: { z: cabinWalk.z, rows: cabinRows(), moving: cabinWalk.moving }, announceAt });
+                s3.frame({ pivot, vpos: viewPos(), hToR, fog: !!flight.fog, ils: ilsInfo(), flight, view, time, W, H, stars, tanks, storms, ambient, model, plane, paint, L, lookName: lvl().look, shake: calm ? 0 : flight.shake, stormSee, ramp: night ? Math.max(0, flash) : 0, atcText: atcText.textContent, apSet, rank, glance: glance ? 1 : 0, look: freeLook, levelName: lvl().name, route: myHeading(), alarm: flight.alarm || '', airports: radarAirports(), cabin: { z: cabinWalk.z, rows: cabinRows(), moving: cabinWalk.moving }, announceAt });
             } catch (e) {
                 use3d = false; // geht 3D nicht, zeichnet das Spiel wieder in 2D
                 if (s3) { s3.dispose(); s3 = null; }
@@ -2333,7 +2489,7 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
             g.rotate(flight.crashed ? 0.5 : -flight.climb / SINK_K * 0.42);
             window.drawFlightPlane(g, {
                 model: plane, color: paint, letter, airline, zoom: size, time, burning, night: dark,
-                gear: Math.max(0, Math.min(1, (0.25 - alt) * 8))
+                gear: flight.gearAnim
             });
             g.restore();
 
@@ -2422,6 +2578,22 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
 
         if (!(use3d && (view === 'cockpit' || view === 'cabin'))) drawRadar(W, H);
 
+        // Master-Warnung: rot blinkend bei Stall oder Overspeed
+        if (flight.alarm && flight.airborne && !flight.landed && !flight.crashed && !flight.kicked) {
+            const on = Math.sin(time / 130) > 0;
+            if (on) { g.fillStyle = 'rgba(229, 62, 62, 0.16)'; g.fillRect(0, 0, W, H); }
+            g.save();
+            g.textAlign = 'center';
+            g.font = `bold ${Math.round(Math.min(W, 900) * 0.07)}px sans-serif`;
+            g.fillStyle = on ? '#ff3b3b' : '#ffd0d0';
+            g.strokeStyle = 'rgba(0, 0, 0, 0.7)';
+            g.lineWidth = 6;
+            const msg = flight.alarm === 'stall' ? '⚠️ STALL – SPEED UP! ⬆️' : '⚠️ OVERSPEED – SLOW DOWN! ⬇️';
+            g.strokeText(msg, W / 2, H * 0.3);
+            g.fillText(msg, W / 2, H * 0.3);
+            g.restore();
+        }
+
         // Rauswurf aus dem Luftraum: Bild wird dunkel
         if (flight.kicked) {
             g.fillStyle = `rgba(10, 0, 0, ${Math.min(0.85, flight.kickTime * 0.8)})`;
@@ -2440,12 +2612,7 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
         g.fillRect(10, 10, 190, 134);
         text(`ALT  ${feet(realAlt)} ft`, 20, 28, 16, '#9ae6b4', 170, 'left');
         text(`SPEED ${Math.round(flight.speed * 850 * model.speed)} km/h`, 20, 52, 16, '#9ae6b4', 170, 'left');
-        text(`⭐ ${flight.stars} of ${stars.length}`, 20, 76, 16, '#ffd43b', 170, 'left');
-        text('⛽', 20, 100, 15, '#fff', 20, 'left');
-        g.fillStyle = '#4a5568';
-        g.fillRect(46, 92, 140, 14);
-        g.fillStyle = flight.fuel > 0.4 ? '#48bb78' : flight.fuel > 0.2 ? '#ecc94b' : (Math.sin(time / 120) > 0 ? '#e53e3e' : '#feb2b2');
-        g.fillRect(46, 92, 140 * flight.fuel, 14);
+        if (flight.fog) text('🌫️ Fog – use ILS', 20, 76, 15, '#fff', 170, 'left');
         text(`👥 ${flight.pax}  ${moodFace()} ${Math.max(0, Math.round(flight.mood))} %`, 20, 124, 15, '#fff', 170, 'left');
         }
 
@@ -2490,7 +2657,7 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
             message = '🚜 Pushback';
             help = flight.legTime < 1.4 ? 'The gate bridge moves away from the plane …' : flight.legTime < 4.8 ? 'The tug pushes the plane straight back …' : 'The tug turns the plane right onto the taxiway …';
         } else if (!flight.airborne && flight.leg === 'out') {
-            message = Math.abs(flight.lat - pathLat(flight.way)) > 1.4 ? '⚠️ Stay on the yellow line!' : `🛞 Taxi to runway ${RWY}`;
+            message = Math.abs(flight.lat - pathLat(flight.way)) > 1.4 ? '⚠️ Stay on the yellow line!' : `🛞 Taxi to runway ${RWY_HOME}`;
             help = 'Hold ⬆️, W, Space or finger = roll · A D or ◀ ▶ steer · ⬇️ or let go = brake';
         } else if (!flight.airborne && flight.leg === 'hold') {
             message = '🛑 Hold short of the runway';
@@ -2498,6 +2665,9 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
         } else if (!flight.airborne) {
             message = '🛫 Cleared for takeoff!';
             help = flight.speed > 0.85 ? 'Hold W now and take off!' : flight.throttle < 0.9 ? 'Hold ⬆️ for more speed!' : 'Accelerating … hold W in a moment!';
+        } else if (flight.missed) {
+            message = flight.hintTime ? flight.hint : flight.missed.text;
+            help = 'W up · S down · A D turn · ⬆️⬇️ speed';
         } else if (flight.fire) {
             message = flight.hintTime ? flight.hint : '🔥 The engine is on fire! Emergency landing!';
             help = `Press S to go down and touch down softly, even in a field! ${secondsLeft} s left`;
@@ -2505,8 +2675,8 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
             message = flight.hintTime ? flight.hint : '⛽ Tank empty! Gliding!';
             help = 'Gliding down: touch down softly, even in a field – or reach ⛽!';
         } else if (way < LANDING_FROM - 14) {
-            message = flight.hintTime ? flight.hint : '⭐ Collect stars and ⛽ fuel!';
-            help = `W up · S down · A D turn · heading ${pad3(myHeading())}`;
+            message = flight.hintTime ? flight.hint : flight.fog ? '🌫️ Bad weather! You cannot see the runway – trust your instruments (ILS bar)!' : '✈️ Have a good flight!';
+            help = `W up · S down · A D turn · G gear · heading ${pad3(myHeading())}`;
         } else {
             message = flight.hintTime ? flight.hint : '🛬 Now land on the runway!';
             help = Math.abs(flight.lat) >= 1.5 ? `↔️ The runway is ${flight.lat > 0 ? 'left' : 'right'} of you!` : 'S to go down · let go of S just before the runway for a soft landing';
@@ -2576,7 +2746,7 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
         plan.appendChild(row);
         add('p', `Level ${level}: ${lvl().text}`, 'plan-text');
         // Freigabe der Flugsicherung: diese Werte stellst du im Autopiloten ein
-        add('p', `🗼 Clearance: fly ${DEST.dir} to ${to}, runway ${RWY}, heading ${String(clearance.heading).padStart(3, '0')}°, altitude ${clearance.alt} ft, speed ${clearance.speed} km/h`, 'plan-clear');
+        add('p', `🗼 Clearance: take off from runway ${RWY_HOME} (heading 270°), then turn ${DEST.dir} to ${to}, heading ${String(clearance.heading).padStart(3, '0')}°, altitude ${clearance.alt} ft, speed ${clearance.speed} km/h`, 'plan-clear');
         const fields = document.createElement('div');
         fields.className = 'plan-ap';
         const inputs = {};
@@ -2610,23 +2780,24 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
         const check = () => {
             Object.keys(inputs).forEach(key => { apEntry[key] = inputs[key].value; });
             const wrong = [];
-            if (Number(apEntry.heading) !== clearance.heading) wrong.push('Heading');
+            const hdgNum = Number(apEntry.heading);
+            if (apEntry.heading === '' || !(hdgNum >= 0 && hdgNum <= 360)) wrong.push('Heading'); // any heading is allowed: the autopilot flies it
             if (Number(apEntry.alt) !== clearance.alt) wrong.push('Altitude');
             if (Number(apEntry.speed) !== clearance.speed) wrong.push('Speed');
             const filled = Object.values(apEntry).every(value => value !== '');
-            note.textContent = wrong.length === 0 ? '✅ Autopilot matches the clearance.' : filled ? `❌ Not right yet: ${wrong.join(', ')}. Listen again! 📻` : 'Set the autopilot the way air traffic control says.';
+            note.textContent = wrong.length === 0 ? (hdgNum % 360 === clearance.heading % 360 ? '✅ Autopilot matches the clearance.' : `⚠️ Heading ${String(hdgNum).padStart(3, '0')}° is not the clearance (${String(clearance.heading).padStart(3, '0')}°): the autopilot will turn there!`) : filled ? `❌ Not right yet: ${wrong.join(', ')}. Listen again! 📻` : 'Set the autopilot the way air traffic control says.';
             if (go0[0]) go0[0].disabled = wrong.length > 0;
         };
         Object.values(inputs).forEach(input => input.addEventListener('input', check));
         add('p', 'W S altitude · A D left and right (on a phone the ◀ ▶ buttons) · ⬆️⬇️ faster and slower.', 'plan-tip');
-        add('p', 'Collect ⭐ and ⛽ (also sideways), dodge ⛈️. Land well on the runway to unlock the next level!', 'plan-tip');
+        add('p', 'Watch out for stalls (too slow) and overspeed (too fast). In fog trust your instruments! Land well on the runway to unlock the next level!', 'plan-tip');
         const go = add('button', 'Let’s go! 🛫', 'plan-start');
         go.type = 'button';
         go0[0] = go;
         check();
         go.addEventListener('click', () => {
             if (go.disabled) return;
-            apSet = { heading: clearance.heading, alt: clearance.alt, speed: clearance.speed };
+            apSet = { heading: Number(apEntry.heading) % 360 || 360, alt: clearance.alt, speed: clearance.speed };
             started = true;
             plan.hidden = true;
         });
@@ -2645,10 +2816,10 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
         (async () => {
             try {
                 if (!window.THREE) await load('three.min.js');
-                if (!window.createFlight3D) await load('flight3d.js?v=sim8');
+                if (!window.createFlight3D) await load('flight3d.js?v=sim15');
                 if (finished || !box.isConnected) return;
                 s3 = window.createFlight3D({
-                    host: box, gates: GATES, taxiways: TAXIWAYS, runways: RUNWAYS, pathLat, GATE_LAT, LANDING_FROM, LANDING_TO, GATE_IN, GATE_OUT, LENGTH, scenery, random
+                    host: box, gates: GATES, taxiways: TAXIWAYS, runways: RUNWAYS, pathLat, GATE_LAT, LANDING_FROM, LANDING_TO, GATE_IN, GATE_OUT, LENGTH, scenery, random, DELTA, RUNWAY_END
                 });
                 s3.setCollectibles(stars, tanks, storms);
                 s3.setWorldScale(model.scale * 1.6);
@@ -2695,6 +2866,7 @@ window.playFlight = function ({ pilot, from, to, minutes = 3.5, calm, done, plan
         }
         last = now;
         if (started) for (let i = 0; i < Math.max(1, Math.min(20, window.flightTimeScale || 1)); i++) step(dt);
+        updateAlarm(started && flight.airborne && !flight.landed && !flight.crashed && !flight.kicked ? flight.alarm || '' : '', dt);
         draw(now);
         requestAnimationFrame(frame);
     }
