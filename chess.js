@@ -1,9 +1,25 @@
 // The chess page: menu, board and talking to the server. The rules are in chess-rules.js.
 (() => {
     const $ = id => document.getElementById(id);
+    // the pieces are dressed for the season; "?season=summer" in the address shows another one
+    const SEASON = (() => {
+        const wanted = new URLSearchParams(location.search).get('season');
+        if (['spring', 'summer', 'autumn', 'winter', 'easter', 'halloween'].includes(wanted)) return wanted;
+        const now = new Date(), year = now.getFullYear(), month = now.getMonth(), day = now.getDate();
+        if ((month === 9 && day >= 24) || (month === 10 && day === 1)) return 'halloween';
+        // Easter Sunday (Gauss), dressed up from a week before until Easter Monday
+        const a = year % 19, b = Math.floor(year / 100), c = year % 100;
+        const h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+        const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7;
+        const m = Math.floor((a + 11 * h + 22 * l) / 451);
+        const easter = new Date(year, Math.floor((h + l - 7 * m + 114) / 31) - 1, (h + l - 7 * m + 114) % 31 + 1);
+        const fromEaster = Math.round((new Date(year, month, day) - easter) / 86400000);
+        if (fromEaster >= -7 && fromEaster <= 1) return 'easter';
+        return ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'][month];
+    })();
     const pieceImage = (color, type) => {
         const img = document.createElement('img');
-        img.src = `pieces/${color}${type}.svg`;
+        img.src = `pieces/${SEASON}/${color}${type}.svg`;
         img.alt = '';
         img.draggable = false;
         return img;
@@ -251,6 +267,74 @@ ${f.mustache ? `<path d="M36 65 Q43 58 50 62 Q57 58 64 65 Q57 67 50 65 Q43 67 36
         $('gameCount').textContent = (games.length ? `Won ${count('won')} · Lost ${count('lost')} · Draw ${count('draw')}` : 'You have not finished a game yet.') + problem;
     }
 
+    // ---------- puzzles (chess-puzzles.js): you are White ----------
+    const KINDS = { daily: 'Daily puzzle', mate1: 'Mate in 1', mate2: 'Mate in 2', mate3: 'Mate in 3', queen: 'Win the queen' };
+    const TASK = { mate1: 'You are White. Checkmate the black king in 1 move!', mate2: 'You are White. Checkmate the black king in 2 moves!', mate3: 'You are White. Checkmate the black king in 3 moves!', queen: 'You are White. Give check, then take the black queen!' };
+    let puzzle = null;   // { kind, list, index, done } of the puzzle on the board
+    let puzzleTimer = 0;
+    const today = () => { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); };
+    const solvedToday = () => Number(localStorage.getItem('chessDaily')) === today();
+    const places = () => { try { return JSON.parse(localStorage.getItem('chessPuzzleAt')) || {}; } catch (error) { return {}; } };
+    function openPuzzle(kind) {
+        leave('');
+        const daily = kind === 'daily';
+        const list = daily ? 'mate2' : kind;
+        const count = ChessPuzzles.LISTS[list].length;
+        const index = daily ? today() % count : (places()[kind] || 0) % count;
+        puzzle = { kind, list, index, done: 0 };
+        mode = 'puzzle';
+        state = { ...ChessPuzzles.position(ChessPuzzles.LISTS[list][index]), color: 'w', names: { w: 'You', b: 'Black' }, elos: { w: 0, b: 0 }, result: '', history: [] };
+        $('puzzleKind').value = kind;
+        const note = daily ? (solvedToday() ? ' You already solved it today ✔' : '') : ` Puzzle ${index + 1} of ${count}.`;
+        say(TASK[list] + note);
+        draw();
+    }
+    const say = text => { $('puzzleText').textContent = text; };
+    function puzzleMove(from, to, promo) {
+        const move = { from, to, promo };
+        const before = state;
+        const good = ChessPuzzles.isGood(puzzle.list, before, move, puzzle.done);
+        const after = { ...before, ...Chess.play(before, from, to, promo), result: 'wait' };
+        state = after;
+        selected = -1;
+        targets = [];
+        draw();
+        const later = (ms, act) => { puzzleTimer = setTimeout(() => { if (state === after) act(); }, ms); };
+        if (!good) {
+            say('Not that one. Try again!');
+            return later(900, () => { state = before; draw(); });
+        }
+        puzzle.done++;
+        if (ChessPuzzles.solved(puzzle.list, after, puzzle.done)) {
+            if (puzzle.kind === 'daily') localStorage.setItem('chessDaily', today());
+            return say(puzzle.kind === 'daily' ? 'Solved! 🎉 Come back tomorrow for a new one.' : 'Solved! 🎉');
+        }
+        say('Good move! 👍');
+        later(600, () => {
+            const reply = ChessPuzzles.reply(puzzle.list, after, puzzle.done);
+            state = { ...after, ...Chess.play(after, reply.from, reply.to, reply.promo), result: '' };
+            say('Now finish it!');
+            draw();
+        });
+    }
+    Object.entries(KINDS).forEach(([value, text]) => $('puzzleKind').add(new Option(text, value)));
+    $('modePuzzle').addEventListener('click', () => openPuzzle('daily'));
+    $('puzzleKind').addEventListener('change', () => openPuzzle($('puzzleKind').value));
+    $('again').addEventListener('click', () => openPuzzle(puzzle.kind));
+    $('nextPuzzle').addEventListener('click', () => {
+        localStorage.setItem('chessPuzzleAt', JSON.stringify({ ...places(), [puzzle.kind]: puzzle.index + 1 }));
+        openPuzzle(puzzle.kind);
+    });
+    $('hint').addEventListener('click', () => {
+        if (!canMove()) return;
+        const move = ChessPuzzles.hint(puzzle.list, state, puzzle.done);
+        if (!move) return;
+        selected = move.from;
+        targets = [];
+        say('Hint: move the marked piece.');
+        draw();
+    });
+
     // ---------- against the bot: everything happens in this tab ----------
     function startBot(elo, color, minutes = chosenMinutes()) {
         const player = $('name').value.trim() || 'Player';
@@ -302,6 +386,7 @@ ${f.mustache ? `<path d="M36 65 Q43 58 50 62 Q57 58 64 65 Q57 67 50 65 Q43 67 36
     function leave(text) {
         clearTimeout(timer);
         stopBot();
+        clearTimeout(puzzleTimer);
         me = state = null;
         selected = -1;
         targets = [];
@@ -359,18 +444,24 @@ ${f.mustache ? `<path d="M36 65 Q43 58 50 62 Q57 58 64 65 Q57 67 50 65 Q43 67 36
         $('start').hidden = !!mode;
         $('leaders').hidden = mode !== 'leaders';
         if (!mode) showGames(); // the menu always shows your games
-        $('game').hidden = mode !== 'bot' && mode !== 'online';
+        $('game').hidden = mode !== 'bot' && mode !== 'online' && mode !== 'puzzle';
+        const solving = mode === 'puzzle';
+        if (!mode) $('modePuzzle').textContent = solvedToday() ? '🧩 Puzzles (today ✔)' : '🧩 Puzzles';
         const s = state || { ...Chess.start(), color: 'w', names: { w: '', b: '' }, elos: { w: 0, b: 0 }, result: '', history: [] };
         const bot = mode === 'bot';
         const full = !!state && !!(s.names.w && s.names.b);
         const myTurn = full && !s.result && s.turn === s.color;
 
         $('botPanel').hidden = !bot || !!state;
-        $('onlinePanel').hidden = bot || !!state;
-        $('gamePanel').hidden = !state;
+        $('onlinePanel').hidden = bot || !!state || solving;
+        $('gamePanel').hidden = !state || solving;
+        $('puzzlePanel').hidden = !solving;
+        $('puzzleText').hidden = !solving;
+        $('top').hidden = solving;
+        $('nextPuzzle').hidden = !puzzle || puzzle.kind === 'daily';
         $('invite').hidden = !state || full;
         $('code').textContent = s.code || '';
-        $('leave').hidden = !state;
+        $('leave').hidden = !state || solving;
         $('leave').textContent = bot ? 'Other opponent' : 'Leave game';
 
         const board = $('board');
@@ -404,6 +495,7 @@ ${f.mustache ? `<path d="M36 65 Q43 58 50 62 Q57 58 64 65 Q57 67 50 65 Q43 67 36
             const mine = c === s.color;
             let text = s.names[c] ? `${s.names[c]} (${s.elos[c]})` : mine ? ($('name').value.trim() || 'You') : bot ? 'Choose your opponent' : 'Your friend';
             if (mine && s.names[c]) text += ' – you';
+            if (solving) text = s.names[c];
             el.textContent = '';
             if (bot && !mine && state) el.appendChild(face(me.bot));
             const label = document.createElement('span');
@@ -544,6 +636,7 @@ ${f.mustache ? `<path d="M36 65 Q43 58 50 62 Q57 58 64 65 Q57 67 50 65 Q43 67 36
     }
 
     async function send(move, promo) {
+        if (mode === 'puzzle') return puzzleMove(move.from, move.to, promo);
         if (me.bot) return botMove(move.from, move.to, promo);
         await act('move', { from: move.from, to: move.to, promo });
     }
@@ -629,7 +722,7 @@ ${f.mustache ? `<path d="M36 65 Q43 58 50 62 Q57 58 64 65 Q57 67 50 65 Q43 67 36
     });
     $('resign').addEventListener('click', () => { if (confirm('Do you really want to give up?')) act('resign'); });
     $('rematch').addEventListener('click', () => act('rematch'));
-    const mayLeave = () => !state || !!state.result || !(state.names.w && state.names.b) || confirm('Leave this game?');
+    const mayLeave = () => mode === 'puzzle' || !state || !!state.result || !(state.names.w && state.names.b) || confirm('Leave this game?');
     $('leave').addEventListener('click', () => { if (mayLeave()) leave(''); });
     $('menu').addEventListener('click', () => {
         if (!mayLeave()) return;
