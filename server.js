@@ -2,6 +2,7 @@ const http = require('http');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const chess = require('./chess-server');
 
 const PORT = process.env.PORT || 3000;
 const ROOT = __dirname;
@@ -43,6 +44,7 @@ const server = http.createServer((req, res) => {
     } catch (error) {
         return notFound(res);
     }
+    if (pathname.startsWith('/api/chess/')) return chess.handle(req, res, pathname, PORT);
     serveFile(res, pathname);
 });
 
