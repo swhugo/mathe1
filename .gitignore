@@ -7,5 +7,3 @@ node_modules/
 .idea/
 dist/
 build/
-
-chess-scores.json

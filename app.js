@@ -1,6 +1,6 @@
 // Two apps from the same files: "Practice makes perfect" and with ?app=flugzeug the "Plane App".
 // Points, shop, profile picture, advent calendar and games belong to both.
-// The Flight Simulator is a separate page (simulator.html) and is not part of these apps.
+// The Flight Simulator is its own project (../flightsim) and is not part of these apps.
 (function () {
     const mode = new URLSearchParams(window.location.search).get('app');
     const planes = mode === 'flugzeug';
