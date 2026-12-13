@@ -537,9 +537,6 @@ body.expanded .guide > .guide-back { display: block; }
 
 
 
-.flight-info { display: block; text-align: center; margin: 4px 0 8px; font-size: .85rem; opacity: .85; }
 
 .flight canvas { position: absolute; inset: 0; }
 
-/* The flights are in the separate Flight Simulator now */
-#flightInfo { display: none; }

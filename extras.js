@@ -264,7 +264,7 @@ window.createExtras = function (core) {
     function defaults() {
         return {
             total: 0, subjects: {}, streak: 0, lastDay: '', sound: true, perfect: false,
-            flappyBest: 0, waveBest: 0, dinoBest: 0, name: '', photo: '', owned: [], badges: [], flightUnlocked: 1, flightDay: '', flightToday: 0, flightRuns: 0, flightBank: 0, flightProgress: 0,
+            flappyBest: 0, waveBest: 0, dinoBest: 0, name: '', photo: '', owned: [], badges: [],
             daily: null, history: {},
             skins: {
                 avatar: 'avatar-smile', bird: 'bird-yellow', wave: 'wave-cyan', dino: 'dino-grey',
@@ -429,9 +429,6 @@ window.createExtras = function (core) {
     }
 
     // --- Rabatt-Woche: 30 % auf alles im Shop, bis einschließlich SALE_UNTIL ---
-    const FLIGHT_DAILY_MAX = 100; // so viele Flugpunkte gibt es pro Tag
-    const FLIGHTS_FREE = 2;       // freie Flüge pro Tag
-    const ANSWERS_PER_FLIGHT = 50; // so viele richtige Antworten bringen einen Flug dazu
     const SALE_UNTIL = '2026-12-13'; // Sonntag
     const SALE_PERCENT = 30;
     function saleActive() {
@@ -1038,22 +1035,6 @@ window.createExtras = function (core) {
         save();
     });
 
-    // Wie viele Flüge noch übrig sind: freie des Tages und verdiente
-    function flightInfoNow() {
-        const used = data.flightDay === core.today() ? Math.floor(Number(data.flightRuns)) || 0 : 0;
-        const free = Math.max(0, FLIGHTS_FREE - used);
-        const bank = Math.max(0, Math.floor(Number(data.flightBank)) || 0);
-        const progress = Math.max(0, Math.floor(Number(data.flightProgress)) || 0);
-        return { free, bank, left: free + bank, toNext: ANSWERS_PER_FLIGHT - progress, perFlight: ANSWERS_PER_FLIGHT };
-    }
-
-    function renderFlights() {
-        const box = $('flightInfo');
-        if (!box) return;
-        const info = flightInfoNow();
-        box.textContent = `✈️ Flights: ${info.left} · ${info.toNext} more correct answers until +1 flight`;
-    }
-
     function render() {
         addOwnedAdventYears(data.owned);
         updateSeasons(data.owned);
@@ -1066,7 +1047,6 @@ window.createExtras = function (core) {
         renderShop();
         renderSellHall();
         renderGifts();
-        renderFlights();
         renderSeasons();
         renderBadges();
         renderRanking();
@@ -1141,14 +1121,6 @@ window.createExtras = function (core) {
             playSound(true);
             confetti(40);
             const gotPoint = core.addPoints(1);
-            if (gotPoint) {
-                // alle 50 richtigen Antworten gibt es einen Flug extra
-                data.flightProgress = (Math.floor(Number(data.flightProgress)) || 0) + 1;
-                if (data.flightProgress >= ANSWERS_PER_FLIGHT) {
-                    data.flightProgress = 0;
-                    data.flightBank = (Math.floor(Number(data.flightBank)) || 0) + 1;
-                }
-            }
             checkBadges();
             save();
             render();
@@ -1182,58 +1154,6 @@ window.createExtras = function (core) {
         },
         getBest(game) {
             return data[game + 'Best'] || 0;
-        },
-        // Flüge: 2 freie pro Tag, dazu einer für je 50 richtige Antworten
-        getFlightInfo() {
-            return flightInfoNow();
-        },
-        // einen Flug verbrauchen: erst die freien des Tages, dann die verdienten; false, wenn keiner da ist
-        useFlight() {
-            if (core.isBlocked()) return false;
-            const info = this.getFlightInfo();
-            if (info.free > 0) {
-                data.flightDay = core.today();
-                data.flightRuns = FLIGHTS_FREE - info.free + 1;
-            } else if (info.bank > 0) {
-                data.flightBank = info.bank - 1;
-            } else {
-                return false;
-            }
-            save();
-            render();
-            return true;
-        },
-        // Geheimer Code: 2 zusätzliche Flüge
-        addFlights(count) {
-            if (core.isBlocked()) return false;
-            data.flightBank = (Math.max(0, Math.floor(Number(data.flightBank)) || 0)) + count;
-            save();
-            render();
-            return true;
-        },
-        // Flugspiel: freigeschaltete Stufen (nur eine Stufe nach der anderen)
-        getFlightLevel() {
-            return Math.max(1, Math.min(4, Math.floor(Number(data.flightUnlocked)) || 1));
-        },
-        unlockFlightLevel(level) {
-            if (core.isBlocked() || level !== this.getFlightLevel() + 1 || level > 4) return false;
-            data.flightUnlocked = level;
-            save();
-            return true;
-        },
-        // Flugspiel: gesammelte Sterne werden zu Punkten, aber höchstens FLIGHT_DAILY_MAX pro Tag
-        flightReward(stars) {
-            if (core.isBlocked() || !Number.isInteger(stars) || stars <= 0 || stars > 40) return 0;
-            const day = core.today();
-            if (data.flightDay !== day) { data.flightDay = day; data.flightToday = 0; }
-            const grant = Math.max(0, Math.min(stars, FLIGHT_DAILY_MAX - data.flightToday));
-            if (grant > 0 && core.addPoints(grant)) {
-                data.flightToday += grant;
-                save();
-                render();
-                return grant;
-            }
-            return 0;
         }
     };
 };

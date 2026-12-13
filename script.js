@@ -1739,22 +1739,6 @@ document.addEventListener('keydown', e => {
     }
 });
 
-// Geheimcode: großes F drücken, Code eingeben -> 2 Flüge
-const FLIGHT_CODE_HASH = '1ftf733gp1o';
-document.addEventListener('keydown', e => {
-    if (e.key !== 'F' || e.ctrlKey || e.metaKey || e.altKey) return;
-    const t = e.target;
-    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return;
-    if (hacked || document.querySelector('.flight')) return;
-    const code = prompt('Enter code:');
-    if (code === null) return;
-    if (window.matheGames.redeemFlightCode(code)) {
-        showFeedback('Code accepted! +2 flights ✈️', 'correct');
-    } else {
-        showFeedback('Wrong code.', 'wrong');
-    }
-});
-
 // --- Spiele: jedes höchstens 3 Runden pro Tag ---
 const GAME_KEYS = { flappy: 'mathe_flappy_plays', wave: 'mathe_wave_plays', dino: 'mathe_dino_plays' };
 const DAILY_LIMIT = 3;
@@ -1794,13 +1778,6 @@ window.matheGames = {
     getSkin(type) { return extras.getSkin(type); },
     reportScore(game, score) { extras.gameScore(game, score); },
     getBest(game) { return extras.getBest(game); },
-    getFlightLevel() { return extras.getFlightLevel(); },
-    getFlightInfo() { return extras.getFlightInfo(); },
-    useFlight() { return extras.useFlight(); },
-    // Geheimcode für 2 Flüge (nur die Prüfsumme steht hier)
-    redeemFlightCode(code) { return checksum(HS_SALT + 'flug:' + String(code)) === FLIGHT_CODE_HASH && extras.addFlights(2); },
-    unlockFlightLevel(level) { return extras.unlockFlightLevel(level); },
-    flightReward(stars) { return extras.flightReward(stars); },
     spendPoints(n) {
         // nur positive ganze Zahlen, sonst bekäme man mit spendPoints(-1000) Punkte geschenkt
         if (hacked || !Number.isInteger(n) || n <= 0 || state.points < n) return false;
